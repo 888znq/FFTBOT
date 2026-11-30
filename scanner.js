@@ -468,7 +468,10 @@ function createScanner(ctx) {
       var lim = Math.min(nowIdx - 1, prices.length - 1, DAY_SECS - 1);
       if (lim < 0) return null;
       var pl = evalSignalPlan(x, prices, ctx.preTicks[x.pair], lim, DAY_SECS, dayEp, cfg.ssMin);
-      if (pl && pl.kind === "FUT") return Math.max(0, pl.idx - nowIdx);
+      if (!pl) return null;
+      if (pl.kind === "FUT") return { eta: Math.max(0, pl.idx - nowIdx), pk: "FUT", boxLeft: null, miss: false };
+      if (pl.kind === "FIRED") return { eta: null, pk: "FIRED", boxLeft: Math.max(0, pl.idx + (+x.c || 0) - nowIdx), miss: false };
+      return { eta: null, pk: "NONE", boxLeft: null, miss: !!pl.missed };
     } catch (e) {}
     return null;
   }
@@ -477,7 +480,14 @@ function createScanner(ctx) {
     if (!x) return null;
     var ek = sigKey(x);
     if (!Object.prototype.hasOwnProperty.call(etaMemo, ek)) etaMemo[ek] = sigEta(x, nowS);
-    return Object.assign({}, x, { age: Math.max(0, nowS - (x.first || nowS)), eta: etaMemo[ek] });
+    var pm = etaMemo[ek];
+    return Object.assign({}, x, {
+      age: Math.max(0, nowS - (x.first || nowS)),
+      eta: pm ? pm.eta : null,
+      pk: pm ? pm.pk : null,
+      boxLeft: pm ? pm.boxLeft : null,
+      miss: pm ? !!pm.miss : false
+    });
   }
 
   function lockOk(x) {

@@ -604,21 +604,42 @@ function _sigEta(x) {
   if (!isFinite(e)) return null;
   return e - Math.max(0, (Date.now() - (window._rxAt || Date.now())) / 1000);
 }
+var _autoTrk = { key: "", endMs: 0 };
+function _sigBoxLeft(x) {
+  if (!x || x.pk !== "FIRED" || x.boxLeft === null || x.boxLeft === undefined) return null;
+  var l = +x.boxLeft;
+  if (!isFinite(l)) return null;
+  return l - Math.max(0, (Date.now() - (window._rxAt || Date.now())) / 1000);
+}
 function _autoSwitchPick(rows, cur) {
   if (!_autoSwOn || Date.now() < _autoSwHoldUntil) return null;
-  var curEta = _sigEta(cur);
-  if (curEta !== null && curEta <= _AUTO_SW_SECS) return null;
   var ck = cur ? _sigKey(cur) : "";
+  var list = rows || [], liveCur = null, ai, ax, ae;
+  for (ai = 0; ai < list.length; ai++) {
+    if (list[ai] && ck && _sigKey(list[ai]) === ck) { liveCur = list[ai]; break; }
+  }
+  if (liveCur) {
+    var lf = _sigBoxLeft(liveCur);
+    if (lf !== null && lf > 0) {
+      _autoTrk = { key: ck, endMs: Date.now() + lf * 1000 };
+      return null;
+    }
+  } else if (ck && _autoTrk.key === ck && Date.now() < _autoTrk.endMs) {
+    return null;
+  }
   var best = null, bestEta = Infinity;
-  for (var ai = 0; ai < (rows || []).length; ai++) {
-    var ax = rows[ai];
-    if (!ax || _sigKey(ax) === ck) continue;
-    var ae = _sigEta(ax);
-    if (ae === null || ae > _AUTO_SW_SECS || ae < -2) continue;
+  if (liveCur && liveCur.pk === "FUT") {
+    ae = _sigEta(liveCur);
+    if (ae !== null && ae >= -2) { best = liveCur; bestEta = ae; }
+  }
+  for (ai = 0; ai < list.length; ai++) {
+    ax = list[ai];
+    if (!ax || ax.pk !== "FUT" || (ck && _sigKey(ax) === ck)) continue;
+    ae = _sigEta(ax);
+    if (ae === null || ae < -2) continue;
     if (ae < bestEta) { best = ax; bestEta = ae; }
   }
-  if (best) _autoSwHoldUntil = Date.now() + (Math.max(0, bestEta) + 4) * 1000;
-  return best;
+  return (best && _sigKey(best) !== ck) ? best : null;
 }
 
 function renderTables() {
