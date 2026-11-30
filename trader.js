@@ -12,8 +12,6 @@ const DV_TOK = (process.env.DERIV_API_TOKEN || "pat_4b2171c2b96c25dd073fe246d511
 const AUTO_TRADE_ENABLED = false;
 
 function pairDisp(p) {
-  const v = /^1HZ(\d+)V$/.exec(String(p));
-  if (v) return "V" + v[1] + "/USD";
   const m = /^(frx|cry)([A-Z]{3})([A-Z]{3})$/.exec(String(p));
   return m ? m[2] + "/" + m[3] : String(p);
 }
@@ -65,27 +63,26 @@ function createTrader(ctx) {
     consoleLogs.length = 0;
   }
 
-  const TRADABLE_GROUPS = ["DRV", "MTL"];
+  const TRADABLE_GROUPS = ["MTL"];
 
   function getGroupCfg(grp) {
     if (ctx.settings && typeof ctx.settings.getGroupValues === "function") {
       return ctx.settings.getGroupValues(grp);
     }
-    if (grp === "MTL") return { auto: false, stake: 0.50 };
-    return { auto: dv.auto, stake: dv.stake };
+    return { auto: false, stake: 0.50 };
   }
 
   async function onSettingsChanged(changed, vals, prev, opts) {
     if (!vals) return;
-    const grp = (opts && (opts.group === "MTL" || opts.group === "ALL")) ? opts.group : "DRV";
+    const grp = (opts && opts.group === "MTL") ? "MTL" : "ALL";
     const silent = !!(opts && (opts.source === "firebase" || opts.source === "firebase-inherit" || opts.rollback));
     if (Object.prototype.hasOwnProperty.call(changed, "auto") && grp !== "ALL") {
-      if (grp === "DRV") dv.auto = !!vals.auto;
+      dv.auto = !!vals.auto;
       if (!silent) addLog("[" + grp + "] Auto-trade set to " + (vals.auto ? "ON" : "OFF"), "SYS");
     }
     if (Object.prototype.hasOwnProperty.call(changed, "stake") && grp !== "ALL") {
       const stVal = Math.round(Number(vals.stake) * 100) / 100;
-      if (grp === "DRV") dv.stake = stVal;
+      dv.stake = stVal;
       if (!silent) addLog("[" + grp + "] Stake updated to " + stVal.toFixed(2), "SYS");
     }
     if (Object.prototype.hasOwnProperty.call(changed, "mode")) {
@@ -446,14 +443,11 @@ function createTrader(ctx) {
   }
 
   function fetchPayouts() {
-    const drvSc = (ctx.scanners && ctx.scanners.DRV) || ctx.scanner;
     const mtlSc = (ctx.scanners && ctx.scanners.MTL) || null;
-    const allSc = (ctx.scanners && ctx.scanners.ALL) || drvSc;
-    const drvSet = new Set((ctx.pairGroups && ctx.pairGroups.DRV) || []);
+    const allSc = (ctx.scanners && ctx.scanners.ALL) || ctx.scanner;
     const mtlSet = new Set((ctx.pairGroups && ctx.pairGroups.MTL) || []);
-    const drvDur = Math.round(drvSc && drvSc.cfg ? drvSc.cfg.minC : 60) || 60;
     const mtlDur = Math.max(300, Math.round(mtlSc && mtlSc.cfg ? mtlSc.cfg.minC : 300) || 300);
-    const allDur = Math.round(allSc && allSc.cfg ? allSc.cfg.minC : drvDur) || drvDur;
+    const allDur = Math.round(allSc && allSc.cfg ? allSc.cfg.minC : 60) || 60;
     const pl = ctx.pairs.slice();
     const got = {};
     let nGot = 0, done = false, ws = null, t = null;
@@ -470,9 +464,7 @@ function createTrader(ctx) {
     ws.on("open", () => {
       for (let i = 0; i < pl.length; i++) {
         const p = pl[i];
-        let dur = drvDur;
-        if (mtlSet.has(p)) dur = mtlDur;
-        else if (!drvSet.has(p)) dur = /^frx/i.test(p) ? Math.max(300, allDur) : allDur;
+        const dur = mtlSet.has(p) ? mtlDur : (/^frx/i.test(p) ? Math.max(300, allDur) : allDur);
         ws.send(JSON.stringify({
           proposal: 1, amount: 1, basis: "stake", contract_type: "CALL",
           currency: "USD", duration: dur, duration_unit: "s",
@@ -501,9 +493,10 @@ function createTrader(ctx) {
   async function start() {
     if (ctx.settings) {
       if (!ctx.settings.isLoaded()) await ctx.settings.load();
-      dv.mode = ctx.settings.values.mode === "real" ? "real" : "demo";
-      dv.auto = !!ctx.settings.values.auto;
-      dv.stake = Math.round(Number(ctx.settings.values.stake || 0.35) * 100) / 100;
+      const mtlVals = ctx.settings.getGroupValues("MTL");
+      dv.mode = mtlVals.mode === "real" ? "real" : "demo";
+      dv.auto = !!mtlVals.auto;
+      dv.stake = Math.round(Number(mtlVals.stake || 0.50) * 100) / 100;
       addLog("Active settings loaded (" + dv.mode.toUpperCase() + ", stake " + dv.stake.toFixed(2) + ")", "SYS");
     }
     await connect(dv.mode);
@@ -514,7 +507,7 @@ function createTrader(ctx) {
 
   async function handleControl(body) {
     const action = body && body.action;
-    const group = (body && (body.group === "MTL" || body.group === "ALL")) ? body.group : "DRV";
+    const group = (body && body.group === "MTL") ? "MTL" : "ALL";
     if (action === "set_settings") {
       if (!ctx.settings) return { ok: false, error: "Settings engine unavailable" };
       const patch = (body.patch && typeof body.patch === "object") ? body.patch : ((body.settings && typeof body.settings === "object") ? body.settings : body);
@@ -526,11 +519,11 @@ function createTrader(ctx) {
     }
     if (action === "toggle_mode") {
       const next = dv.mode === "demo" ? "real" : "demo";
-      const out = ctx.settings ? await ctx.settings.apply({ mode: next }, { source: "control", group: "DRV" }) : { ok: await connect(next) };
+      const out = ctx.settings ? await ctx.settings.apply({ mode: next }, { source: "control", group: "MTL" }) : { ok: await connect(next) };
       return Object.assign({}, out, { mode: dv.mode });
     }
     if (action === "set_mode" && (body.mode === "demo" || body.mode === "real")) {
-      const out = ctx.settings ? await ctx.settings.apply({ mode: body.mode }, { source: "control", group: "DRV" }) : { ok: await connect(body.mode) };
+      const out = ctx.settings ? await ctx.settings.apply({ mode: body.mode }, { source: "control", group: "MTL" }) : { ok: await connect(body.mode) };
       return Object.assign({}, out, { mode: dv.mode });
     }
     if (action === "set_auto") {
@@ -575,16 +568,14 @@ function createTrader(ctx) {
   }
 
   function getSnapshot() {
-    const drvCfg = getGroupCfg("DRV");
     const mtlCfg = getGroupCfg("MTL");
     return {
       ready: dv.ready,
       mode: dv.mode,
       autoEnabled: AUTO_TRADE_ENABLED,
-      auto: AUTO_TRADE_ENABLED && !!drvCfg.auto,
-      stake: Number(drvCfg.stake || dv.stake || 0.35),
+      auto: AUTO_TRADE_ENABLED && !!mtlCfg.auto,
+      stake: Number(mtlCfg.stake || dv.stake || 0.50),
       groups: {
-        DRV: { canTrade: true, auto: AUTO_TRADE_ENABLED && !!drvCfg.auto, stake: Number(drvCfg.stake || 0.35) },
         MTL: { canTrade: true, auto: AUTO_TRADE_ENABLED && !!mtlCfg.auto, stake: Number(mtlCfg.stake || 0.50) },
         ALL: { canTrade: false, auto: false, stake: 0 }
       },

@@ -360,7 +360,7 @@ function cachedSlice(pair, dayArr, preArr, dayEpoch, minC, maxC, ssMin, sess) {
 }
 
 function createScanner(ctx) {
-  const groupName = ctx.group || "DRV";
+  const groupName = ctx.group || "ALL";
   const disableLock = !!(ctx.disableLock || groupName === "ALL");
   const sv = (ctx.settings && ctx.settings.values) || {};
   const cfg = {

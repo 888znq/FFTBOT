@@ -221,9 +221,8 @@ var TICK_SERVER = (/^https?:/.test(location.protocol) && !/github\.io|localhost|
   ? location.origin
   : "https://tck-iy0g.onrender.com";
 
-var DRV_PAIRS = [];
 var MTL_PAIRS = ["frxXAUUSD", "frxXAGUSD"];
-var ALL_PAIRS = DRV_PAIRS.concat(MTL_PAIRS, [
+var ALL_PAIRS = MTL_PAIRS.concat([
   "frxAUDCAD", "frxAUDCHF", "frxAUDJPY", "frxAUDNZD", "frxAUDUSD",
   "cryBTCUSD", "cryETHUSD",
   "frxEURAUD", "frxEURCAD", "frxEURCHF", "frxEURGBP", "frxEURJPY", "frxEURNZD", "frxEURUSD",
@@ -246,20 +245,19 @@ var srvState = {
   feedState: "CONNECTING",
   wsConnected: false,
   backfill: { active: true, pct: 0 },
-  pairs: DRV_PAIRS,
+  pairs: ALL_PAIRS,
   allPairs: ALL_PAIRS,
-  pairGroups: { DRV: DRV_PAIRS, MTL: MTL_PAIRS, ALL: ALL_PAIRS },
+  pairGroups: { MTL: MTL_PAIRS, ALL: ALL_PAIRS },
   readyPairs: [],
   trader: {
-    ready: false, mode: "demo", auto: true, stake: 0.35,
+    ready: false, mode: "demo", auto: false, stake: 0.50,
     groups: {
-      DRV: { canTrade: true, auto: true, stake: 0.35 },
       MTL: { canTrade: true, auto: false, stake: 0.50 },
       ALL: { canTrade: false, auto: false, stake: 0 }
     },
     bal: { demo: null, real: null }, cur: { demo: "USD", real: "USD" }
   },
-  scan: { group: "DRV", cycle: 30, minC: 30, maxC: 30, scanInt: 30, ssMin: 60, ssSel: 1, lvl: 1, lockMinPct: 60, lockMinC1: 10, topLimit: 16, lockSlots: 8, countdownSec: 30, pending: false, buyTop: [], sellTop: [], lock: { buy: null, sell: null, buys: [], sells: [] } },
+  scan: { group: "ALL", cycle: 30, minC: 30, maxC: 30, scanInt: 30, ssMin: 60, ssSel: 1, lvl: 1, lockMinPct: 60, lockMinC1: 10, topLimit: 37, lockSlots: 0, countdownSec: 30, pending: false, buyTop: [], sellTop: [], lock: { buy: null, sell: null, buys: [], sells: [] } },
   scans: {},
   settings: {},
   settingsByGroup: {},
@@ -276,8 +274,7 @@ function _curPairs() {
   var pg = srvState.pairGroups || {};
   if (Array.isArray(pg[_viewMode]) && pg[_viewMode].length) return pg[_viewMode];
   if (_viewMode === "MTL") return MTL_PAIRS;
-  if (_viewMode === "ALL") return ALL_PAIRS;
-  return DRV_PAIRS;
+  return ALL_PAIRS;
 }
 function _curScan() {
   var scs = srvState.scans || {};
@@ -306,7 +303,7 @@ function _syncViewParams() {
   _ssSel = (sc.ssSel !== undefined && sc.ssSel !== null) ? +sc.ssSel : 1;
 }
 function _setViewMode(m) {
-  var next = (m === "MTL" || m === "ALL") ? m : "DRV";
+  var next = (m === "MTL") ? "MTL" : "ALL";
   if (next === _viewMode) return;
   _viewMode = next;
   _chartPick = null;
@@ -337,7 +334,7 @@ initBuffers();
 
 function _preArr(p) { return (_preRoll[p] && _preRoll[p].ts === currentStartTsUtc) ? _preRoll[p].a : null; }
 function _preRef(p, k) { var a = _preArr(p); if (!a) return -1; var j = a.length + k; return (j >= 0 && j < a.length) ? a[j] : -1; }
-function getPairDisplayName(p) { var m = /^(frx|cry)([A-Z]{3})([A-Z]{3})$/.exec(String(p)), v = /^1HZ(\d+)V$/.exec(String(p)); return v ? "V" + v[1] + "/USD" : (m ? m[2] + "/" + m[3] : String(p)); }
+function getPairDisplayName(p) { var m = /^(frx|cry)([A-Z]{3})([A-Z]{3})$/.exec(String(p)); return m ? m[2] + "/" + m[3] : String(p); }
 function _pxDec(p) { p = String(p); if (/JPY$/.test(p)) return 3; if (/^frx(XAU|XPT)/.test(p)) return 2; if (/^frxXAG/.test(p)) return 4; if (/^frx/.test(p)) return 5; return 2; }
 function _esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
@@ -525,7 +522,7 @@ function syncActiveChartPairs() {
   (sc.buyTop || []).slice(0, topCap).forEach(function (x) { if (x) addP(x.pair); });
   (sc.sellTop || []).slice(0, topCap).forEach(function (x) { if (x) addP(x.pair); });
   var scsAll = srvState.scans || {};
-  ["DRV", "MTL"].forEach(function (g) {
+  ["MTL"].forEach(function (g) {
     var gl = (scsAll[g] && scsAll[g].lock) || {};
     (Array.isArray(gl.buys) ? gl.buys.slice(0, lim) : []).forEach(function (x) { if (x) addP(x.pair); });
     (Array.isArray(gl.sells) ? gl.sells.slice(0, lim) : []).forEach(function (x) { if (x) addP(x.pair); });
@@ -1101,14 +1098,14 @@ function _lpSyncH() {
   var ws = !!srvState.wsConnected, fxC = !!sy.fxClosed, el0 = +sy.elapsed || 0;
   var nB = 0, nL = 0, nS = 0, rows = "", i, p, total = list.length;
   var grpOf = function (q) {
-    return (pg.DRV || []).indexOf(q) >= 0 ? "DRV" : ((pg.MTL || []).indexOf(q) >= 0 ? "MTL" : "ALL");
+    return (pg.MTL || []).indexOf(q) >= 0 ? "MTL" : "ALL";
   };
   for (i = 0; i < total; i++) {
     p = list[i];
     var pe = +pend[p] || 0, fl = +fil[p] || 0, closed = sy.closedPairs ? !!sy.closedPairs[p] : (fxC && /^frx/i.test(p));
     var bfOk = pe === 0 && (fl > 0 || closed);
     var last = lt[p], age = last ? Math.max(0, base - last + drift) : null;
-    var lim = /^1HZ/i.test(p) ? 10 : 90;
+    var lim = 90;
     var liveOk = false, liveTxt = "";
     if (closed) { liveOk = true; liveTxt = "MARKET CLOSED"; }
     else if (!ws) { liveTxt = "WS DOWN"; }
@@ -1140,7 +1137,7 @@ function _lpSyncH() {
     _tpBox("BF TICKS", _esc((+sy.totalBf || 0).toLocaleString()), G) +
     _tpBox("UPTIME", _esc(_fmtAge(sy.uptime)), G);
   var glob = '<div class="lpSyncRow wrap"><span>GLOBAL</span><span>' + _esc(mode.toUpperCase() + " · BAL " + balT + " · TRADER " + (tr.ready ? "ONLINE" : "WAIT") + " · SETTINGS v" + (srvState.settingsVersion || 0)) + '</span></div>';
-  var grps = ["DRV", "MTL", "ALL"].map(function (g) {
+  var grps = ["MTL", "ALL"].map(function (g) {
     return '<div class="lpSyncRow wrap"><span>' + g + (g === _viewMode ? " *" : "") + '</span><span>' + _esc(_lpGrpTxt(g)) + '</span></div>';
   }).join("");
   return '<div class="lpSyncH" style="color:' + (allOk ? G : Y) + '">' + (allOk ? "ALL PAIRS BACKFILLED AND SYNCED LIVE" : "SYNC STATUS · NOT ALL PAIRS READY") + '</div>' +
@@ -2155,7 +2152,7 @@ var MERGE_BOTTOM_BARS = true;
         var p = list[i], closed = fxC && /^frx/i.test(p);
         var bfOk = (+pend[p] || 0) === 0 && ((+fil[p] || 0) > 0 || closed);
         var last = lt[p], age = last ? Math.max(0, base - last + drift) : null;
-        var lim = /^1HZ/i.test(p) ? 10 : 90;
+        var lim = 90;
         var liveOk = closed || (ws && age !== null && age <= lim);
         if (bfOk && liveOk) nS++;
       }

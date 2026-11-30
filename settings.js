@@ -2,7 +2,7 @@
 
 const FB_URL = process.env.SETTINGS_FB_URL || "https://system-data-bf026-default-rtdb.asia-southeast1.firebasedatabase.app/wallspectrum_1s_settings.json";
 const SCHEMA_VER = 5;
-const GROUP_KEYS = ["DRV", "MTL", "ALL"];
+const GROUP_KEYS = ["MTL", "ALL"];
 
 const SESSION_OPTIONS = [
   { value: 60, label: "1h" },
@@ -31,7 +31,7 @@ const SETTINGS_SCHEMA = [
 ];
 
 const MTL_SCHEMA = [
-  { key: "mode", label: "ACCOUNT", scope: "trader", type: "select", options: [{ value: "demo", label: "DEMO" }, { value: "real", label: "REAL" }], default: (process.env.TRADE_MODE === "real") ? "real" : "demo", persist: false, editable: true, group: "summary" },
+  { key: "mode", label: "ACCOUNT", scope: "trader", type: "select", options: [{ value: "demo", label: "DEMO" }, { value: "real", label: "REAL" }], default: (process.env.TRADE_MODE === "real") ? "real" : "demo", persist: true, editable: true, group: "summary" },
   { key: "auto", label: "MTL TRADE", scope: "trader", type: "bool", default: false, persist: true, editable: true, group: "summary" },
   { key: "stake", label: "STAKE", scope: "trader", type: "number", min: 0.35, max: 10000, step: 0.05, decimals: 2, unit: "USD", default: 0.50, persist: true, editable: true, group: "summary" },
   { key: "minC", label: "CYCLE MIN", scope: "scanner", type: "int", min: 300, max: 900, step: 1, unit: "s", default: 300, persist: true, editable: true, group: "summary" },
@@ -57,7 +57,7 @@ const ALL_SCHEMA = [
   { key: "topLimit", label: "TOP LIMIT", scope: "scanner", type: "int", min: 1, max: 50, step: 1, default: 37, persist: false, editable: false, group: "extra" }
 ];
 
-const GROUP_SCHEMAS = { DRV: SETTINGS_SCHEMA, MTL: MTL_SCHEMA, ALL: ALL_SCHEMA };
+const GROUP_SCHEMAS = { MTL: MTL_SCHEMA, ALL: ALL_SCHEMA };
 const GROUP_MAPS = {};
 for (let gi = 0; gi < GROUP_KEYS.length; gi++) {
   const gk = GROUP_KEYS[gi];
@@ -66,11 +66,10 @@ for (let gi = 0; gi < GROUP_KEYS.length; gi++) {
   for (let fi = 0; fi < sc.length; fi++) mp[sc[fi].key] = sc[fi];
   GROUP_MAPS[gk] = mp;
 }
-const SCHEMA_MAP = GROUP_MAPS.DRV;
-const SHARED_SCAN_KEYS = ["minC", "maxC", "scanInt", "ssMin"];
+const SCHEMA_MAP = GROUP_MAPS.ALL;
 
 function normGroup(g) {
-  return (g === "MTL" || g === "ALL") ? g : "DRV";
+  return g === "MTL" ? "MTL" : "ALL";
 }
 
 function coerceValue(field, raw) {
@@ -120,7 +119,7 @@ function coerceValue(field, raw) {
 function createSettings(ctx) {
   const log = (ctx && typeof ctx.log === "function") ? ctx.log : () => {};
   const fbUrl = (ctx && ctx.fbUrl) || FB_URL;
-  const profiles = { DRV: {}, MTL: {}, ALL: {} };
+  const profiles = { MTL: {}, ALL: {} };
   const listeners = [];
   let version = 1;
   let loaded = false;
@@ -134,13 +133,11 @@ function createSettings(ctx) {
       profiles[gk][sc[i].key] = sc[i].default;
     }
   }
-  const values = profiles.DRV;
+  const values = profiles.ALL;
 
   function getGroupValues(group) {
     const g = normGroup(group);
-    const out = Object.assign({}, profiles[g]);
-    if (g === "MTL") out.mode = profiles.DRV.mode;
-    return out;
+    return Object.assign({}, profiles[g]);
   }
 
   function getGroupSchema(group) {
@@ -150,7 +147,6 @@ function createSettings(ctx) {
 
   function getAllGroupValues() {
     return {
-      DRV: getGroupValues("DRV"),
       MTL: getGroupValues("MTL"),
       ALL: getGroupValues("ALL")
     };
@@ -158,23 +154,21 @@ function createSettings(ctx) {
 
   function getAllGroupSchemas() {
     return {
-      DRV: getGroupSchema("DRV"),
       MTL: getGroupSchema("MTL"),
       ALL: getGroupSchema("ALL")
     };
   }
 
   function getValues() {
-    return getGroupValues("DRV");
+    return getGroupValues("ALL");
   }
 
   function getSchema() {
-    return getGroupSchema("DRV");
+    return getGroupSchema("ALL");
   }
 
   function get(key, group) {
     const g = normGroup(group);
-    if (g === "MTL" && key === "mode") return profiles.DRV.mode;
     return profiles[g][key];
   }
 
@@ -261,11 +255,6 @@ function createSettings(ctx) {
       scheduleLoadRetry();
       return Promise.resolve(false);
     }
-    const cfg = {};
-    for (let i = 0; i < SETTINGS_SCHEMA.length; i++) {
-      const f = SETTINGS_SCHEMA[i];
-      if (f.persist) cfg[f.key] = profiles.DRV[f.key];
-    }
     const mtlCfg = {};
     for (let i = 0; i < MTL_SCHEMA.length; i++) {
       const f = MTL_SCHEMA[i];
@@ -278,15 +267,12 @@ function createSettings(ctx) {
     }
     const payload = {
       schemaVer: SCHEMA_VER,
-      cfg,
       profiles: {
         MTL: mtlCfg,
         ALL: allCfg
       },
-      mode: profiles.DRV.mode,
-      auto: profiles.DRV.auto,
-      amt: Number(profiles.DRV.stake || 0.35).toFixed(2),
-      cycle: { minC: profiles.DRV.minC, maxC: profiles.DRV.maxC, scanInt: profiles.DRV.scanInt, ssMin: profiles.DRV.ssMin },
+      mode: profiles.MTL.mode,
+      cycle: { minC: profiles.ALL.minC, maxC: profiles.ALL.maxC, scanInt: profiles.ALL.scanInt, ssMin: profiles.ALL.ssMin },
       updatedAt: Date.now()
     };
     const retrySave = () => {
@@ -324,10 +310,9 @@ function createSettings(ctx) {
       return { ok: true, group: g, changed: {}, settings: getGroupValues(g), settingsByGroup: getAllGroupValues(), version };
     }
     const prev = getGroupValues(g);
-    const prevMode = profiles.DRV.mode;
+    const prevMode = profiles.MTL.mode;
     Object.assign(profiles[g], v.next);
     if (Object.prototype.hasOwnProperty.call(v.changed, "mode")) {
-      profiles.DRV.mode = v.next.mode;
       profiles.MTL.mode = v.next.mode;
     }
     const emitOpts = Object.assign({}, opts, { group: g });
@@ -337,22 +322,11 @@ function createSettings(ctx) {
       }
     } catch (e) {
       Object.assign(profiles[g], prev);
-      profiles.DRV.mode = prevMode;
       profiles.MTL.mode = prevMode;
       for (let j = 0; j < listeners.length; j++) {
         try { await listeners[j](prev, profiles[g], v.next, Object.assign({}, emitOpts, { rollback: true, noRescan: true })); } catch {}
       }
       return { ok: false, error: e && e.message ? e.message : String(e) };
-    }
-    if (!opts.noMirror && (g === "DRV" || g === "ALL")) {
-      const mirrorPatch = {};
-      for (let mi = 0; mi < SHARED_SCAN_KEYS.length; mi++) {
-        const mk = SHARED_SCAN_KEYS[mi];
-        if (Object.prototype.hasOwnProperty.call(v.changed, mk)) mirrorPatch[mk] = v.next[mk];
-      }
-      if (Object.keys(mirrorPatch).length) {
-        await apply(mirrorPatch, { source: (opts.source || "update") + "-mirror", group: g === "DRV" ? "ALL" : "DRV", persist: false, noMirror: true, noRescan: opts.noRescan });
-      }
     }
     version++;
     const map = GROUP_MAPS[g];
@@ -385,52 +359,31 @@ function createSettings(ctx) {
       if (!j || typeof j !== "object") return false;
       let loadedAny = false;
       const ver = Number(j.schemaVer) || 1;
-      if (j.cfg && typeof j.cfg === "object") {
-        const cfgIn = Object.assign({}, j.cfg);
-        if (ver < 2) {
-          delete cfgIn.lvl;
-          delete cfgIn.topLimit;
-        }
-        if (ver < 4) {
-          delete cfgIn.scanInt;
-        }
-        if (ver < 5) {
-          delete cfgIn.minC;
-          delete cfgIn.maxC;
-          delete cfgIn.scanInt;
-        }
-        await apply(cfgIn, { group: "DRV", persist: false, source: "firebase", noRescan: true, noMirror: true });
+      if (j.mode === "demo" || j.mode === "real") {
+        await apply({ mode: j.mode }, { group: "MTL", persist: false, source: "firebase", noRescan: true });
         loadedAny = true;
-      } else if (j.mode === "demo" || j.mode === "real") {
-        await apply({ mode: j.mode }, { group: "DRV", persist: false, source: "firebase", noRescan: true });
-        loadedAny = true;
-      }
-      if (j.cycle && typeof j.cycle === "object") {
-        const cyc = {};
-        ["minC", "maxC", "scanInt", "ssMin"].forEach(k => {
-          if (j.cycle[k] !== null && j.cycle[k] !== undefined && Number.isFinite(Number(j.cycle[k]))) cyc[k] = j.cycle[k];
-        });
-        if (Object.keys(cyc).length) {
-          await apply(cyc, { group: "DRV", persist: false, source: "firebase-cycle", noRescan: true, noMirror: true });
-          loadedAny = true;
-        }
       }
       if (j.profiles && j.profiles.MTL && typeof j.profiles.MTL === "object") {
         const mtlIn = Object.assign({}, j.profiles.MTL);
         if (mtlIn.minC != null && Number(mtlIn.minC) < 300) mtlIn.minC = 300;
         if (mtlIn.maxC != null && Number(mtlIn.maxC) < 300) mtlIn.maxC = 300;
-        if (ver < 4) {
-          delete mtlIn.scanInt;
-        }
+        if (ver < 4) delete mtlIn.scanInt;
         await apply(mtlIn, { group: "MTL", persist: false, source: "firebase", noRescan: true });
+        loadedAny = true;
       }
-      await apply({
-        minC: profiles.DRV.minC,
-        maxC: profiles.DRV.maxC,
-        scanInt: profiles.DRV.scanInt,
-        ssMin: profiles.DRV.ssMin,
-        r0Only: (j.profiles && j.profiles.ALL && typeof j.profiles.ALL.r0Only === "boolean") ? j.profiles.ALL.r0Only : profiles.ALL.r0Only
-      }, { group: "ALL", persist: false, source: "firebase-inherit", noRescan: true, noMirror: true });
+      if (j.profiles && j.profiles.ALL && typeof j.profiles.ALL === "object") {
+        await apply(j.profiles.ALL, { group: "ALL", persist: false, source: "firebase", noRescan: true });
+        loadedAny = true;
+      } else if (j.cycle && typeof j.cycle === "object") {
+        const cyc = {};
+        ["minC", "maxC", "scanInt", "ssMin"].forEach(k => {
+          if (j.cycle[k] !== null && j.cycle[k] !== undefined && Number.isFinite(Number(j.cycle[k]))) cyc[k] = j.cycle[k];
+        });
+        if (Object.keys(cyc).length) {
+          await apply(cyc, { group: "ALL", persist: false, source: "firebase-cycle", noRescan: true });
+          loadedAny = true;
+        }
+      }
       if (ver < SCHEMA_VER) save();
       return loadedAny;
     } catch {}
