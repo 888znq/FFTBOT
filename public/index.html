@@ -191,9 +191,9 @@ html,body{-webkit-font-smoothing:antialiased;}
 #canvas-viewport,.pillFrame{border-radius:14px 14px 0 0;}
 .table-col{border-radius:0!important;background:var(--k)!important;overflow:hidden!important;}
 table{border-spacing:0 1px;margin-top:-1px;margin-bottom:-1px;}
-#main-container{padding:2px;gap:2px;}
-#wall-finder-pane{gap:2px;}
-.tables-split{gap:2px;}
+#main-container{padding:1px;gap:1px;}
+#wall-finder-pane{gap:1px;}
+.tables-split{gap:1px;}
 tr.highlight-gem>td{height:22px;border-bottom:0;transition:filter .15s ease;}
 tr.highlight-gem>td+td{border-left:0;box-shadow:inset 1px 0 0 var(--k);}
 tr.highlight-gem>td:first-child{border-radius:0;padding-left:16px!important;}
@@ -207,7 +207,7 @@ tr.highlight-gem[data-sel="1"]>td:first-child{border-left:0!important;box-shadow
 #tradePill>.ucBtn.on,#tradePill>.ucBtn.on:last-child{box-shadow:none;}
 #tradePill>.ucBtn.on{background-image:linear-gradient(rgba(var(--k-rgb),.14),rgba(var(--k-rgb),.14));}
 #tradePill>.ucBtn.on::before{content:"";display:inline-block;width:5px;height:5px;margin-right:5px;border-radius:50%;background:var(--k);vertical-align:middle;}
-#tradePill>.ucIn,#tradePill>.ucIn:last-child{box-shadow:inset 0 -2px 0 var(--bar-fill);}
+#tradePill>.ucIn,#tradePill>.ucIn:last-child{box-shadow:inset 0 -1px 0 var(--bar-fill);}
 .tcRow{border-radius:999px;border-color:rgba(255,255,255,.14);}
 .tcRow b[style*="--pf-up" i],.tcRow b[style*="--pf-dn" i]{border-radius:999px;padding:1px 8px;}
 #logPanel{border-radius:16px;border-color:rgba(var(--up-rgb),.5);}
@@ -1573,13 +1573,13 @@ document.addEventListener("keydown", function (e) {
   function tkPill(ctx, x, y, up, txt, UP, DN, BG) {
     var pf = 11, ph = pf + 6, w;
     ctx.save(); ctx.font = "bold " + pf + "px " + MONO; w = ctx.measureText(txt).width + 16;
-    ctx.fillStyle = PAL.k; bxRR(ctx, Math.round(x - w / 2), Math.round(y - ph / 2), w, ph, ph / 2); ctx.fill(); ctx.strokeStyle = PAL.k; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = PAL.k; bxRR(ctx, Math.round(x - w / 2), Math.round(y - ph / 2), w, ph, ph / 2); ctx.fill(); ctx.strokeStyle = PAL.k; ctx.lineWidth = 1; ctx.stroke();
     ctx.globalAlpha = 0.5; ctx.strokeStyle = BG; ctx.lineWidth = 1; ctx.stroke(); ctx.globalAlpha = 1;
     ctx.fillStyle = BG; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(txt, x, y + 0.5);
     ctx.restore();
   }
   function tkMark(ctx, x, y, win, k, col) {
-    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.8, k * 0.3); ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.setLineDash([]); ctx.beginPath();
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.setLineDash([]); ctx.beginPath();
     if (win) { ctx.moveTo(x - k * 0.9, y); ctx.lineTo(x - k * 0.2, y + k * 0.7); ctx.lineTo(x + k * 0.95, y - k * 0.65); }
     else { ctx.moveTo(x - k * 0.7, y - k * 0.7); ctx.lineTo(x + k * 0.7, y + k * 0.7); ctx.moveTo(x + k * 0.7, y - k * 0.7); ctx.lineTo(x - k * 0.7, y + k * 0.7); }
     ctx.stroke(); ctx.restore();
@@ -1652,7 +1652,7 @@ document.addEventListener("keydown", function (e) {
       if (!(tbHi >= tbLo)) return;
       var tbX1 = Math.max(PADL, xs), tbX2 = Math.min(W - PADR, xe), tbY1 = Math.max(top, yOf(tbHi) - 2), tbY2 = Math.min(bot, yOf(tbLo) + 2);
       ctx.save(); ctx.beginPath(); ctx.rect(PADL, top, W - PADL - PADR, bot - top); ctx.clip();
-      ctx.strokeStyle = tbCol; ctx.lineWidth = 1.6;
+      ctx.strokeStyle = tbCol; ctx.lineWidth = 1;
       bxRR(ctx, tbX1, tbY1, Math.max(2, tbX2 - tbX1), Math.max(8, tbY2 - tbY1), 6); ctx.stroke();
       if (tbEn !== null) {
         var tbEy = yOf(tbEn);
@@ -1735,14 +1735,14 @@ document.addEventListener("keydown", function (e) {
         sm = sm.map(function (pt, ix) { return { x: pt.x, y: (ix === 0 || ix === n2 - 1) ? pt.y : sm[ix - 1].y * 0.25 + pt.y * 0.5 + sm[ix + 1].y * 0.25 }; });
       }
       tkSm.push(sm);
-      ctx.save(); ctx.strokeStyle = PO; ctx.lineWidth = 1.8; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(sm[0].x, sm[0].y);
+      ctx.save(); ctx.strokeStyle = PO; ctx.lineWidth = 1; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(sm[0].x, sm[0].y);
       for (var k2 = 1; k2 < n2 - 1; k2++) ctx.quadraticCurveTo(sm[k2].x, sm[k2].y, (sm[k2].x + sm[k2 + 1].x) / 2, (sm[k2].y + sm[k2 + 1].y) / 2);
       if (n2 > 1) ctx.lineTo(sm[n2 - 1].x, sm[n2 - 1].y);
       ctx.stroke(); ctx.restore();
     });
     if (apLast >= i0 && apLast <= i1) {
       ctx.beginPath(); ctx.arc(xOf(apLast), yOf(ap[apLast]), 5.5, 0, 6.283);
-      ctx.fillStyle = BG; ctx.fill(); ctx.strokeStyle = PO; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = BG; ctx.fill(); ctx.strokeStyle = PO; ctx.lineWidth = 1; ctx.stroke();
     }
 
     // Signal markers + next trigger countdown
@@ -1763,12 +1763,12 @@ document.addEventListener("keydown", function (e) {
           for (var fk = hh.i; fk <= ke; fk++) { var fv = ap[fk]; if (fv !== -1) { if (fv < blo) blo = fv; if (fv > bhi) bhi = fv; } }
           var by1 = Math.max(ptop, yOf(bhi) - 2), by2 = Math.min(pbot, yOf(blo) + 2);
           mTop = by1; mBot = by2;
-          ctx.save(); ctx.strokeStyle = mBc; ctx.lineWidth = 1.8;
+          ctx.save(); ctx.strokeStyle = mBc; ctx.lineWidth = 1;
           bxRR(ctx, mx, by1, Math.max(2, flXe - mx), Math.max(8, by2 - by1), 6); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(flXe, my); ctx.stroke(); ctx.restore();
           if (mBad) {
             ctx.save(); ctx.beginPath(); ctx.rect(mx, by1, Math.max(2, flXe - mx), Math.max(8, by2 - by1)); ctx.clip();
-            ctx.strokeStyle = mBc; ctx.lineWidth = 1.8; ctx.lineJoin = "round"; ctx.lineCap = "round";
+            ctx.strokeStyle = mBc; ctx.lineWidth = 1; ctx.lineJoin = "round"; ctx.lineCap = "round";
             tkSm.forEach(function (lsm) {
               var ln2 = lsm.length;
               if (!ln2) return;
@@ -1780,7 +1780,7 @@ document.addEventListener("keydown", function (e) {
             ctx.restore();
           }
         }
-        ctx.save(); ctx.beginPath(); ctx.arc(mx, my, 3.5, 0, 6.283); ctx.fillStyle = BG; ctx.fill(); ctx.strokeStyle = mBc; ctx.lineWidth = 1.8; ctx.stroke(); ctx.restore();
+        ctx.save(); ctx.beginPath(); ctx.arc(mx, my, 3.5, 0, 6.283); ctx.fillStyle = BG; ctx.fill(); ctx.strokeStyle = mBc; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
         var mLy = mUp ? mBot + 11.5 : mTop - 11.5;
         if (mLy > pbot - 8) mLy = mTop - 11.5; else if (mLy < ptop + 8) mLy = mBot + 11.5;
         tkPill(ctx, mx, mLy, mUp, mUp ? "BUY" : "SELL", UPC, DNC, BG);
@@ -1795,7 +1795,7 @@ document.addEventListener("keydown", function (e) {
         var tx2 = xOf(pl.idx);
         if (tx2 >= PADL && tx2 <= W - PADR) {
           var fx0 = xOf(apLast), fy0 = yOf(ap[apLast]);
-          ctx.save(); ctx.strokeStyle = PO; ctx.lineWidth = 1.4; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(Math.max(PADL, fx0), fy0); ctx.lineTo(tx2, fy0); ctx.stroke();
+          ctx.save(); ctx.strokeStyle = PO; ctx.lineWidth = 1; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(Math.max(PADL, fx0), fy0); ctx.lineTo(tx2, fy0); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(tx2, ptop); ctx.lineTo(tx2, pbot); ctx.stroke(); ctx.restore();
           if (pl.kind === "FUT") {
             var sec = (pl.idx - nowSec) - ((Date.now() % 1000) / 1000);
@@ -1989,7 +1989,7 @@ var MERGE_BOTTOM_BARS = true;
     if (hs) hs.textContent = "#bAuto,#bApply,#bUndo,#bRedo,#bMark,#bRestore,#bRestart,#bErr,#bLog,#status{display:none!important;}";
     var ps = pd2.getElementById("mergeBarCtl");
     if (!ps) { ps = pd2.createElement("style"); ps.id = "mergeBarCtl"; pd2.head.appendChild(ps); }
-    ps.textContent = ":root{--bar:0px!important;}#bar{left:auto!important;right:2px!important;bottom:2px!important;width:clamp(180px,26vw,320px)!important;height:30px!important;padding:0!important;gap:0!important;flex-direction:row!important;background:var(--bar-fill,var(--up))!important;border:0!important;border-left:1px solid var(--k)!important;border-radius:0 0 14px 0!important;box-shadow:none!important;overflow:hidden!important;}#bar .row{flex:1 1 auto!important;gap:0!important;min-width:0!important;align-items:stretch!important;}#ins{height:30px!important;border:0!important;border-radius:0!important;background:var(--bar-fill,var(--up))!important;font-size:11px!important;font-weight:700!important;padding:0 8px!important;}#bar button{height:30px!important;min-width:30px!important;padding:0 6px!important;border:0!important;border-left:1px solid var(--k)!important;border-radius:0!important;background:var(--bar-fill,var(--up))!important;font-size:12px!important;color:var(--k)!important;}#toast,#pop{bottom:42px!important;}";
+    ps.textContent = ":root{--bar:0px!important;}#bar{left:auto!important;right:1px!important;bottom:1px!important;width:clamp(180px,26vw,320px)!important;height:30px!important;padding:0!important;gap:0!important;flex-direction:row!important;background:var(--bar-fill,var(--up))!important;border:0!important;border-left:1px solid var(--k)!important;border-radius:0 0 14px 0!important;box-shadow:none!important;overflow:hidden!important;}#bar .row{flex:1 1 auto!important;gap:0!important;min-width:0!important;align-items:stretch!important;}#ins{height:30px!important;border:0!important;border-radius:0!important;background:var(--bar-fill,var(--up))!important;font-size:11px!important;font-weight:700!important;padding:0 8px!important;}#bar button{height:30px!important;min-width:30px!important;padding:0 6px!important;border:0!important;border-left:1px solid var(--k)!important;border-radius:0!important;background:var(--bar-fill,var(--up))!important;font-size:12px!important;color:var(--k)!important;}#toast,#pop{bottom:42px!important;}";
     var ms = document.createElement("style");
     ms.id = "mergeBarCtlIn";
     ms.textContent = "#rangePill{--ac:var(--k);--ln:var(--k);align-self:flex-start!important;width:calc(100% - clamp(180px,26vw,320px) + 1px)!important;border:0!important;border-radius:0 0 0 14px!important;}#tradePill{height:30px!important;}#tradePill>*{height:30px!important;}";
