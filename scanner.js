@@ -257,7 +257,7 @@ function wsCmp(a, b) {
 const TOP_LIMIT = 16;
 const LOCK_SLOTS = 8;
 const LOCKED_LVL = 1;
-const MIN_SIG_PCT = 80;
+const MIN_SIG_PCT = 100;
 
 function wsPctOf(x) {
   return +(x && x.pct) || 0;
@@ -687,7 +687,7 @@ function createScanner(ctx) {
         for (let i = 0; i < scanRes.revs.length; i++) {
           const x0 = scanRes.revs[i];
           if (+x0.s1 !== LOCKED_LVL) continue;
-          if (wsPctOf(x0) < MIN_SIG_PCT) continue;
+          if (wsPctOf(x0) < MIN_SIG_PCT || !sig100(x0)) continue;
           if (cfg.r0Only && x0.r !== 0) continue;
           const x = Object.assign({}, x0);
           if (wsIsBuy(x)) buyCand.push(x);
@@ -696,7 +696,7 @@ function createScanner(ctx) {
         for (let i = 0; i < scanRes.moms.length; i++) {
           const x0 = scanRes.moms[i];
           if (+x0.s1 !== LOCKED_LVL) continue;
-          if (wsPctOf(x0) < MIN_SIG_PCT) continue;
+          if (wsPctOf(x0) < MIN_SIG_PCT || !sig100(x0)) continue;
           if (cfg.r0Only && x0.r !== 0) continue;
           const x = Object.assign({}, x0);
           if (wsIsBuy(x)) buyCand.push(x);
