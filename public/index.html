@@ -1861,31 +1861,40 @@ document.addEventListener("keydown", function (e) {
 
   // REMEMBER: "USUAL DEATH POINT" = the C1 level where most 100% signals die first. This table counts every 100% signal death, no filters.
   function tcDethTable(ctx, W, H, pn, sg) {
-    var sc = _curScan(), dz = sc.deth || {}, tp = (sg && sg.type === "MOM") ? "MOM" : "REV";
-    var hist = (dz[tp] && (!dz.sess || !sc.ssSel || +dz.sess === +sc.ssSel)) ? dz[tp] : {};
-    var rowH = 22, labW = 74, cntW = 58, top = PADT + 24, mx = 0, k, r, y;
-    for (k in hist) { if (+k > mx) mx = +k; }
-    var maxRows = Math.max(1, Math.floor((H - PADB - top - 6) / rowH));
-    var n = Math.min(Math.max(10, mx), maxRows), x0 = Math.round(W - PADR - labW - cntW - 8), h = n * rowH;
-    ctx.save();
-    ctx.fillStyle = pn ? PAL.dn : PAL.up;
-    ctx.fillRect(x0, top, labW + cntW, h);
-    ctx.strokeStyle = PAL.k; ctx.lineWidth = 1; ctx.beginPath();
-    ctx.rect(x0 + 0.5, top + 0.5, labW + cntW, h);
-    ctx.moveTo(x0 + labW + 0.5, top); ctx.lineTo(x0 + labW + 0.5, top + h);
-    for (r = 1; r < n; r++) { y = Math.round(top + r * rowH) + 0.5; ctx.moveTo(x0, y); ctx.lineTo(x0 + labW + cntW, y); }
-    ctx.stroke();
-    ctx.fillStyle = PAL.k; ctx.font = "600 11px " + MONO; ctx.textBaseline = "middle";
-    for (r = 1; r <= n; r++) {
-      var cnt = 0, lab = "C1-" + r;
-      if (r === n && mx > n) {
-        for (k in hist) { if (+k >= n) cnt += hist[k]; }
-        lab = "C1-" + n + "+";
-      } else cnt = hist[r] || 0;
-      y = top + (r - 0.5) * rowH + 0.5;
-      ctx.textAlign = "left"; ctx.fillText(lab, x0 + 8, y);
-      ctx.textAlign = "center"; ctx.fillText(String(cnt), x0 + labW + cntW / 2, y);
+    var sc = _curScan(), dz = sc.deth || {};
+    var okSess = !dz.sess || !sc.ssSel || +dz.sess === +sc.ssSel;
+    var hRev = (dz.REV && okSess) ? dz.REV : {}, hMom = (dz.MOM && okSess) ? dz.MOM : {};
+    var rowH = 22, labW = 74, cntW = 58, gap = 6, tw = labW + cntW, top = PADT + 24, mx = 0, k;
+    for (k in hRev) { if (+k > mx) mx = +k; }
+    for (k in hMom) { if (+k > mx) mx = +k; }
+    var maxRows = Math.max(1, Math.floor((H - PADB - top - 6) / rowH) - 1);
+    var n = Math.min(Math.max(10, mx), maxRows), h = (n + 1) * rowH;
+    var xRev = Math.round(W - PADR - tw - 8), xMom = xRev - tw - gap;
+    function one(x0, tp, hist) {
+      var r, y, kk, cnt, lab;
+      ctx.fillStyle = pn ? PAL.dn : PAL.up;
+      ctx.fillRect(x0, top, tw, h);
+      ctx.strokeStyle = PAL.k; ctx.lineWidth = 1; ctx.beginPath();
+      ctx.rect(x0 + 0.5, top + 0.5, tw, h);
+      ctx.moveTo(x0 + labW + 0.5, top + rowH); ctx.lineTo(x0 + labW + 0.5, top + h);
+      for (r = 1; r <= n; r++) { y = Math.round(top + r * rowH) + 0.5; ctx.moveTo(x0, y); ctx.lineTo(x0 + tw, y); }
+      ctx.stroke();
+      ctx.fillStyle = PAL.k; ctx.font = "600 11px " + MONO; ctx.textBaseline = "middle";
+      ctx.textAlign = "center"; ctx.fillText(tp, x0 + tw / 2, top + rowH / 2 + 0.5);
+      for (r = 1; r <= n; r++) {
+        cnt = 0; lab = "C1-" + r;
+        if (r === n && mx > n) {
+          for (kk in hist) { if (+kk >= n) cnt += hist[kk]; }
+          lab = "C1-" + n + "+";
+        } else cnt = hist[r] || 0;
+        y = top + (r + 0.5) * rowH + 0.5;
+        ctx.textAlign = "left"; ctx.fillText(lab, x0 + 8, y);
+        ctx.textAlign = "center"; ctx.fillText(String(cnt), x0 + labW + cntW / 2, y);
+      }
     }
+    ctx.save();
+    one(xMom, "MOM", hMom);
+    one(xRev, "REV", hRev);
     ctx.restore();
   }
 

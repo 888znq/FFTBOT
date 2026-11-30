@@ -772,7 +772,7 @@ function createScanner(ctx) {
       topLimit: cfg.topLimit,
       lockEnabled: !disableLock,
       lockSlots: disableLock ? 0 : cfg.lockSlots,
-      deth: state.deth,
+      deth: { sess: state.deth.sess, REV: state.deth.REV || {}, MOM: state.deth.MOM || {} },
       pending: state.pending,
       countdownSec: rem,
       scannedPairs: state.scannedPairs,
