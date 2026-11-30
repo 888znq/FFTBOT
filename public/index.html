@@ -728,6 +728,49 @@ function renderTables() {
 }
 
 (function () {
+  var _brk = { last: "" };
+  function _brkClean(p) {
+    return String(p || "").replace(/^(frx|cry)/i, "");
+  }
+  function _brkCopyFb(txt) {
+    var ta = null;
+    try {
+      ta = document.createElement("textarea");
+      ta.value = txt;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+    } catch (e) {}
+    if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+  }
+  function _brkCopy(txt) {
+    try {
+      if (window.AndroidClipboard) { window.AndroidClipboard.write(txt); return; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).catch(function () { _brkCopyFb(txt); });
+        return;
+      }
+    } catch (e) {}
+    _brkCopyFb(txt);
+  }
+  function _brkPost(msg) {
+    var tg = [window.opener, (window.parent !== window ? window.parent : null)], seen = [], i, w;
+    for (i = 0; i < tg.length; i++) {
+      w = tg[i];
+      if (!w || w === window || seen.indexOf(w) >= 0) continue;
+      try { if (w.closed) continue; } catch (e1) {}
+      seen.push(w);
+      try { w.postMessage(msg, "*"); } catch (e2) {}
+    }
+  }
+  function _brkSend(pair) {
+    var clean = _brkClean(pair);
+    if (!clean) return;
+    if (_brk.last !== clean) { _brk.last = clean; _brkCopy(clean); }
+    _brkPost({ trinityOS_pair: clean });
+  }
   function bindAllRowClick(tbodyId) {
     var tb = document.getElementById(tbodyId);
     if (!tb) return;
@@ -737,6 +780,7 @@ function renderTables() {
       var k = tr.getAttribute("data-k");
       var sig = k && window._wpTmrMap ? window._wpTmrMap[k] : null;
       if (!sig) return;
+      try { _brkSend(sig.pair); } catch (e) {}
       var isBuy = tr.classList.contains("row-green");
       if (_viewMode === "ALL") {
         _allView[isBuy ? "buy" : "sell"] = sig;
