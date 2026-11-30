@@ -1734,11 +1734,9 @@ document.addEventListener("keydown", function (e) {
       ctx.save(); ctx.strokeStyle = PO; ctx.lineWidth = 1.8; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(sm[0].x, sm[0].y);
       for (var k2 = 1; k2 < n2 - 1; k2++) ctx.quadraticCurveTo(sm[k2].x, sm[k2].y, (sm[k2].x + sm[k2 + 1].x) / 2, (sm[k2].y + sm[k2 + 1].y) / 2);
       if (n2 > 1) ctx.lineTo(sm[n2 - 1].x, sm[n2 - 1].y);
-      ctx.save(); ctx.globalAlpha = 0.13; ctx.lineWidth = 6; ctx.stroke(); ctx.restore();
       ctx.stroke(); ctx.restore();
     });
     if (apLast >= i0 && apLast <= i1) {
-      ctx.save(); ctx.beginPath(); ctx.arc(xOf(apLast), yOf(ap[apLast]), 11, 0, 6.283); ctx.globalAlpha = 0.14; ctx.fillStyle = PO; ctx.fill(); ctx.restore();
       ctx.beginPath(); ctx.arc(xOf(apLast), yOf(ap[apLast]), 5.5, 0, 6.283);
       ctx.fillStyle = BG; ctx.fill(); ctx.strokeStyle = PO; ctx.lineWidth = 2; ctx.stroke();
     }
