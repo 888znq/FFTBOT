@@ -68,10 +68,20 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
   const nR2 = new Int32Array(maxC);
   const fG1 = new Float64Array(maxC);
   const fR1 = new Float64Array(maxC);
+  var dRG = new Int32Array(maxC);
+  var dRR = new Int32Array(maxC);
+  var dMG = new Int32Array(maxC);
+  var dMR = new Int32Array(maxC);
+  var dethRevHist = {};
+  var dethMomHist = {};
   const revs = [];
   const moms = [];
 
   for (let c = minC; c <= maxC; c++) {
+    dRG.fill(0, 0, c);
+    dRR.fill(0, 0, c);
+    dMG.fill(0, 0, c);
+    dMR.fill(0, 0, c);
     rowColor.fill(0, 0, c);
     rowStreak.fill(0, 0, c);
     rowCol.fill(-2, 0, c);
@@ -113,11 +123,13 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
       if (newStreak === 1 && rowStreak[row] > 0 && rowColor[row] !== 0 && rowCol[row] === col - 1) {
         const s = rowStreak[row];
         if (rowColor[row] === 1) {
+          if (s < 2 && !dMG[row] && nG1[row] >= 1 && nG2[row] === nG1[row]) dMG[row] = nG1[row] + 1;
           nG1[row]++;
-          if (s >= 2) nG2[row]++;
+          if (s >= 2) { nG2[row]++; if (nG2[row] === 1) dRG[row] = nG1[row]; }
         } else {
+          if (s < 2 && !dMR[row] && nR1[row] >= 1 && nR2[row] === nR1[row]) dMR[row] = nR1[row] + 1;
           nR1[row]++;
-          if (s >= 2) nR2[row]++;
+          if (s >= 2) { nR2[row]++; if (nR2[row] === 1) dRR[row] = nR1[row]; }
         }
       }
       if (newStreak === 1 && newColor !== 0) {
@@ -137,11 +149,18 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
       if (liveLen < 1 || rowColor[row] === 0) continue;
       if (rowColor[row] === 1) {
         nG1[row]++;
-        if (liveLen >= 2) nG2[row]++;
+        if (liveLen >= 2) { nG2[row]++; if (nG2[row] === 1) dRG[row] = nG1[row]; }
       } else {
         nR1[row]++;
-        if (liveLen >= 2) nR2[row]++;
+        if (liveLen >= 2) { nR2[row]++; if (nR2[row] === 1) dRR[row] = nR1[row]; }
       }
+    }
+
+    for (var dz = 0; dz < c; dz++) {
+      if (dRG[dz]) dethRevHist[dRG[dz]] = (dethRevHist[dRG[dz]] || 0) + 1;
+      if (dRR[dz]) dethRevHist[dRR[dz]] = (dethRevHist[dRR[dz]] || 0) + 1;
+      if (dMG[dz]) dethMomHist[dMG[dz]] = (dethMomHist[dMG[dz]] || 0) + 1;
+      if (dMR[dz]) dethMomHist[dMR[dz]] = (dethMomHist[dMR[dz]] || 0) + 1;
     }
 
     for (let r = 0; r < c; r++) {
@@ -158,7 +177,13 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
       }
     }
   }
-  return { revs, moms };
+  return { revs, moms, dRev: dethRevHist, dMom: dethMomHist };
+}
+
+// REMEMBER: "USUAL DEATH POINT" = the C1 level where most 100% signals die first. Every 100% signal death in the session is counted, no filters.
+function dethMerge(dst, src) {
+  if (!src) return;
+  for (var dk in src) dst[dk] = (dst[dk] || 0) + src[dk];
 }
 
 function wsWins(x) {
@@ -387,7 +412,8 @@ function createScanner(ctx) {
     sellTop: [],
     lock: { buy: null, sell: null, buys: [], sells: [] },
     scannedPairs: 0,
-    lastDurationMs: 0
+    lastDurationMs: 0,
+    deth: { sess: 0, REV: {}, MOM: {} }
   };
 
   let lastDayEpoch = ctx.getDayEpoch();
@@ -535,6 +561,7 @@ function createScanner(ctx) {
     state.sellTop = [];
     state.lock = { buy: null, sell: null, buys: [], sells: [] };
     state.scannedPairs = 0;
+    state.deth = { sess: 0, REV: {}, MOM: {} };
     state.ssSel = ssDefSel(ctx.nowSec(), cfg.ssMin);
     lastSession = state.ssSel;
     lastDayEpoch = ctx.getDayEpoch();
@@ -555,6 +582,8 @@ function createScanner(ctx) {
     try {
       const buyCand = [];
       const sellCand = [];
+      var dethRevAcc = {};
+      var dethMomAcc = {};
       let scanned = 0;
 
       for (const pair of ctx.pairs) {
@@ -566,6 +595,8 @@ function createScanner(ctx) {
 
         const scanRes = cachedSlice(pair, dayArr, preArr, dayEpoch, cfg.minC, cfg.maxC, cfg.ssMin, sess);
         scanned++;
+        dethMerge(dethRevAcc, scanRes.dRev);
+        dethMerge(dethMomAcc, scanRes.dMom);
         for (let i = 0; i < scanRes.revs.length; i++) {
           const x0 = scanRes.revs[i];
           if (+x0.s1 !== LOCKED_LVL) continue;
@@ -666,6 +697,7 @@ function createScanner(ctx) {
         pairLocks: pairLocks
       };
       state.scannedPairs = scanned;
+      state.deth = { sess: sess, REV: dethRevAcc, MOM: dethMomAcc };
       state.lastScanAt = Date.now();
       state.lastDurationMs = state.lastScanAt - t0;
       state.nextScanAt = state.lastScanAt + cfg.scanInt * 1000;
@@ -740,6 +772,7 @@ function createScanner(ctx) {
       topLimit: cfg.topLimit,
       lockEnabled: !disableLock,
       lockSlots: disableLock ? 0 : cfg.lockSlots,
+      deth: state.deth,
       pending: state.pending,
       countdownSec: rem,
       scannedPairs: state.scannedPairs,
