@@ -188,8 +188,8 @@ td:first-child .pyP{color:inherit!important;display:inline;margin-left:2px;font-
   table{font-size:11px;}
 }
 html,body{-webkit-font-smoothing:antialiased;}
-#canvas-viewport,.pillFrame{border-radius:14px;}
-.table-col{border-radius:14px!important;background:var(--k)!important;overflow:hidden!important;}
+#canvas-viewport,.pillFrame{border-radius:14px 14px 0 0;}
+.table-col{border-radius:0!important;background:var(--k)!important;overflow:hidden!important;}
 table{border-spacing:0 2px;margin-top:-2px;margin-bottom:-2px;}
 #main-container{padding:2px;gap:2px;}
 #wall-finder-pane{gap:2px;}
@@ -1989,14 +1989,14 @@ var MERGE_BOTTOM_BARS = true;
     if (hs) hs.textContent = "#bAuto,#bApply,#bUndo,#bRedo,#bMark,#bRestore,#bRestart,#bErr,#bLog,#status{display:none!important;}";
     var ps = pd2.getElementById("mergeBarCtl");
     if (!ps) { ps = pd2.createElement("style"); ps.id = "mergeBarCtl"; pd2.head.appendChild(ps); }
-    ps.textContent = ":root{--bar:0px!important;}#bar{left:auto!important;right:2px!important;bottom:2px!important;width:clamp(180px,26vw,320px)!important;height:30px!important;padding:0!important;gap:0!important;flex-direction:row!important;background:var(--bar-fill,var(--up))!important;border:0!important;border-left:1px solid var(--k)!important;border-radius:0 14px 14px 0!important;box-shadow:none!important;overflow:hidden!important;}#bar .row{flex:1 1 auto!important;gap:0!important;min-width:0!important;align-items:stretch!important;}#ins{height:30px!important;border:0!important;border-radius:0!important;background:var(--bar-fill,var(--up))!important;font-size:11px!important;font-weight:700!important;padding:0 8px!important;}#bar button{height:30px!important;min-width:30px!important;padding:0 6px!important;border:0!important;border-left:1px solid var(--k)!important;border-radius:0!important;background:var(--bar-fill,var(--up))!important;font-size:12px!important;color:var(--k)!important;}#toast,#pop{bottom:42px!important;}";
+    ps.textContent = ":root{--bar:0px!important;}#bar{left:auto!important;right:2px!important;bottom:2px!important;width:clamp(180px,26vw,320px)!important;height:30px!important;padding:0!important;gap:0!important;flex-direction:row!important;background:var(--bar-fill,var(--up))!important;border:0!important;border-left:1px solid var(--k)!important;border-radius:0 0 14px 0!important;box-shadow:none!important;overflow:hidden!important;}#bar .row{flex:1 1 auto!important;gap:0!important;min-width:0!important;align-items:stretch!important;}#ins{height:30px!important;border:0!important;border-radius:0!important;background:var(--bar-fill,var(--up))!important;font-size:11px!important;font-weight:700!important;padding:0 8px!important;}#bar button{height:30px!important;min-width:30px!important;padding:0 6px!important;border:0!important;border-left:1px solid var(--k)!important;border-radius:0!important;background:var(--bar-fill,var(--up))!important;font-size:12px!important;color:var(--k)!important;}#toast,#pop{bottom:42px!important;}";
     var ms = document.createElement("style");
     ms.id = "mergeBarCtlIn";
-    ms.textContent = "#rangePill{--ac:var(--k);--ln:var(--k);align-self:flex-start!important;width:calc(100% - clamp(180px,26vw,320px) + 1px)!important;border:0!important;border-radius:14px 0 0 14px!important;}#tradePill{height:30px!important;}#tradePill>*{height:30px!important;}";
+    ms.textContent = "#rangePill{--ac:var(--k);--ln:var(--k);align-self:flex-start!important;width:calc(100% - clamp(180px,26vw,320px) + 1px)!important;border:0!important;border-radius:0 0 0 14px!important;}#tradePill{height:30px!important;}#tradePill>*{height:30px!important;}";
     document.head.appendChild(ms);
     var rs = pd2.getElementById("mergeBarCtlRd");
     if (!rs) { rs = pd2.createElement("style"); rs.id = "mergeBarCtlRd"; pd2.head.appendChild(rs); }
-    rs.textContent = "#bar{border-radius:0 14px 14px 0!important;}";
+    rs.textContent = "#bar{border-radius:0 0 14px 0!important;}";
     var ys = pd2.getElementById("mergeBarCtlYl");
     if (!ys) { ys = pd2.createElement("style"); ys.id = "mergeBarCtlYl"; pd2.head.appendChild(ys); }
     ys.textContent = "#ins{color:var(--k)!important;caret-color:var(--k)!important;-webkit-text-fill-color:var(--k)!important;}#ins::placeholder{color:var(--k)!important;opacity:.65!important;}#bar button,#bar button *{color:var(--k)!important;}";
