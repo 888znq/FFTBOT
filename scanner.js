@@ -583,6 +583,7 @@ function createScanner(ctx) {
 
   function lockOk(x) {
     return !!x && (x.type === "REV" || x.type === "MOM") && (+x.s1 === LOCKED_LVL) &&
+      sig100(x) &&
       wsWins(x) > 0 && wsNet(x) >= 0 &&
       (+x.c1 || 0) > 0 && (+x.pct || 0) >= Math.max(MIN_SIG_PCT, cfg.lockMinPct);
   }
@@ -899,9 +900,9 @@ function createScanner(ctx) {
       countdownSec: rem,
       scannedPairs: state.scannedPairs,
       lastDurationMs: state.lastDurationMs,
-      buyTop: state.buyTop.map(function (x) { return withAge(x, nowS); }),
-      sellTop: state.sellTop.map(function (x) { return withAge(x, nowS); }),
-      mergedTop: mergedList,
+      buyTop: state.buyTop.filter(sig100).map(function (x) { return withAge(x, nowS); }),
+      sellTop: state.sellTop.filter(sig100).map(function (x) { return withAge(x, nowS); }),
+      mergedTop: mergedList.filter(sig100),
       lock: disableLock
         ? { buy: null, sell: null, buys: [], sells: [], topLocks: [], globalBest: null, pairLocks: [] }
         : {
