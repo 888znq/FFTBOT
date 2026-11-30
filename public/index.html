@@ -605,6 +605,25 @@ function _sigEta(x) {
   return e - Math.max(0, (Date.now() - (window._rxAt || Date.now())) / 1000);
 }
 var _autoTrk = { key: "", endMs: 0 };
+var _BOX_GRACE = 8;
+function _boxEndIdx(x) {
+  if (x && x.boxEnd !== null && x.boxEnd !== undefined && isFinite(+x.boxEnd)) return +x.boxEnd;
+  return Math.round((window._rxAt || Date.now()) / 1000 - currentStartTsUtc + (+x.boxLeft || 0));
+}
+function _boxWaiting() {
+  var t = _autoTrk;
+  if (!t || !t.key || Date.now() >= t.endMs) return false;
+  if (!t.pair || t.endIdx === null || t.endIdx === undefined) return true;
+  var pd = allPairData[t.pair];
+  if (!pd || !pd.prices) return true;
+  var nowIdx = Math.floor(Date.now() / 1000) - currentStartTsUtc;
+  var hi = Math.min(pd.prices.length - 1, nowIdx);
+  for (var wi = hi; wi >= t.endIdx && wi >= 0; wi--) {
+    if (pd.prices[wi] !== -1) return false;
+  }
+  syncPair(t.pair);
+  return true;
+}
 function _sigBoxLeft(x) {
   if (!x || x.pk !== "FIRED" || x.boxLeft === null || x.boxLeft === undefined) return null;
   var l = +x.boxLeft;
@@ -621,10 +640,11 @@ function _autoSwitchPick(rows, cur) {
   if (liveCur) {
     var lf = _sigBoxLeft(liveCur);
     if (lf !== null && lf > 0) {
-      _autoTrk = { key: ck, endMs: Date.now() + lf * 1000 };
+      _autoTrk = { key: ck, endMs: Date.now() + (lf + _BOX_GRACE) * 1000, pair: liveCur.pair, endIdx: _boxEndIdx(liveCur) };
       return null;
     }
-  } else if (ck && _autoTrk.key === ck && Date.now() < _autoTrk.endMs) {
+    if (lf !== null && _autoTrk.key === ck && _boxWaiting()) return null;
+  } else if (ck && _autoTrk.key === ck && _boxWaiting()) {
     return null;
   }
   var best = null, bestEta = Infinity;

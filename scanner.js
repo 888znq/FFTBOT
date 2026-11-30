@@ -469,9 +469,9 @@ function createScanner(ctx) {
       if (lim < 0) return null;
       var pl = evalSignalPlan(x, prices, ctx.preTicks[x.pair], lim, DAY_SECS, dayEp, cfg.ssMin);
       if (!pl) return null;
-      if (pl.kind === "FUT") return { eta: Math.max(0, pl.idx - nowIdx), pk: "FUT", boxLeft: null, miss: false };
-      if (pl.kind === "FIRED") return { eta: null, pk: "FIRED", boxLeft: Math.max(0, pl.idx + (+x.c || 0) - nowIdx), miss: false };
-      return { eta: null, pk: "NONE", boxLeft: null, miss: !!pl.missed };
+      if (pl.kind === "FUT") return { eta: Math.max(0, pl.idx - nowIdx), pk: "FUT", boxLeft: null, boxEnd: null, miss: false };
+      if (pl.kind === "FIRED") return { eta: null, pk: "FIRED", boxLeft: Math.max(0, pl.idx + (+x.c || 0) - nowIdx), boxEnd: pl.idx + (+x.c || 0), miss: false };
+      return { eta: null, pk: "NONE", boxLeft: null, boxEnd: null, miss: !!pl.missed };
     } catch (e) {}
     return null;
   }
@@ -486,6 +486,7 @@ function createScanner(ctx) {
       eta: pm ? pm.eta : null,
       pk: pm ? pm.pk : null,
       boxLeft: pm ? pm.boxLeft : null,
+      boxEnd: pm ? pm.boxEnd : null,
       miss: pm ? !!pm.miss : false
     });
   }
