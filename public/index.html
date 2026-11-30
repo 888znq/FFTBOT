@@ -630,13 +630,15 @@ function _autoSwitchPick(rows, cur) {
   var best = null, bestEta = Infinity;
   if (liveCur && liveCur.pk === "FUT") {
     ae = _sigEta(liveCur);
-    if (ae !== null && ae >= -2) { best = liveCur; bestEta = ae; }
+    if (ae !== null && ae <= 1.5 && ae >= -3) return null;
+    if (ae !== null && ae >= -2) { best = liveCur; bestEta = Math.max(0, ae); }
   }
   for (ai = 0; ai < list.length; ai++) {
     ax = list[ai];
     if (!ax || ax.pk !== "FUT" || (ck && _sigKey(ax) === ck)) continue;
     ae = _sigEta(ax);
     if (ae === null || ae < -2) continue;
+    ae = Math.max(0, ae);
     if (ae < bestEta) { best = ax; bestEta = ae; }
   }
   return (best && _sigKey(best) !== ck) ? best : null;
