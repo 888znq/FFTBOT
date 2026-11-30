@@ -456,8 +456,28 @@ function createScanner(ctx) {
     seen = next;
   }
 
+  var etaMemo = {};
+
+  function sigEta(x, nowS) {
+    try {
+      if (!x || !x.pair) return null;
+      var prices = ctx.dayTicks[x.pair];
+      if (!prices) return null;
+      var dayEp = ctx.getDayEpoch();
+      var nowIdx = nowS - dayEp;
+      var lim = Math.min(nowIdx - 1, prices.length - 1, DAY_SECS - 1);
+      if (lim < 0) return null;
+      var pl = evalSignalPlan(x, prices, ctx.preTicks[x.pair], lim, DAY_SECS, dayEp, cfg.ssMin);
+      if (pl && pl.kind === "FUT") return Math.max(0, pl.idx - nowIdx);
+    } catch (e) {}
+    return null;
+  }
+
   function withAge(x, nowS) {
-    return x ? Object.assign({}, x, { age: Math.max(0, nowS - (x.first || nowS)) }) : null;
+    if (!x) return null;
+    var ek = sigKey(x);
+    if (!Object.prototype.hasOwnProperty.call(etaMemo, ek)) etaMemo[ek] = sigEta(x, nowS);
+    return Object.assign({}, x, { age: Math.max(0, nowS - (x.first || nowS)), eta: etaMemo[ek] });
   }
 
   function lockOk(x) {
@@ -673,6 +693,7 @@ function createScanner(ctx) {
 
   function getSnapshot() {
     var nowS = ctx.nowSec();
+    etaMemo = {};
     var rem = Math.max(0, Math.ceil((state.nextScanAt - Date.now()) / 1000));
     var mergedMap = {}, mergedList = [];
     var mergedLockSrc = disableLock ? [] : (state.lock.topLocks || []);

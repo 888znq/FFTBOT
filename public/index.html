@@ -595,6 +595,32 @@ function buildRowsHtml(list, lockSigs, isBuy, cap) {
   }).join("");
 }
 
+var _AUTO_SW_SECS = 10;
+var _autoSwOn = true;
+var _autoSwHoldUntil = 0;
+function _sigEta(x) {
+  if (!x || x.eta === null || x.eta === undefined) return null;
+  var e = +x.eta;
+  if (!isFinite(e)) return null;
+  return e - Math.max(0, (Date.now() - (window._rxAt || Date.now())) / 1000);
+}
+function _autoSwitchPick(rows, cur) {
+  if (!_autoSwOn || Date.now() < _autoSwHoldUntil) return null;
+  var curEta = _sigEta(cur);
+  if (curEta !== null && curEta <= _AUTO_SW_SECS) return null;
+  var ck = cur ? _sigKey(cur) : "";
+  var best = null, bestEta = Infinity;
+  for (var ai = 0; ai < (rows || []).length; ai++) {
+    var ax = rows[ai];
+    if (!ax || _sigKey(ax) === ck) continue;
+    var ae = _sigEta(ax);
+    if (ae === null || ae > _AUTO_SW_SECS || ae < -2) continue;
+    if (ae < bestEta) { best = ax; bestEta = ae; }
+  }
+  if (best) _autoSwHoldUntil = Date.now() + (Math.max(0, bestEta) + 4) * 1000;
+  return best;
+}
+
 function renderTables() {
   var sc = _curScan();
   var lk = sc.lock || {};
@@ -675,6 +701,14 @@ function renderTables() {
       else if ((sc.minC && _allView.sell.c < sc.minC) || (sc.maxC && _allView.sell.c > sc.maxC) || (sc.ssSel && _allView.sell.sess && _allView.sell.sess !== sc.ssSel)) _allView.sell = null;
     }
     var allRows = buyRows.concat(sellRows).sort(rankSig);
+    var curAll = (_chartDir && _allView[_chartDir]) ? _allView[_chartDir] : null;
+    var swA = _autoSwitchPick(allRows, curAll);
+    if (swA) {
+      var swDir = isBuySig(swA) ? "buy" : "sell";
+      _allView[swDir] = swA;
+      _chartDir = swDir;
+      syncPair(swA.pair);
+    }
     var mt0 = (Array.isArray(sc.mergedTop) && sc.mergedTop[0]) || allRows[0] || null;
     var cd = _chartDir;
     if (!cd || !_allView[cd]) {
@@ -719,6 +753,12 @@ function renderTables() {
     }
   }
   if (!cs) cs = mergedLocks[0] || null;
+  var swc = _autoSwitchPick(mergedRows, cs);
+  if (swc) {
+    _chartPick = swc;
+    cs = swc;
+    syncPair(swc.pair);
+  }
   _chartSig = cs;
   _chartLocked = !!cs && !!lockedPairMap[cs.pair];
   document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(mergedRows, mergedLocks, null, topLimit * 2);
@@ -785,6 +825,7 @@ function renderTables() {
       } else {
         _chartPick = sig;
       }
+      _autoSwHoldUntil = Date.now() + 8000;
       syncPair(sig.pair);
       renderTables();
       if (window.tcFocusPane) window.tcFocusPane(0);
