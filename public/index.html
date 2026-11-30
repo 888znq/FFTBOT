@@ -41,21 +41,20 @@ td[colspan]{color:var(--pf-mute)!important;letter-spacing:.18em;}
 tr.highlight-gem{cursor:pointer;}
 tr.row-green{--ac:var(--pf-up);}
 tr.row-red{--ac:var(--pf-dn);}
-tr.row-green:hover>td{background:rgba(var(--pf-up-rgb),.10);}
-tr.row-red:hover>td{background:rgba(var(--pf-dn-rgb),.10);}
-tr.row-green>td,tr.row-red>td{border:none;background:transparent;}
-tr.row-green>td{color:var(--pf-up);}
-tr.row-red>td{color:var(--pf-dn);}
-tr.highlight-gem>td{border-bottom:1px solid var(--nl);}
-tr.highlight-gem>td+td{border-left:1px solid var(--nl);}
+tr.row-green>td,tr.row-red>td{border:none;color:#000432;}
+tr.row-green>td{background:var(--pf-up);}
+tr.row-red>td{background:var(--pf-dn);}
+tr.row-green:hover>td,tr.row-red:hover>td{filter:brightness(1.12);}
+tr.highlight-gem>td{border-bottom:1px solid #000432;}
+tr.highlight-gem>td+td{border-left:1px solid #000432;}
 tr.row-green>td:first-child,tr.row-red>td:first-child{font-weight:700;}
 tr.row-green>td:last-child,tr.row-red>td:last-child{font-weight:800;}
 tr.highlight-gem>td:nth-child(4){font-weight:700;}
-tr.highlight-gem[data-sel="1"]>td:first-child{border-left:0!important;box-shadow:inset 5px 0 0 var(--ac)!important;}
+tr.highlight-gem[data-sel="1"]>td:first-child{border-left:0!important;box-shadow:inset 5px 0 0 #000432!important;}
 tr.highlight-gem[data-wpe][data-wph="1"]>td:nth-child(4){position:relative;color:transparent!important;}
 tr.highlight-gem[data-wpe][data-wph="1"]>td:nth-child(4)::after{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;letter-spacing:.06em;}
-tr.row-green[data-wph="1"]>td:nth-child(4)::after{color:var(--pf-up);}
-tr.row-red[data-wph="1"]>td:nth-child(4)::after{color:var(--pf-dn);}
+tr.row-green[data-wph="1"]>td:nth-child(4)::after{color:#000432;}
+tr.row-red[data-wph="1"]>td:nth-child(4)::after{color:#000432;}
 tr.highlight-gem[data-wpe="WARN"][data-wph="1"]>td:nth-child(4)::after{content:"HIT SOON";}
 tr.highlight-gem[data-wpe="HIT"][data-wph="1"]>td:nth-child(4)::after{content:"HIT";}
 tr.highlight-gem[data-wpe="MISS"][data-wph="1"]>td:nth-child(4)::after{content:"MISSED";}
