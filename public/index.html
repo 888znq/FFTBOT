@@ -1451,8 +1451,8 @@ document.addEventListener("keydown", function (e) {
   function tkPill(ctx, x, y, up, txt, UP, DN, BG) {
     var pf = 11, ph = pf + 6, w;
     ctx.save(); ctx.font = "bold " + pf + "px " + MONO; w = ctx.measureText(txt).width + 12;
-    ctx.fillStyle = BG; bxRR(ctx, Math.round(x - w / 2), Math.round(y - ph / 2), w, ph, ph / 2); ctx.fill(); ctx.strokeStyle = up ? UP : DN; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.fillStyle = up ? UP : DN; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(txt, x, y + 0.5);
+    ctx.fillStyle = "#000432"; bxRR(ctx, Math.round(x - w / 2), Math.round(y - ph / 2), w, ph, ph / 2); ctx.fill(); ctx.strokeStyle = "#000432"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = BG; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(txt, x, y + 0.5);
     ctx.restore();
   }
   function tkMark(ctx, x, y, win, k, col) {
@@ -1470,16 +1470,17 @@ document.addEventListener("keydown", function (e) {
     var tg = _curTraderGroup();
     var isAll = _viewMode === "ALL";
     var modeSuffix = (tg.canTrade && _chartLocked) ? " LOCKED" : " VIEW";
+    var bg = pn ? "#FF3D5A" : "#00FF85";
     var t = (sg ? (pn ? "SELL" : "BUY") : "CHART") + (sg ? " " + getPairDisplayName(sg.pair) + " C" + sg.c + " R" + sg.r + " X" + sg.s1 + " " + sg.type + modeSuffix : (isAll ? " CLICK SIGNAL" : " NO SIGNAL"));
     ctx.save(); ctx.font = "bold 10px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "middle";
     var w = ctx.measureText(t).width + 10;
-    ctx.globalAlpha = 0.85; ctx.fillStyle = "#000432"; ctx.fillRect(PADL + 2, PADT + 2, w, 14); ctx.globalAlpha = 1;
-    ctx.fillStyle = pn ? "#FF3D5A" : "#00FF85"; ctx.fillText(t, PADL + 7, PADT + 9.5);
+    ctx.globalAlpha = 0.9; ctx.fillStyle = bg; ctx.fillRect(PADL + 2, PADT + 2, w, 14); ctx.globalAlpha = 1;
+    ctx.fillStyle = "#000432"; ctx.fillText(t, PADL + 7, PADT + 9.5);
     var stPrefix = tg.canTrade ? (_viewMode + (tg.auto ? " ON " : " OFF ")) : "ALL VIEW ";
     var bt = stPrefix + (sg ? getPairDisplayName(sg.pair) + " R" + sg.r + " X" + sg.s1 : (isAll ? "CLICK ROW" : "WAIT"));
     var bw = ctx.measureText(bt).width + 12, bx = Math.round(pw - PADR - bw - 6);
-    ctx.fillStyle = pn ? "#FF3D5A" : "#00FF85"; bxRR(ctx, bx, PADT + 2, bw, 14, 7); ctx.fill();
-    ctx.fillStyle = "#000432"; ctx.textAlign = "left"; ctx.fillText(bt, bx + 6, PADT + 9.5);
+    ctx.fillStyle = "#000432"; bxRR(ctx, bx, PADT + 2, bw, 14, 7); ctx.fill();
+    ctx.fillStyle = bg; ctx.textAlign = "left"; ctx.fillText(bt, bx + 6, PADT + 9.5);
     ctx.restore();
   }
 
@@ -1546,7 +1547,7 @@ document.addEventListener("keydown", function (e) {
   function tcPaneDraw(sg, pair, W, H, ox, dpr, pn) {
     var ctx = TC.ctx;
     ctx.setTransform(dpr, 0, 0, dpr, ox * dpr, 0);
-    var BG = "#000432", UPC = "#00FF85", DNC = "#FF3D5A", PO = pn ? DNC : UPC;
+    var UPC = "#00FF85", DNC = "#FF3D5A", BG = pn ? DNC : UPC, PO = "#000432";
     ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
 
     var ap = allPairData[pair] ? allPairData[pair].prices : null;
@@ -1630,7 +1631,7 @@ document.addEventListener("keydown", function (e) {
         var pw = (hh.res === "pending" && apLast > hh.i) ? tcProv(sg.type, sg.col === "G" ? 1 : 2, hh.p, ap[apLast]) : "pending";
         var mx = xOf(hh.i), my = yOf(hh.p), flEj = hh.i + sg.c, flEx = xOf(flEj), flXe = Math.min(flEx, W - PADR);
         var mUp = sg.type === "REV" ? sg.col === "R" : sg.col === "G";
-        var mBc = win === "win" ? (mUp ? UPC : DNC) : (win === "loss" ? (mUp ? DNC : UPC) : (pw === "win" ? (mUp ? UPC : DNC) : (pw === "loss" ? (mUp ? DNC : UPC) : PO)));
+        var mBc = PO;
         var mTop = my, mBot = my;
         if (hh.res !== "none" && flEx >= PADL) {
           var blo = hh.p, bhi = hh.p, ke = Math.min(flEj, apLast, ap.length - 1);
