@@ -46,6 +46,12 @@ function buildPre(a, dayArr, preArr) {
   return out;
 }
 
+function dethRowAdd(map, lvl, c, row) {
+  var m = map[lvl] || (map[lvl] = {});
+  var k = c + ":" + row;
+  m[k] = (m[k] || 0) + 1;
+}
+
 function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, sess) {
   const SB = ssBounds(ssMin, sess);
   const sliceLen = SB.b - SB.a;
@@ -74,6 +80,8 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
   var dMR = new Int32Array(maxC);
   var dethRevHist = {};
   var dethMomHist = {};
+  var dethRevRows = {};
+  var dethMomRows = {};
   const revs = [];
   const moms = [];
 
@@ -157,10 +165,10 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
     }
 
     for (var dz = 0; dz < c; dz++) {
-      if (dRG[dz]) dethRevHist[dRG[dz]] = (dethRevHist[dRG[dz]] || 0) + 1;
-      if (dRR[dz]) dethRevHist[dRR[dz]] = (dethRevHist[dRR[dz]] || 0) + 1;
-      if (dMG[dz]) dethMomHist[dMG[dz]] = (dethMomHist[dMG[dz]] || 0) + 1;
-      if (dMR[dz]) dethMomHist[dMR[dz]] = (dethMomHist[dMR[dz]] || 0) + 1;
+      if (dRG[dz]) { dethRevHist[dRG[dz]] = (dethRevHist[dRG[dz]] || 0) + 1; dethRowAdd(dethRevRows, dRG[dz], c, dz); }
+      if (dRR[dz]) { dethRevHist[dRR[dz]] = (dethRevHist[dRR[dz]] || 0) + 1; dethRowAdd(dethRevRows, dRR[dz], c, dz); }
+      if (dMG[dz]) { dethMomHist[dMG[dz]] = (dethMomHist[dMG[dz]] || 0) + 1; dethRowAdd(dethMomRows, dMG[dz], c, dz); }
+      if (dMR[dz]) { dethMomHist[dMR[dz]] = (dethMomHist[dMR[dz]] || 0) + 1; dethRowAdd(dethMomRows, dMR[dz], c, dz); }
     }
 
     for (let r = 0; r < c; r++) {
@@ -177,13 +185,34 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
       }
     }
   }
-  return { revs, moms, dRev: dethRevHist, dMom: dethMomHist };
+  return { revs, moms, dRev: dethRevHist, dMom: dethMomHist, dRevRows: dethRevRows, dMomRows: dethMomRows };
 }
 
 // REMEMBER: "USUAL DEATH POINT" = the C1 level where most 100% signals die first. Every 100% signal death in the session is counted, no filters.
 function dethMerge(dst, src) {
   if (!src) return;
   for (var dk in src) dst[dk] = (dst[dk] || 0) + src[dk];
+}
+
+function dethMergeRows(dst, src) {
+  if (!src) return;
+  for (var lv in src) {
+    var d = dst[lv] || (dst[lv] = {}), s = src[lv];
+    for (var rk in s) d[rk] = (d[rk] || 0) + s[rk];
+  }
+}
+
+function dethTopRow(rows) {
+  var out = {};
+  for (var lv in rows) {
+    var m = rows[lv], best = null;
+    for (var rk in m) {
+      var p = rk.split(":"), c = +p[0], r = +p[1], n = m[rk];
+      if (!best || n > best[2] || (n === best[2] && (c < best[0] || (c === best[0] && r < best[1])))) best = [c, r, n];
+    }
+    if (best) out[lv] = best;
+  }
+  return out;
 }
 
 function wsWins(x) {
@@ -584,6 +613,8 @@ function createScanner(ctx) {
       const sellCand = [];
       var dethRevAcc = {};
       var dethMomAcc = {};
+      var dethRevRowAcc = {};
+      var dethMomRowAcc = {};
       let scanned = 0;
 
       for (const pair of ctx.pairs) {
@@ -597,6 +628,8 @@ function createScanner(ctx) {
         scanned++;
         dethMerge(dethRevAcc, scanRes.dRev);
         dethMerge(dethMomAcc, scanRes.dMom);
+        dethMergeRows(dethRevRowAcc, scanRes.dRevRows);
+        dethMergeRows(dethMomRowAcc, scanRes.dMomRows);
         for (let i = 0; i < scanRes.revs.length; i++) {
           const x0 = scanRes.revs[i];
           if (+x0.s1 !== LOCKED_LVL) continue;
@@ -697,7 +730,7 @@ function createScanner(ctx) {
         pairLocks: pairLocks
       };
       state.scannedPairs = scanned;
-      state.deth = { sess: sess, REV: dethRevAcc, MOM: dethMomAcc };
+      state.deth = { sess: sess, REV: dethRevAcc, MOM: dethMomAcc, REVTOP: dethTopRow(dethRevRowAcc), MOMTOP: dethTopRow(dethMomRowAcc) };
       state.lastScanAt = Date.now();
       state.lastDurationMs = state.lastScanAt - t0;
       state.nextScanAt = state.lastScanAt + cfg.scanInt * 1000;
@@ -772,7 +805,7 @@ function createScanner(ctx) {
       topLimit: cfg.topLimit,
       lockEnabled: !disableLock,
       lockSlots: disableLock ? 0 : cfg.lockSlots,
-      deth: { sess: state.deth.sess, REV: state.deth.REV || {}, MOM: state.deth.MOM || {} },
+      deth: { sess: state.deth.sess, REV: state.deth.REV || {}, MOM: state.deth.MOM || {}, REVTOP: state.deth.REVTOP || {}, MOMTOP: state.deth.MOMTOP || {} },
       pending: state.pending,
       countdownSec: rem,
       scannedPairs: state.scannedPairs,
