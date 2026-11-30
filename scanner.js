@@ -346,6 +346,7 @@ function evalSignalPlan(sig, prices, preArr, lim, sEnd, activeDayEpoch, ssMin) {
   return { kind: "FUT", idx, need };
 }
 
+const BOX_HOLD_SECS = 6;
 const SLICE_CACHE = {};
 const SLICE_MAX_AGE_MS = 4000;
 
@@ -469,8 +470,17 @@ function createScanner(ctx) {
       if (lim < 0) return null;
       var pl = evalSignalPlan(x, prices, ctx.preTicks[x.pair], lim, DAY_SECS, dayEp, cfg.ssMin);
       if (!pl) return null;
+      var bc = +x.c || 0;
+      if (pl.kind === "FIRED") return { eta: null, pk: "FIRED", boxLeft: Math.max(0, pl.idx + bc - nowIdx), boxEnd: pl.idx + bc, miss: false };
+      if (bc > 0 && BOX_HOLD_SECS > 0) {
+        var rr0 = ssRow(x.r, bc, dayEp, cfg.ssMin, x.sess || 0);
+        var ph0 = (((lim - rr0) % bc) + bc) % bc;
+        if (ph0 < BOX_HOLD_SECS) {
+          var pl2 = evalSignalPlan(x, prices, ctx.preTicks[x.pair], lim - BOX_HOLD_SECS, DAY_SECS, dayEp, cfg.ssMin);
+          if (pl2 && pl2.kind === "FIRED" && pl2.idx + bc <= lim) return { eta: null, pk: "FIRED", boxLeft: 0, boxEnd: pl2.idx + bc, miss: false };
+        }
+      }
       if (pl.kind === "FUT") return { eta: Math.max(0, pl.idx - nowIdx), pk: "FUT", boxLeft: null, boxEnd: null, miss: false };
-      if (pl.kind === "FIRED") return { eta: null, pk: "FIRED", boxLeft: Math.max(0, pl.idx + (+x.c || 0) - nowIdx), boxEnd: pl.idx + (+x.c || 0), miss: false };
       return { eta: null, pk: "NONE", boxLeft: null, boxEnd: null, miss: !!pl.missed };
     } catch (e) {}
     return null;

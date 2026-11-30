@@ -605,7 +605,7 @@ function _sigEta(x) {
   return e - Math.max(0, (Date.now() - (window._rxAt || Date.now())) / 1000);
 }
 var _autoTrk = { key: "", endMs: 0 };
-var _BOX_GRACE = 8;
+var _BOX_GRACE = 15;
 function _boxEndIdx(x) {
   if (x && x.boxEnd !== null && x.boxEnd !== undefined && isFinite(+x.boxEnd)) return +x.boxEnd;
   return Math.round((window._rxAt || Date.now()) / 1000 - currentStartTsUtc + (+x.boxLeft || 0));
@@ -643,9 +643,10 @@ function _autoSwitchPick(rows, cur) {
       _autoTrk = { key: ck, endMs: Date.now() + (lf + _BOX_GRACE) * 1000, pair: liveCur.pair, endIdx: _boxEndIdx(liveCur) };
       return null;
     }
-    if (lf !== null && _autoTrk.key === ck && _boxWaiting()) return null;
-  } else if (ck && _autoTrk.key === ck && _boxWaiting()) {
-    return null;
+  }
+  if (ck && _autoTrk.key === ck) {
+    if (_boxWaiting()) return null;
+    _autoTrk = { key: "", endMs: 0 };
   }
   var best = null, bestEta = Infinity;
   if (liveCur && liveCur.pk === "FUT") {
