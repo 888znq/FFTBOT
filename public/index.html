@@ -1723,7 +1723,8 @@ document.addEventListener("keydown", function (e) {
         var pw = (hh.res === "pending" && apLast > hh.i) ? tcProv(sg.type, sg.col === "G" ? 1 : 2, hh.p, ap[apLast]) : "pending";
         var mx = xOf(hh.i), my = yOf(hh.p), flEj = hh.i + sg.c, flEx = xOf(flEj), flXe = Math.min(flEx, W - PADR);
         var mUp = sg.type === "REV" ? sg.col === "R" : sg.col === "G";
-        var mBc = PO;
+        var mEff = (win === "win" || win === "loss") ? win : pw, mBad = mEff === "loss";
+        var mBc = mBad ? (pn ? UPC : DNC) : PO;
         var mTop = my, mBot = my;
         if (hh.res !== "none" && flEx >= PADL) {
           var blo = hh.p, bhi = hh.p, ke = Math.min(flEj, apLast, ap.length - 1);
@@ -1733,6 +1734,21 @@ document.addEventListener("keydown", function (e) {
           ctx.save(); ctx.strokeStyle = mBc; ctx.lineWidth = 1.8;
           bxRR(ctx, mx, by1, Math.max(2, flXe - mx), Math.max(8, by2 - by1), 6); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(flXe, my); ctx.stroke(); ctx.restore();
+          if (mBad) {
+            ctx.save(); ctx.globalAlpha = 0.18; ctx.fillStyle = mBc;
+            bxRR(ctx, mx, by1, Math.max(2, flXe - mx), Math.max(8, by2 - by1), 6); ctx.fill(); ctx.restore();
+            ctx.save(); ctx.beginPath(); ctx.rect(mx, by1, Math.max(2, flXe - mx), Math.max(8, by2 - by1)); ctx.clip();
+            ctx.strokeStyle = mBc; ctx.lineWidth = 1.8; ctx.lineJoin = "round"; ctx.lineCap = "round";
+            tkSm.forEach(function (lsm) {
+              var ln2 = lsm.length;
+              if (!ln2) return;
+              ctx.beginPath(); ctx.moveTo(lsm[0].x, lsm[0].y);
+              for (var lk = 1; lk < ln2 - 1; lk++) ctx.quadraticCurveTo(lsm[lk].x, lsm[lk].y, (lsm[lk].x + lsm[lk + 1].x) / 2, (lsm[lk].y + lsm[lk + 1].y) / 2);
+              if (ln2 > 1) ctx.lineTo(lsm[ln2 - 1].x, lsm[ln2 - 1].y);
+              ctx.stroke();
+            });
+            ctx.restore();
+          }
         }
         ctx.save(); ctx.beginPath(); ctx.arc(mx, my, 3.5, 0, 6.283); ctx.fillStyle = BG; ctx.fill(); ctx.strokeStyle = mBc; ctx.lineWidth = 1.8; ctx.stroke(); ctx.restore();
         var mLy = mUp ? mBot + 11.5 : mTop - 11.5;
