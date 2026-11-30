@@ -300,6 +300,7 @@ var _viewModes = ["ALL"];
 var _viewMode = "ALL";
 if (document.body) document.body.classList.add("vm-all");
 var _allView = { buy: null, sell: null };
+var _dethSel = null;
 var _chartSig = null, _chartLocked = false, _chartPick = null, _chartDir = null;
 var PRE_ROLL_SECS = 900;
 var currentStartTsUtc = Math.floor(Date.now() / 1000) - (Math.floor(Date.now() / 1000) % 86400);
@@ -473,7 +474,8 @@ function updateBalBtn() {
 var _bfSeqSeen = -1;
 async function pollState() {
   try {
-    var r = await fetch(TICK_SERVER + "/state", { cache: "no-store" });
+    var dsq = _dethSel ? ("?dt=" + _dethSel.t + "&dl=" + _dethSel.l + "&dp=" + (_dethSel.plus ? 1 : 0) + "&dg=" + _viewMode) : "";
+    var r = await fetch(TICK_SERVER + "/state" + dsq, { cache: "no-store" });
     if (!r.ok) return false;
     var j = await r.json();
     if (j.dayEpoch && j.dayEpoch !== currentStartTsUtc) {
@@ -736,6 +738,14 @@ function _autoSwitchPick(rows, cur) {
   return (best && _sigKey(best) !== ck) ? best : null;
 }
 
+function _dethSigRows(sc, closedMap) {
+  var s = _dethSel;
+  if (!s) return null;
+  var ds = sc && sc.deathSigs;
+  if (!ds || ds.type !== s.t || +ds.lvl !== +s.l || !!ds.plus !== !!s.plus || !Array.isArray(ds.list)) return [];
+  return ds.list.filter(function (x) { return x && x.pair && !(closedMap && closedMap[x.pair]); });
+}
+
 function renderTables() {
   var sc = _curScan();
   var lk = sc.lock || {};
@@ -816,6 +826,8 @@ function renderTables() {
       else if ((sc.minC && _allView.sell.c < sc.minC) || (sc.maxC && _allView.sell.c > sc.maxC) || (sc.ssSel && _allView.sell.sess && _allView.sell.sess !== sc.ssSel)) _allView.sell = null;
     }
     var allRows = buyRows.concat(sellRows).sort(rankSig);
+    var dsSigs = _dethSigRows(sc, closedMap);
+    if (dsSigs) allRows = dsSigs;
     var curAll = (_chartDir && _allView[_chartDir]) ? _allView[_chartDir] : null;
     var swA = _autoSwitchPick(allRows, curAll);
     if (swA) {
@@ -833,7 +845,7 @@ function renderTables() {
     }
     _chartSig = cd ? _allView[cd] : null;
     _chartLocked = false;
-    document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(allRows, _chartSig ? [_chartSig] : [], null, topLimit * 2);
+    document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(allRows, _chartSig ? [_chartSig] : [], null, dsSigs ? Math.max(1, allRows.length) : topLimit * 2);
     return;
   }
   var buyLocks = ((Array.isArray(lk.buys) && lk.buys.length) ? lk.buys : [lk.buy]).filter(function (x) { return x && +x.s1 === lvl && (x.type === "REV" || x.type === "MOM"); }).slice(0, lockSlots);
@@ -1861,6 +1873,7 @@ document.addEventListener("keydown", function (e) {
 
   // REMEMBER: "USUAL DEATH POINT" = the C1 level where most 100% signals die first. This table counts every 100% signal death, no filters.
   function tcDethTable(ctx, W, H, pn, sg) {
+    TC.dethHit = [];
     var sc = _curScan(), dz = sc.deth || {};
     var okSess = !dz.sess || !sc.ssSel || +dz.sess === +sc.ssSel;
     var hRev = (dz.REV && okSess) ? dz.REV : {}, hMom = (dz.MOM && okSess) ? dz.MOM : {};
@@ -1873,7 +1886,7 @@ document.addEventListener("keydown", function (e) {
     var n = Math.min(Math.max(10, mx), maxRows), h = (n + 1) * rowH;
     var xRev = Math.round(W - PADR - tw - 8), xMom = xRev - tw - gap;
     function one(x0, tp, hist, tops) {
-      var r, y, kk, cnt, lab, tr;
+      var r, y, kk, cnt, lab, tr, pl, sel;
       ctx.fillStyle = pn ? PAL.dn : PAL.up;
       ctx.fillRect(x0, top, tw, h);
       ctx.strokeStyle = PAL.k; ctx.lineWidth = 1; ctx.beginPath();
@@ -1884,14 +1897,21 @@ document.addEventListener("keydown", function (e) {
       ctx.stroke();
       ctx.fillStyle = PAL.k; ctx.font = "600 11px " + MONO; ctx.textBaseline = "middle";
       ctx.textAlign = "center"; ctx.fillText(tp, x0 + tw / 2, top + rowH / 2 + 0.5);
+      TC.dethHit.push({ x: x0, y: top, w: tw, h: rowH, tp: tp, lvl: 0, plus: false });
       for (r = 1; r <= n; r++) {
-        cnt = 0; lab = "C1-" + r; tr = null;
+        cnt = 0; lab = "C1-" + r; tr = null; pl = false;
         if (r === n && mx > n) {
           for (kk in hist) { if (+kk >= n) cnt += hist[kk]; }
           for (kk in tops) { if (+kk >= n && tops[kk] && (!tr || tops[kk][2] > tr[2])) tr = tops[kk]; }
-          lab = "C1-" + n + "+";
+          lab = "C1-" + n + "+"; pl = true;
         } else { cnt = hist[r] || 0; tr = tops[r] || null; }
         y = top + (r + 0.5) * rowH + 0.5;
+        sel = !!(_dethSel && _dethSel.t === tp && +_dethSel.l === r && !!_dethSel.plus === pl);
+        TC.dethHit.push({ x: x0, y: top + r * rowH, w: tw, h: rowH, tp: tp, lvl: r, plus: pl });
+        if (sel) {
+          ctx.fillStyle = PAL.k; ctx.fillRect(x0 + 1, Math.round(top + r * rowH) + 1, tw - 1, rowH - 1);
+          ctx.fillStyle = pn ? PAL.dn : PAL.up;
+        } else { ctx.fillStyle = PAL.k; }
         ctx.textAlign = "left"; ctx.fillText(lab, x0 + 8, y);
         ctx.textAlign = "center"; ctx.fillText(String(cnt), x0 + labW + cntW / 2, y);
         ctx.fillText(tr ? (oneC ? "" : "C" + tr[0] + " ") + "R" + tr[1] : "-", x0 + labW + cntW + rowW / 2, y);
@@ -2007,11 +2027,29 @@ document.addEventListener("keydown", function (e) {
     }
     tcVS(drag.pn); tcDraw();
   });
+  function tcDethTap(cx, cy) {
+    var rc = TC.cv.getBoundingClientRect(), x = cx - rc.left, y = cy - rc.top, hs = TC.dethHit || [], i, h, s;
+    for (i = 0; i < hs.length; i++) {
+      h = hs[i];
+      if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) {
+        s = _dethSel;
+        if (!h.lvl) _dethSel = null;
+        else _dethSel = (s && s.t === h.tp && +s.l === h.lvl && !!s.plus === !!h.plus) ? null : { t: h.tp, l: h.lvl, plus: !!h.plus };
+        _autoSwHoldUntil = Date.now() + 8000;
+        renderTables();
+        tcDraw();
+        pollState();
+        return;
+      }
+    }
+  }
   function ptrEnd(e) {
+    var tap = (e.type === "pointerup" && drag && !drag.moved && !pinch) ? { x: e.clientX, y: e.clientY } : null;
     delete ptrs[e.pointerId];
     try { TC.cv.releasePointerCapture(e.pointerId); } catch (er) {}
     if (ptrCount() >= 2) { pinchBegin(); return; }
     pinch = null; drag = null;
+    if (tap) tcDethTap(tap.x, tap.y);
   }
   TC.cv.addEventListener("pointerup", ptrEnd);
   TC.cv.addEventListener("pointercancel", ptrEnd);

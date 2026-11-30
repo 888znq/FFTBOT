@@ -589,8 +589,14 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === "/state") {
     checkRollover();
-    const mtlSnap = scanners.MTL.getSnapshot();
-    const allSnap = scanners.ALL.getSnapshot();
+    const dsType = String(u.searchParams.get("dt") || "").toUpperCase();
+    const dsLvl = parseInt(u.searchParams.get("dl") || "0", 10);
+    const dsGrp = String(u.searchParams.get("dg") || "ALL").toUpperCase();
+    const dsOpt = ((dsType === "REV" || dsType === "MOM") && Number.isFinite(dsLvl) && dsLvl >= 1)
+      ? { type: dsType, lvl: dsLvl, plus: u.searchParams.get("dp") === "1" }
+      : null;
+    const mtlSnap = scanners.MTL.getSnapshot(dsOpt && dsGrp === "MTL" ? dsOpt : undefined);
+    const allSnap = scanners.ALL.getSnapshot(dsOpt && dsGrp !== "MTL" ? dsOpt : undefined);
     var syncNow = nowSec();
     var syncFxClosed = fxClosedAt(syncNow);
     var syncedCount = 0;

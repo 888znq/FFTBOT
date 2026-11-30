@@ -422,6 +422,11 @@ function evalSignalPlan(sig, prices, preArr, lim, sEnd, activeDayEpoch, ssMin) {
 const BOX_HOLD_SECS = 6;
 const SLICE_CACHE = {};
 const SLICE_MAX_AGE_MS = 4000;
+const DETH_SIG_CAP = 600;
+
+function sig100(x) {
+  return !!x && (+x.pct || 0) >= 100 && (x.type === "MOM" ? (+x.c2 === +x.c1) : (+x.c2 === 0));
+}
 
 function cachedSlice(pair, dayArr, preArr, dayEpoch, minC, maxC, ssMin, sess) {
   const ck = pair + "|" + minC + "|" + maxC + "|" + ssMin;
@@ -827,7 +832,39 @@ function createScanner(ctx) {
     }, 1000).unref();
   }
 
-  function getSnapshot() {
+  function buildDeathSigs(opts, nowS) {
+    try {
+      if (!opts || (opts.type !== "REV" && opts.type !== "MOM") || !(+opts.lvl >= 1)) return null;
+      var lvlN = +opts.lvl, plus = !!opts.plus;
+      var dayEpoch = ctx.getDayEpoch(), sess = ssDefSel(nowS, cfg.ssMin), all = [];
+      for (var pi = 0; pi < ctx.pairs.length; pi++) {
+        var pair = ctx.pairs[pi];
+        if (ctx.bfPending[pair] > 0) continue;
+        if (typeof ctx.isPairClosed === "function" && ctx.isPairClosed(pair)) continue;
+        var dayArr = ctx.dayTicks[pair];
+        if (!dayArr || ctx.filled[pair] === 0) continue;
+        var res = cachedSlice(pair, dayArr, ctx.preTicks[pair], dayEpoch, cfg.minC, cfg.maxC, cfg.ssMin, sess);
+        var arr = opts.type === "MOM" ? res.moms : res.revs;
+        for (var ai = 0; ai < arr.length; ai++) {
+          var x = arr[ai];
+          if (+x.s1 !== LOCKED_LVL || !sig100(x)) continue;
+          if (plus ? (+x.c1 < lvlN) : (+x.c1 !== lvlN)) continue;
+          all.push(x);
+        }
+      }
+      all.sort(function (a, b) {
+        return wsRank(a, b) || (a.c - b.c) || (a.r - b.r) || String(a.pair).localeCompare(String(b.pair));
+      });
+      var list = all.slice(0, DETH_SIG_CAP).map(function (x) {
+        return withAge(Object.assign({}, x, { first: x.fs || 0 }), nowS);
+      });
+      return { type: opts.type, lvl: lvlN, plus: plus, total: all.length, list: list };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function getSnapshot(opts) {
     var nowS = ctx.nowSec();
     etaMemo = {};
     var rem = Math.max(0, Math.ceil((state.nextScanAt - Date.now()) / 1000));
@@ -857,6 +894,7 @@ function createScanner(ctx) {
       lockSlots: disableLock ? 0 : cfg.lockSlots,
       deth: { sess: state.deth.sess, REV: state.deth.REV || {}, MOM: state.deth.MOM || {}, REVTOP: state.deth.REVTOP || {}, MOMTOP: state.deth.MOMTOP || {} },
       deathSaved: state.lastSaved,
+      deathSigs: (opts && opts.type) ? buildDeathSigs(opts, nowS) : null,
       pending: state.pending,
       countdownSec: rem,
       scannedPairs: state.scannedPairs,
