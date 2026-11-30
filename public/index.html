@@ -1869,7 +1869,7 @@ document.addEventListener("keydown", function (e) {
     var rowH = 22, labW = 62, cntW = 46, rowW = 62, gap = 6, tw = labW + cntW + rowW, top = PADT + 24, mx = 0, k;
     for (k in hRev) { if (+k > mx) mx = +k; }
     for (k in hMom) { if (+k > mx) mx = +k; }
-    var maxRows = Math.max(1, Math.floor((H - PADB - top - 6) / rowH) - 1);
+    var maxRows = Math.max(1, Math.floor((H - PADB - top - 6) / rowH) - 2);
     var n = Math.min(Math.max(10, mx), maxRows), h = (n + 1) * rowH;
     var xRev = Math.round(W - PADR - tw - 8), xMom = xRev - tw - gap;
     function one(x0, tp, hist, tops) {
@@ -1900,6 +1900,11 @@ document.addEventListener("keydown", function (e) {
     ctx.save();
     one(xMom, "MOM", hMom, tMom);
     one(xRev, "REV", hRev, tRev);
+    var dsv = sc.deathSaved;
+    if (dsv && dsv.sess !== undefined) {
+      ctx.fillStyle = PAL.k; ctx.font = "600 11px " + MONO; ctx.textBaseline = "middle"; ctx.textAlign = "right";
+      ctx.fillText("CSV " + (dsv.ok === false ? "FAILED" : (dsv.ok ? "SAVED" : "SAVING")) + " S" + dsv.sess + " " + _fmtFirst(dsv.at / 1000), xRev + tw, top + h + 12);
+    }
     ctx.restore();
   }
 

@@ -215,6 +215,25 @@ function dethTopRow(rows) {
   return out;
 }
 
+const DETH_FB_BASE = process.env.SESSIONS_FB_URL || "https://system-data-bf026-default-rtdb.asia-southeast1.firebasedatabase.app/wallspectrum_1s_sessions";
+
+function dethCsv(deth) {
+  var rev = deth.REV || {}, mom = deth.MOM || {}, rt = deth.REVTOP || {}, mt = deth.MOMTOP || {};
+  var mx = 10, k;
+  for (k in rev) { if (+k > mx) mx = +k; }
+  for (k in mom) { if (+k > mx) mx = +k; }
+  var lines = ["table,level,deaths,top_cycle,top_row,top_row_deaths"];
+  var add = function (tp, hist, tops) {
+    for (var l = 1; l <= mx; l++) {
+      var t = tops[l];
+      lines.push(tp + ",C1-" + l + "," + (hist[l] || 0) + "," + (t ? t[0] : "") + "," + (t ? t[1] : "") + "," + (t ? t[2] : ""));
+    }
+  };
+  add("MOM", mom, mt);
+  add("REV", rev, rt);
+  return lines.join("\n");
+}
+
 function wsWins(x) {
   return x.type === "MOM" ? (+x.c2 || 0) : Math.max(0, (+x.c1 || 0) - (+x.c2 || 0));
 }
@@ -442,6 +461,7 @@ function createScanner(ctx) {
     lock: { buy: null, sell: null, buys: [], sells: [] },
     scannedPairs: 0,
     lastDurationMs: 0,
+    lastSaved: null,
     deth: { sess: 0, REV: {}, MOM: {} }
   };
 
@@ -581,7 +601,36 @@ function createScanner(ctx) {
     return copySig(cur);
   }
 
+  function saveSession(reason) {
+    try {
+      var d = state.deth, tot = 0, k;
+      if (!d) return;
+      for (k in d.REV) tot += d.REV[k];
+      for (k in d.MOM) tot += d.MOM[k];
+      if (!tot) return;
+      var key = lastDayEpoch + "_S" + d.sess;
+      var rec = { group: groupName, dayEpoch: lastDayEpoch, sess: d.sess, ssMin: cfg.ssMin, minC: cfg.minC, maxC: cfg.maxC, reason: reason, savedAt: Date.now(), csv: dethCsv(d) };
+      var ref = { sess: d.sess, at: rec.savedAt, ok: null };
+      state.lastSaved = ref;
+      fetch(DETH_FB_BASE + "/" + groupName + "/" + key + ".json", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(rec),
+        signal: AbortSignal.timeout(8000)
+      }).then(function (r) {
+        ref.ok = !!r.ok;
+        ctx.log("SESSION_SAVE", "[" + groupName + "] S" + rec.sess + " " + (r.ok ? "saved " + key : "failed HTTP " + r.status));
+      }).catch(function (e) {
+        ref.ok = false;
+        ctx.log("SESSION_SAVE", "[" + groupName + "] S" + rec.sess + " failed: " + (e && e.message ? e.message : String(e)));
+      });
+    } catch (e) {
+      ctx.log("SESSION_SAVE", "[" + groupName + "] error: " + (e && e.message ? e.message : String(e)));
+    }
+  }
+
   function resetForRollover() {
+    saveSession("day-end");
     seen = {};
     heldBuy = null;
     heldSell = null;
@@ -767,6 +816,7 @@ function createScanner(ctx) {
       }
       const sess = ssDefSel(now, cfg.ssMin);
       if (sess !== lastSession) {
+        saveSession("session-end");
         lastSession = sess;
         runScan("new-session-S" + sess);
         return;
@@ -806,6 +856,7 @@ function createScanner(ctx) {
       lockEnabled: !disableLock,
       lockSlots: disableLock ? 0 : cfg.lockSlots,
       deth: { sess: state.deth.sess, REV: state.deth.REV || {}, MOM: state.deth.MOM || {}, REVTOP: state.deth.REVTOP || {}, MOMTOP: state.deth.MOMTOP || {} },
+      deathSaved: state.lastSaved,
       pending: state.pending,
       countdownSec: rem,
       scannedPairs: state.scannedPairs,
