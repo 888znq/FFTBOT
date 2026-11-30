@@ -1751,7 +1751,7 @@ document.addEventListener("keydown", function (e) {
         ctx.save(); ctx.beginPath(); ctx.arc(mx, my, 3.5, 0, 6.283); ctx.fillStyle = BG; ctx.fill(); ctx.strokeStyle = mBc; ctx.lineWidth = 1.8; ctx.stroke(); ctx.restore();
         var mLy = mUp ? mBot + 11.5 : mTop - 11.5;
         if (mLy > pbot - 8) mLy = mTop - 11.5; else if (mLy < ptop + 8) mLy = mBot + 11.5;
-        tkPill(ctx, mx, mLy, mUp, mUp ? "BUY" : "SELL", UPC, DNC, mBad ? mBc : BG);
+        tkPill(ctx, mx, mLy, mUp, mUp ? "BUY" : "SELL", UPC, DNC, BG);
         if (mLy > my) mBot = mLy + 8.5; else mTop = mLy - 8.5;
         if (win === "win" || win === "loss") {
           var mR = Math.max(8, Math.round(Math.max(9, Math.min(14, Math.round(_tcTkFs(sg.c) * 0.3))) * 0.9));
