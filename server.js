@@ -15,10 +15,8 @@ const WS_URL = "wss://api.derivws.com/trading/v1/options/ws/public?app_id=1089";
 const DAY_SECS = 86400, PRE_ROLL_SECS = 900, CHUNK_SECS = 4999, BACKFILL_CONCURRENCY = 3;
 const FX_CLOSE_SEC = 20 * 3600 + 56 * 60, FX_OPEN_SUN_SEC = 86400;
 
-// Pair groups: DRV (8 Deriv 1s pairs, prioritized first), MTL (XAU/XAG), and ALL (all 37 pairs)
-const DRV_PAIRS = [
-  "1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V"
-];
+// Pair groups: DRV (removed), MTL (XAU/XAG), and ALL (29 pairs)
+const DRV_PAIRS = [];
 const MTL_PAIRS = [
   "frxXAUUSD", "frxXAGUSD"
 ];
