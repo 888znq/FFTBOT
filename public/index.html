@@ -1883,7 +1883,7 @@ document.addEventListener("keydown", function (e) {
     var hRev = (dz.REV && okSess) ? dz.REV : {}, hMom = (dz.MOM && okSess) ? dz.MOM : {};
     var tRev = (dz.REVTOP && okSess) ? dz.REVTOP : {}, tMom = (dz.MOMTOP && okSess) ? dz.MOMTOP : {};
     var oneC = +sc.minC === +sc.maxC;
-    var rowH = 22, labW = 62, cntW = 46, rowW = 62, gap = 6, tw = labW + cntW + rowW, top = PADT + 24, mx = 0, k;
+    var rowH = 22, labW = 62, cntW = 46, rowW = oneC ? 88 : 124, gap = 6, tw = labW + cntW + rowW, top = PADT + 24, mx = 0, k;
     for (k in hRev) { if (+k > mx) mx = +k; }
     for (k in hMom) { if (+k > mx) mx = +k; }
     var maxRows = Math.max(1, Math.floor((H - PADB - top - 6) / rowH) - 2);
@@ -1918,7 +1918,7 @@ document.addEventListener("keydown", function (e) {
         } else { ctx.fillStyle = PAL.k; }
         ctx.textAlign = "left"; ctx.fillText(lab, x0 + 8, y);
         ctx.textAlign = "center"; ctx.fillText(String(cnt), x0 + labW + cntW / 2, y);
-        ctx.fillText(tr ? (oneC ? "" : "C" + tr[0] + " ") + "R" + tr[1] : "-", x0 + labW + cntW + rowW / 2, y);
+        ctx.fillText(tr ? (oneC ? "" : "C" + tr[0] + " ") + "R" + tr[1] + " (" + tr[2] + ")" : "-", x0 + labW + cntW + rowW / 2, y);
       }
     }
     ctx.save();
