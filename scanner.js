@@ -295,6 +295,16 @@ function wsRankC1(a, b) {
     || String(a.pair || "").localeCompare(String(b.pair || ""));
 }
 
+function wsRankC2(a, b) {
+  return ((+a.c2 || 0) - (+b.c2 || 0))
+    || ((+b.c1 || 0) - (+a.c1 || 0))
+    || (wsPctOf(b) - wsPctOf(a))
+    || (wsFirst(a) - wsFirst(b))
+    || ((+a.c || 0) - (+b.c || 0))
+    || ((+a.r || 0) - (+b.r || 0))
+    || String(a.pair || "").localeCompare(String(b.pair || ""));
+}
+
 function wsBeats(a, b) {
   var ap = wsPctOf(a), bp = wsPctOf(b);
   if (ap !== bp) return ap > bp;
@@ -549,7 +559,7 @@ function createScanner(ctx) {
         x.first = x.fs ? x.fs : (o ? o.first : (x.first || now));
         next[k] = { first: x.first };
       }
-      list.sort(wsRankC1);
+      list.sort(wsRankC2);
     };
     stamp(buyList);
     stamp(sellList);
@@ -738,7 +748,7 @@ function createScanner(ctx) {
       }
 
       const allCand = buyCand.concat(sellCand);
-      const bestPerPair = wsBuild(tableCand, LOCKED_LVL, Math.max(cfg.topLimit * 4, ctx.pairs.length * 2)).sort(wsRankC1);
+      const bestPerPair = wsBuild(tableCand, LOCKED_LVL, Math.max(cfg.topLimit * 4, ctx.pairs.length * 2)).sort(wsRankC2);
       let buyTop = bestPerPair.filter(wsIsBuy).slice(0, cfg.topLimit);
       let sellTop = bestPerPair.filter(x => !wsIsBuy(x)).slice(0, cfg.topLimit);
       stampAndSort(buyTop, sellTop, now);
@@ -903,7 +913,7 @@ function createScanner(ctx) {
     var rem = Math.max(0, Math.ceil((state.nextScanAt - Date.now()) / 1000));
     var mergedMap = {}, mergedList = [];
     var mergedLockSrc = disableLock ? [] : (state.lock.topLocks || []);
-    var mergedRestSrc = state.buyTop.concat(state.sellTop).sort(wsRankC1);
+    var mergedRestSrc = state.buyTop.concat(state.sellTop).sort(wsRankC2);
     mergedLockSrc.concat(mergedRestSrc).forEach(function (x) {
       if (!x || !x.pair || mergedMap[x.pair]) return;
       mergedMap[x.pair] = 1;

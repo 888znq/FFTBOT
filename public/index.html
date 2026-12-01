@@ -780,6 +780,11 @@ function renderTables() {
   var isBuySig = function (x) {
     return !!x && ((x.type === "REV" && x.col === "R") || (x.type === "MOM" && x.col === "G"));
   };
+  var rankDisp = function (a, b) {
+    return ((+a.c2 || 0) - (+b.c2 || 0))
+      || ((+b.c1 || 0) - (+a.c1 || 0))
+      || rankSigPct(a, b);
+  };
   var pickBestPerPair = function (list) {
     var src = Array.isArray(list) ? list.filter(function (x) {
       return x && x.pair && +x.s1 === lvl && (x.type === "REV" || x.type === "MOM");
@@ -832,7 +837,7 @@ function renderTables() {
       if (foundS) _allView.sell = foundS;
       else if ((sc.minC && _allView.sell.c < sc.minC) || (sc.maxC && _allView.sell.c > sc.maxC) || (sc.ssSel && _allView.sell.sess && _allView.sell.sess !== sc.ssSel)) _allView.sell = null;
     }
-    var allRows = buyRows.concat(sellRows).sort(rankSig);
+    var allRows = buyRows.concat(sellRows).sort(rankDisp);
     var dsSigs = _dethSigRows(sc, closedMap);
     if (dsSigs) allRows = dsSigs;
     var curAll = (_chartDir && _allView[_chartDir]) ? _allView[_chartDir] : null;
@@ -871,7 +876,7 @@ function renderTables() {
   var notLocked = function (x) { return !lockedPairMap[x.pair]; };
   var buyRest = buyRows.filter(notLocked).slice(0, Math.max(0, topLimit - buyDir.length));
   var sellRest = sellRows.filter(notLocked).slice(0, Math.max(0, topLimit - sellDir.length));
-  var mergedRows = mergedLocks.concat(buyRest.concat(sellRest)).sort(rankSig);
+  var mergedRows = mergedLocks.concat(buyRest.concat(sellRest)).sort(rankDisp);
   var cs = null;
   if (_chartPick) {
     var pk = _sigKey(_chartPick);
