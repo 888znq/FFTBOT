@@ -1597,6 +1597,23 @@ function _csvModal() {
   });
   return m;
 }
+function _csvTablesHtml(tb) {
+  tb = tb || {};
+  if (!(tb.MOM && tb.MOM.length) && !(tb.REV && tb.REV.length)) return "EMPTY";
+  var ln = "1px solid " + PAL.k;
+  var one = function (tp) {
+    var rows = tb[tp] || [], j, h;
+    h = '<div style="width:150px;background:' + PAL.up + ';color:' + PAL.k + ';font:600 11px \'Roboto Mono\',monospace;border:' + ln + '">' +
+      '<div style="height:22px;line-height:22px;text-align:center">' + _esc(tp) + '</div>';
+    for (j = 0; j < rows.length; j++) {
+      h += '<div style="display:flex;height:22px;line-height:22px;border-top:' + ln + '">' +
+        '<span style="width:62px;padding-left:8px;border-right:' + ln + '">' + _esc(rows[j].lvl) + '</span>' +
+        '<span style="flex:1;text-align:center">' + _esc(rows[j].deaths) + '</span></div>';
+    }
+    return h + '</div>';
+  };
+  return '<div style="display:flex;gap:6px;align-items:flex-start;justify-content:center">' + one("MOM") + one("REV") + '</div>';
+}
 async function _csvShow(key) {
   var body = document.getElementById("csvBody"), ttl = document.getElementById("csvTitle");
   if (!body) return;
@@ -1604,10 +1621,12 @@ async function _csvShow(key) {
   _csvText = "";
   body.textContent = "LOADING...";
   try {
-    var r = await fetch(TICK_SERVER + "/csv?group=" + _viewMode + "&key=" + encodeURIComponent(key), { cache: "no-store" });
+    var r = await fetch(TICK_SERVER + "/csv?fmt=json&group=" + _viewMode + "&key=" + encodeURIComponent(key), { cache: "no-store" });
     if (!r.ok) throw new Error("HTTP " + r.status);
-    _csvText = await r.text();
-    body.textContent = _csvText || "EMPTY";
+    var cj = await r.json();
+    if (!cj || !cj.ok) throw new Error(cj && cj.error ? cj.error : "Bad data");
+    _csvText = String(cj.csv || "");
+    body.innerHTML = _csvTablesHtml(cj.tables);
     if (ttl) ttl.textContent = _viewMode + " " + _csvLabel(key);
   } catch (e) {
     body.textContent = "ERROR " + (e && e.message ? e.message : String(e));

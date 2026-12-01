@@ -706,6 +706,15 @@ const server = http.createServer(async (req, res) => {
       if (!cr.ok) throw new Error("HTTP " + cr.status);
       const cj = await cr.json();
       if (!cj || typeof cj.csv !== "string") { sendJson(res, 404, { ok: false, error: "Not found" }); return; }
+      if (u.searchParams.get("fmt") === "json") {
+        const csvTbl = { MOM: [], REV: [] };
+        cj.csv.split("\n").slice(1).forEach(csvLn => {
+          const cp = csvLn.split(",");
+          if (csvTbl[cp[0]]) csvTbl[cp[0]].push({ lvl: cp[1], deaths: Number(cp[2]) || 0 });
+        });
+        sendJson(res, 200, { ok: true, group: csvGrp, key: csvKey, csv: cj.csv, tables: csvTbl });
+        return;
+      }
       res.writeHead(200, { "Content-Type": "text/csv; charset=utf-8", "Cache-Control": "no-store" });
       res.end(cj.csv);
     } catch (e) {
