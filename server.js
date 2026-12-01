@@ -15,18 +15,10 @@ const WS_URL = "wss://api.derivws.com/trading/v1/options/ws/public?app_id=1089";
 const DAY_SECS = 86400, PRE_ROLL_SECS = 900, CHUNK_SECS = 4999, BACKFILL_CONCURRENCY = 3;
 const FX_CLOSE_SEC = 20 * 3600 + 56 * 60, FX_OPEN_SUN_SEC = 86400;
 
-// Pair groups: MTL (XAU/XAG) and ALL (all 29 pairs)
-const MTL_PAIRS = [
-  "frxXAUUSD", "frxXAGUSD"
-];
+// Pair groups: only the 8 Deriv 1HZ volatility pairs are fetched
+const MTL_PAIRS = [];
 const EXTRA_PAIRS = [
-  "frxAUDCAD", "frxAUDCHF", "frxAUDJPY", "frxAUDNZD", "frxAUDUSD",
-  "cryBTCUSD", "cryETHUSD",
-  "frxEURAUD", "frxEURCAD", "frxEURCHF", "frxEURGBP", "frxEURJPY", "frxEURNZD", "frxEURUSD",
-  "frxGBPAUD", "frxGBPCAD", "frxGBPCHF", "frxGBPJPY", "frxGBPNZD", "frxGBPUSD",
-  "frxNZDJPY", "frxNZDUSD",
-  "frxUSDCAD", "frxUSDCHF", "frxUSDJPY", "frxUSDMXN",
-  "frxXPTUSD"
+  "1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V"
 ];
 const ALL_PAIRS = MTL_PAIRS.concat(EXTRA_PAIRS);
 const DRV_PAIRS = EXTRA_PAIRS.slice();
