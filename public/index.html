@@ -2249,13 +2249,13 @@ var MERGE_BOTTOM_BARS = true;
   var _ucSuppressClickUntil = 0;
   var _ucOrderKey = "wsUnifiedBarOrderV2";
   var _ucDefaultOrder = [
-    "vmode", "auto", "minC", "maxC", "scanInt", "ssMin", "r0Only", "stake", "bal", "log"
+    "vmode", "auto", "minC", "maxC", "scanInt", "ssMin", "r0Only", "stake", "bal", "csv", "log"
   ];
   function _ucVisibleForMode() {
     if (_viewMode === "ALL") {
-      return { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, log: 1 };
+      return { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, csv: 1, log: 1 };
     }
-    return { vmode: 1, auto: 1, minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, stake: 1, bal: 1, log: 1 };
+    return { vmode: 1, auto: 1, minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, stake: 1, bal: 1, csv: 1, log: 1 };
   }
   var _ucBuiltIn = {
     mode: 1, auto: 1, stake: 1, minC: 1, maxC: 1, scanInt: 1,
@@ -2285,6 +2285,14 @@ var MERGE_BOTTOM_BARS = true;
     return _ucDefaultOrder.slice();
   }
   var _ucOrder = _ucLoadOrder();
+
+  document.addEventListener("click", function (e) {
+    var ct = e.target && e.target.closest ? e.target.closest('[data-uc-id="csv"]') : null;
+    if (!ct) return;
+    e.stopPropagation();
+    e.preventDefault();
+    if (typeof _csvOpen === "function") _csvOpen();
+  }, true);
 
   function _ucSaveOrder() {
     try { localStorage.setItem(_ucOrderKey, JSON.stringify(_ucOrder)); } catch (e) {}
@@ -2588,6 +2596,7 @@ var MERGE_BOTTOM_BARS = true;
     var autoOn = !!tg.auto;
 
     var itemMap = {
+      csv: '<button type="button" class="ucBtn" data-uc-id="csv" data-uc-act="csv" title="Click: Saved CSV | Hold: Move">CSV</button>',
       vmode: '<button type="button" class="ucBtn vmBtn vm-' + _esc(_viewMode) + '" data-uc-id="vmode" data-uc-act="vmode" title="Click: Switch DRV / MTL / ALL | Hold: Move">' + _esc(_viewMode) + '</button>',
       bal: '<button type="button" id="tpBal" class="ucBtn" data-uc-id="bal" data-uc-act="mode" title="Click: Demo/Real | Hold: Move">' + _esc(balTxt) + '</button>',
       log: '<button type="button" id="logBtn" class="ucBtn ' + logInfo.cls + '" data-uc-id="log" data-uc-act="log" title="' + _esc(logInfo.title) + '">' + _esc(logInfo.txt) + '</button>',
