@@ -85,6 +85,7 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
   const revs = [];
   const moms = [];
   var bestAny = null;
+  var bestR0 = null;
 
   for (let c = minC; c <= maxC; c++) {
     dRG.fill(0, 0, c);
@@ -188,10 +189,13 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
         if (!bestAny || c1 > bestAny.c1 || (c1 === bestAny.c1 && bP > bestAny.pct)) {
           bestAny = { pair, c, r, s1: 1, s2: 2, c1, c2, pct: bP, col: colColor, type: bT, sess, fs };
         }
+        if (r === 0 && (!bestR0 || c1 > bestR0.c1 || (c1 === bestR0.c1 && bP > bestR0.pct))) {
+          bestR0 = { pair, c, r, s1: 1, s2: 2, c1, c2, pct: bP, col: colColor, type: bT, sess, fs };
+        }
       }
     }
   }
-  return { revs, moms, best: bestAny, dRev: dethRevHist, dMom: dethMomHist, dRevRows: dethRevRows, dMomRows: dethMomRows };
+  return { revs, moms, best: bestAny, bestR0: bestR0, dRev: dethRevHist, dMom: dethMomHist, dRevRows: dethRevRows, dMomRows: dethMomRows };
 }
 
 // REMEMBER: "USUAL DEATH POINT" = the C1 level where most 100% signals die first. Every 100% signal death in the session is counted, no filters.
@@ -703,7 +707,8 @@ function createScanner(ctx) {
         dethMerge(dethMomAcc, scanRes.dMom);
         dethMergeRows(dethRevRowAcc, scanRes.dRevRows);
         dethMergeRows(dethMomRowAcc, scanRes.dMomRows);
-        if (scanRes.best) tableCand.push(Object.assign({}, scanRes.best));
+        var tcPick = cfg.r0Only ? scanRes.bestR0 : scanRes.best;
+        if (tcPick) tableCand.push(Object.assign({}, tcPick));
         for (var lri = 0; lri < scanRes.revs.length; lri++) {
           var lrx = scanRes.revs[lri];
           if (+lrx.s1 === LOCKED_LVL && sig100(lrx)) leftRevAcc[lrx.c1] = (leftRevAcc[lrx.c1] || 0) + 1;
