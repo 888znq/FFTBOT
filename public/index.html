@@ -2017,6 +2017,8 @@ document.addEventListener("keydown", function (e) {
   // REMEMBER: "USUAL DEATH POINT" = the C1 level where most 100% signals die first. This table counts every 100% signal death, no filters.
   function tcDethTable(ctx, W, H, pn, sg) {
     TC.dethHit = [];
+    if (_dethSel) _dethSel = null;
+    return;
     var sc = _curScan(), dz = sc.deth || {};
     var okSess = !dz.sess || !sc.ssSel || +dz.sess === +sc.ssSel;
     var hRev = (dz.REV && okSess) ? dz.REV : {}, hMom = (dz.MOM && okSess) ? dz.MOM : {};
