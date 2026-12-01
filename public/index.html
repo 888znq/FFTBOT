@@ -768,6 +768,10 @@ function renderTables() {
     return winKey(x) - c2Key(x);
   };
   var rankSig = function (a, b) {
+    var d1 = (+b.c1 || 0) - (+a.c1 || 0);
+    return d1 || rankSigPct(a, b);
+  };
+  var rankSigPct = function (a, b) {
     return ((+b.pct || 0) - (+a.pct || 0))
       || (netKey(b) - netKey(a))
       || (c2Key(a) - c2Key(b))
@@ -868,7 +872,7 @@ function renderTables() {
   var notLocked = function (x) { return !lockedPairMap[x.pair]; };
   var buyRest = buyRows.filter(notLocked).slice(0, Math.max(0, topLimit - buyDir.length));
   var sellRest = sellRows.filter(notLocked).slice(0, Math.max(0, topLimit - sellDir.length));
-  var mergedRows = mergedLocks.concat(buyRest.concat(sellRest).sort(rankSig));
+  var mergedRows = mergedLocks.concat(buyRest.concat(sellRest)).sort(rankSig);
   var cs = null;
   if (_chartPick) {
     var pk = _sigKey(_chartPick);

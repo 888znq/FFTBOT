@@ -275,6 +275,16 @@ function wsRank(a, b) {
     || (wsFirst(a) - wsFirst(b));
 }
 
+function wsRankC1(a, b) {
+  return ((+b.c1 || 0) - (+a.c1 || 0))
+    || (wsPctOf(b) - wsPctOf(a))
+    || (wsC2(a) - wsC2(b))
+    || (wsFirst(a) - wsFirst(b))
+    || ((+a.c || 0) - (+b.c || 0))
+    || ((+a.r || 0) - (+b.r || 0))
+    || String(a.pair || "").localeCompare(String(b.pair || ""));
+}
+
 function wsBeats(a, b) {
   var ap = wsPctOf(a), bp = wsPctOf(b);
   if (ap !== bp) return ap > bp;
@@ -293,7 +303,7 @@ function wsBuild(list, lvl, topLimit) {
     if (x.type !== "REV" && x.type !== "MOM") continue;
     if (wsWins(x) <= 0 || wsNet(x) < 0) continue;
     var k = x.pair;
-    if (!bestByPair[k] || wsRank(x, bestByPair[k]) < 0) {
+    if (!bestByPair[k] || wsRankC1(x, bestByPair[k]) < 0) {
       bestByPair[k] = x;
     }
   }
@@ -530,7 +540,7 @@ function createScanner(ctx) {
         x.first = x.fs ? x.fs : (o ? o.first : (x.first || now));
         next[k] = { first: x.first };
       }
-      list.sort(wsRank);
+      list.sort(wsRankC1);
     };
     stamp(buyList);
     stamp(sellList);
@@ -716,7 +726,7 @@ function createScanner(ctx) {
       }
 
       const allCand = buyCand.concat(sellCand);
-      const bestPerPair = wsBuild(allCand, LOCKED_LVL, Math.max(cfg.topLimit * 4, ctx.pairs.length * 2));
+      const bestPerPair = wsBuild(allCand, LOCKED_LVL, Math.max(cfg.topLimit * 4, ctx.pairs.length * 2)).sort(wsRankC1);
       let buyTop = bestPerPair.filter(wsIsBuy).slice(0, cfg.topLimit);
       let sellTop = bestPerPair.filter(x => !wsIsBuy(x)).slice(0, cfg.topLimit);
       stampAndSort(buyTop, sellTop, now);
@@ -881,7 +891,7 @@ function createScanner(ctx) {
     var rem = Math.max(0, Math.ceil((state.nextScanAt - Date.now()) / 1000));
     var mergedMap = {}, mergedList = [];
     var mergedLockSrc = disableLock ? [] : (state.lock.topLocks || []);
-    var mergedRestSrc = state.buyTop.concat(state.sellTop).sort(wsRank);
+    var mergedRestSrc = state.buyTop.concat(state.sellTop).sort(wsRankC1);
     mergedLockSrc.concat(mergedRestSrc).forEach(function (x) {
       if (!x || !x.pair || mergedMap[x.pair]) return;
       mergedMap[x.pair] = 1;
