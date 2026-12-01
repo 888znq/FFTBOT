@@ -905,7 +905,7 @@ function renderTables() {
   if (!cs) cs = topLk;
   _chartSig = cs;
   _chartLocked = !!cs && !!lockedPairMap[cs.pair];
-  var selLocks = cs ? [cs] : [];
+  var selLocks = mergedLocks.length ? mergedLocks.slice() : (cs ? [cs] : []);
   document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(mergedRows, selLocks, null, topLimit * 2);
 }
 

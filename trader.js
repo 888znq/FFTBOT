@@ -423,13 +423,7 @@ function createTrader(ctx) {
         var dd = (A.lose - B.lose) || (B.c1 - A.c1) || (B.pct - A.pct) || (B.net - A.net) || (B.win - A.win) || (A.fst - B.fst);
         return dd < 0;
       };
-      var topSig = null;
-      for (var tsi = 0; tsi < sides.length; tsi++) {
-        var tsx = sides[tsi];
-        if (!tsx) continue;
-        if (!topSig || topFirst(tsx, topSig)) topSig = tsx;
-      }
-      sides = topSig ? [topSig] : [];
+      sides = sides.filter(Boolean).sort(function (a, b) { return topFirst(a, b) ? -1 : (topFirst(b, a) ? 1 : 0); });
 
       for (var s = 0; s < sides.length; s++) {
         var x = sides[s];
