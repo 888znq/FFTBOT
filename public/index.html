@@ -896,8 +896,10 @@ function renderTables() {
   }
   _chartSig = cs;
   _chartLocked = !!cs && !!lockedPairMap[cs.pair];
-  var topOnlyOn = !!(_curSettings() || {}).topOnly;
-  var selLocks = topOnlyOn ? (lk.globalBest ? [lk.globalBest] : []) : mergedLocks;
+  var selLocks = [];
+  for (var tli = 0; tli < mergedRows.length; tli++) {
+    if (lockedPairMap[mergedRows[tli].pair]) { selLocks = [mergedRows[tli]]; break; }
+  }
   document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(mergedRows, selLocks, null, topLimit * 2);
 }
 
@@ -2312,7 +2314,7 @@ var MERGE_BOTTOM_BARS = true;
     if (_viewMode === "ALL") {
       return { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, log: 1 };
     }
-    return { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, stake: 1, topOnly: 1, bal: 1, log: 1 };
+    return { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, stake: 1, bal: 1, log: 1 };
   }
   var _ucBuiltIn = {
     enabled: 1, mode: 1, auto: 1, stake: 1, minC: 1, maxC: 1, scanInt: 1,

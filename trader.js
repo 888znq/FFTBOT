@@ -411,10 +411,25 @@ function createTrader(ctx) {
         ? tableLocks.slice(0, lockLimit)
         : (Array.isArray(lk.topLocks) ? lk.topLocks.filter(Boolean).slice(0, lockLimit) : []);
 
-      if (gCfg.topOnly) {
-        var topSig = lk.globalBest || (Array.isArray(lk.topLocks) && lk.topLocks.length ? lk.topLocks[0] : null);
-        sides = topSig ? [topSig] : [];
+      var tkOf = function (z) {
+        var c1 = +z.c1 || 0, c2 = +z.c2 || 0;
+        var win = z.type === "MOM" ? c2 : Math.max(0, c1 - c2);
+        var lose = z.type === "MOM" ? Math.max(0, c1 - c2) : c2;
+        var fst = (z.first || z.fs) ? +(z.first || z.fs) : Number.MAX_SAFE_INTEGER;
+        return { c1: c1, lose: lose, pct: +z.pct || 0, win: win, net: win - lose, fst: fst };
+      };
+      var topFirst = function (a, b) {
+        var A = tkOf(a), B = tkOf(b);
+        var dd = (A.lose - B.lose) || (B.c1 - A.c1) || (B.pct - A.pct) || (B.net - A.net) || (B.win - A.win) || (A.fst - B.fst);
+        return dd < 0;
+      };
+      var topSig = null;
+      for (var tsi = 0; tsi < sides.length; tsi++) {
+        var tsx = sides[tsi];
+        if (!tsx) continue;
+        if (!topSig || topFirst(tsx, topSig)) topSig = tsx;
       }
+      sides = topSig ? [topSig] : [];
 
       for (var s = 0; s < sides.length; s++) {
         var x = sides[s];
