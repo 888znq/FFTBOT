@@ -27,6 +27,9 @@ body.tc-solo #wall-finder-pane{display:none!important;}
 #tcCanvas{display:block;position:absolute;top:0;left:0;touch-action:none;}
 #tradeCard{position:absolute;left:14px;top:12px;z-index:8;display:none;flex-direction:column;gap:4px;pointer-events:none;font:600 11px 'Roboto Mono',monospace;}
 #tradeCard b{font-weight:600;}
+#chartBoard{position:absolute;left:8px;right:68px;bottom:30px;max-height:50%;z-index:8;overflow:hidden;padding:6px 8px;border:1px solid var(--up);border-radius:10px;background:rgba(var(--k-rgb),.9);color:var(--pf-text);font:600 11px 'Roboto Mono',monospace;pointer-events:none;}
+#chartBoard:empty{display:none;}
+#chartBoard [data-ses]{pointer-events:auto;}
 .tcRow{display:flex;align-items:center;gap:10px;padding:4px 12px;border-radius:8px;background:var(--pf-fill);border:1px solid var(--pf-line2);color:var(--pf-text);font-weight:600;white-space:nowrap;}
 .tcRow b[style*="--pf-up" i]{background:var(--k);color:var(--pf-up)!important;border:1px solid var(--pf-up);padding:1px 6px;border-radius:4px;}
 .tcRow b[style*="--pf-dn" i]{background:var(--k);color:var(--pf-dn)!important;border:1px solid var(--pf-dn);padding:1px 6px;border-radius:4px;}
@@ -233,6 +236,7 @@ tr.highlight-gem>td+td{box-shadow:inset var(--bw) 0 0 var(--k);}
         <canvas id="tcCanvas"></canvas>
       </div>
       <div id="tradeCard"></div>
+      <div id="chartBoard"></div>
     </div>
     <div id="wall-finder-pane">
       <div class="tables-split">
@@ -500,8 +504,8 @@ async function pollState() {
     updateBalBtn();
     renderTables();
     if (window.tcRedraw) window.tcRedraw();
-    var lp = document.getElementById("logPanel");
-    if (lp && lp.classList.contains("open")) _logRender();
+    _logEnsure();
+    _logRender();
     return true;
   } catch (e) {
     return false;
@@ -1550,7 +1554,10 @@ function _logRender() {
     for (dj = 0; dj < dd.length; dj++) (dd[dj].w ? vp : vl).push({ pair: dd[dj].p, dir: dd[dj].d, amt: dd[dj].a, pnl: dd[dj].n, st: dd[dj].w ? "WIN" : "LOSS" });
     vlab = "SESSION S" + _sesSel;
   }
-  var trH = showTr ? _tpBoardH(vp, vl, op, bal, agg, vlab) : "";
+  var boardH = _tpBoardH(vp, vl, op, bal, agg, vlab);
+  var trH = showTr ? boardH : "";
+  var cbEl = document.getElementById("chartBoard");
+  if (cbEl && cbEl._h !== boardH) { cbEl._h = boardH; cbEl.innerHTML = boardH; }
   var syH = _lpSyncOn ? _lpSyncH() : "";
   var syBtn = el.querySelector('[data-lp="sync"]'), secT = document.getElementById("lpSecT");
   if (syBtn) syBtn.classList.toggle("on", !!_lpSyncOn);
@@ -2844,6 +2851,16 @@ window.onload = async function () {
   bootLog("Connecting to server: " + TICK_SERVER);
   var ok = await pollState();
   bootLog(ok ? ("Connected — Feed: " + srvState.feedState + " | Mode: " + (srvState.trader ? srvState.trader.mode.toUpperCase() : "DEMO")) : "Server waking up (retrying...)");
+  var cbBoard = document.getElementById("chartBoard");
+  if (cbBoard) {
+    cbBoard.addEventListener("click", function (ev) {
+      var sr = ev.target && ev.target.closest ? ev.target.closest("[data-ses]") : null;
+      if (!sr) return;
+      var sk3 = +sr.getAttribute("data-ses");
+      _sesSel = (_sesSel === sk3) ? 0 : sk3;
+      _logRender();
+    });
+  }
   syncActiveChartPairs();
   setInterval(pollState, 1000);
   setInterval(syncActiveChartPairs, 1000);
