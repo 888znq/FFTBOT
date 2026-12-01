@@ -312,7 +312,7 @@ var srvState = {
     ready: false, mode: "demo", auto: false, stake: 0.50,
     groups: {
       MTL: { canTrade: true, auto: false, stake: 0.50 },
-      DRV: { canTrade: true, auto: false, stake: 0.35 },
+      DRV: { canTrade: true, auto: true, stake: 0.35 },
       ALL: { canTrade: false, auto: false, stake: 0 }
     },
     bal: { demo: null, real: null }, cur: { demo: "USD", real: "USD" }
@@ -360,7 +360,7 @@ function _curTraderGroup() {
   if (tg && tg[_viewMode]) return tg[_viewMode];
   if (_viewMode === "ALL") return { canTrade: false, auto: false, stake: 0 };
   if (_viewMode === "MTL") return { canTrade: true, auto: false, stake: 0.50 };
-  if (_viewMode === "DRV") return { canTrade: true, auto: false, stake: 0.35 };
+  if (_viewMode === "DRV") return { canTrade: true, auto: true, stake: 0.35 };
   var tr = srvState.trader || {};
   return { canTrade: true, auto: !!tr.auto, stake: Number(tr.stake || 0.35) };
 }
@@ -2308,9 +2308,9 @@ var MERGE_BOTTOM_BARS = true;
   ];
   function _ucVisibleForMode() {
     if (_viewMode === "ALL") {
-      return { vmode: 1, enabled: 1, minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, log: 1 };
+      return { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, log: 1 };
     }
-    return { vmode: 1, enabled: 1, auto: 1, minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, stake: 1, bal: 1, log: 1 };
+    return { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, stake: 1, bal: 1, log: 1 };
   }
   var _ucBuiltIn = {
     enabled: 1, mode: 1, auto: 1, stake: 1, minC: 1, maxC: 1, scanInt: 1,

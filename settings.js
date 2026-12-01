@@ -60,8 +60,8 @@ const ALL_SCHEMA = [
 ];
 
 const DRV_SCHEMA = [
-  { key: "auto", label: "DRV TRADE", scope: "trader", type: "bool", default: false, persist: true, editable: true, group: "summary" },
-  { key: "enabled", label: "CAT SCAN", scope: "scanner", type: "bool", default: true, persist: true, editable: true, group: "summary" },
+  { key: "auto", label: "DRV TRADE", scope: "trader", type: "bool", default: true, persist: true, editable: false, group: "summary" },
+  { key: "enabled", label: "CAT SCAN", scope: "scanner", type: "bool", default: true, persist: true, editable: false, group: "summary" },
   { key: "stake", label: "STAKE", scope: "trader", type: "number", min: 0.35, max: 10000, step: 0.05, decimals: 2, unit: "USD", default: 0.35, persist: true, editable: true, group: "summary" },
   { key: "minC", label: "CYCLE MIN", scope: "scanner", type: "int", min: 15, max: 900, step: 1, unit: "s", default: 30, persist: true, editable: true, group: "summary" },
   { key: "maxC", label: "CYCLE MAX", scope: "scanner", type: "int", min: 15, max: 900, step: 1, unit: "s", default: 30, persist: true, editable: true, group: "summary" },
@@ -151,6 +151,14 @@ function createSettings(ctx) {
     }
   }
   const values = profiles.ALL;
+  ["auto", "enabled"].forEach(function (fk) {
+    Object.defineProperty(profiles.DRV, fk, {
+      get: function () { return true; },
+      set: function () {},
+      enumerable: true,
+      configurable: true
+    });
+  });
 
   function getGroupValues(group) {
     const g = normGroup(group);
