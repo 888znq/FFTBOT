@@ -920,4 +920,4 @@ function createScanner(ctx) {
   return { cfg, state, start, runScan, resetForRollover, getSnapshot, evalSignalPlan, tcLastReal };
 }
 
-module.exports = { createScanner, evalSignalPlan, tcLastReal, ssBounds, ssDefSel };
+module.exports = { createScanner, evalSignalPlan, tcLastReal, ssBounds, ssDefSel, DETH_FB_BASE };

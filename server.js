@@ -7,7 +7,7 @@ try { require("./devpatch").attach(http); } catch (e) { console.error("[DEVPATCH
 const zlib = require("zlib");
 const WebSocket = require("ws");
 const { createSettings } = require("./settings");
-const { createScanner } = require("./scanner");
+const { createScanner, DETH_FB_BASE } = require("./scanner");
 const { createTrader } = require("./trader");
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -683,6 +683,34 @@ const server = http.createServer(async (req, res) => {
     const grpParam = String(u.searchParams.get("group") || "ALL").toUpperCase();
     const targetSc = scanners[grpParam] || scanners.ALL;
     sendJson(res, 200, Object.assign({ ok: true, dayEpoch: activeDayEpoch }, targetSc.getSnapshot()));
+    return;
+  }
+
+  if (pathname === "/csvlist" || pathname === "/csv") {
+    const csvGrp = String(u.searchParams.get("group") || "ALL").toUpperCase() === "MTL" ? "MTL" : "ALL";
+    try {
+      if (!DETH_FB_BASE) throw new Error("storage url unavailable");
+      if (pathname === "/csvlist") {
+        const lr = await fetch(DETH_FB_BASE + "/" + csvGrp + ".json?shallow=true", { signal: AbortSignal.timeout(8000) });
+        if (!lr.ok) throw new Error("HTTP " + lr.status);
+        const lj = await lr.json();
+        const csvNum = k => { const m = /^(\d+)_S(\d+)$/.exec(k); return m ? [+m[1], +m[2]] : [0, 0]; };
+        const keys = Object.keys(lj && typeof lj === "object" ? lj : {}).filter(k => /^\d+_S\d+$/.test(k));
+        keys.sort((a, b) => { const x = csvNum(a), y = csvNum(b); return (y[0] - x[0]) || (y[1] - x[1]); });
+        sendJson(res, 200, { ok: true, group: csvGrp, keys: keys });
+        return;
+      }
+      const csvKey = String(u.searchParams.get("key") || "");
+      if (!/^\d+_S\d+$/.test(csvKey)) { sendJson(res, 400, { ok: false, error: "Invalid key" }); return; }
+      const cr = await fetch(DETH_FB_BASE + "/" + csvGrp + "/" + csvKey + ".json", { signal: AbortSignal.timeout(8000) });
+      if (!cr.ok) throw new Error("HTTP " + cr.status);
+      const cj = await cr.json();
+      if (!cj || typeof cj.csv !== "string") { sendJson(res, 404, { ok: false, error: "Not found" }); return; }
+      res.writeHead(200, { "Content-Type": "text/csv; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(cj.csv);
+    } catch (e) {
+      sendJson(res, 502, { ok: false, error: e && e.message ? e.message : "Storage error" });
+    }
     return;
   }
 

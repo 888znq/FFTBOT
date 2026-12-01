@@ -1060,6 +1060,7 @@ function _lpCloseEditor() {
   if (ed) { ed.classList.remove("open"); ed.innerHTML = ""; }
 }
 function _lpOpenEditor(key) {
+  if (key === "csv") { if (typeof _csvOpen === "function") _csvOpen(); return; }
   var ed = document.getElementById("lpEditor");
   if (!ed) return;
   if (_lpEditKey === key) { _lpCloseEditor(); _logRender(); return; }
@@ -1433,7 +1434,8 @@ function _logRender() {
     ["CYCLE", cycTxt, "cycle"],
     ["SCAN INT", (sc.scanInt || 60) + "s", "scanInt"],
     ["SESSION", ssTxt, "ssMin"],
-    ["STAKE", tg.canTrade ? (Number(tg.stake || 0.35).toFixed(2) + " USD") : "VIEW ONLY", tg.canTrade ? "stake" : ""]
+    ["STAKE", tg.canTrade ? (Number(tg.stake || 0.35).toFixed(2) + " USD") : "VIEW ONLY", tg.canTrade ? "stake" : ""],
+    ["SAVED CSV", "VIEW", "csv"]
   ];
   document.getElementById("lpSummary").innerHTML = kvs.map(function (kv) {
     var ek = kv[2];
@@ -1546,6 +1548,101 @@ function _logRender() {
   if (_lpSyncOn) document.getElementById("lpTrStat").textContent = _lpSyncSum;
   document.getElementById("lpEvents").innerHTML = _lpSyncOn ? syH : ((trH + evH) || '<div class="lpEmpty">NO TRADES OR EVENTS MATCH FILTER</div>');
 }
+
+var _csvText = "", _csvKey = "";
+var _csvBtnCss = "background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:4px;padding:3px 8px;font:inherit;cursor:pointer";
+function _csvLabel(key) {
+  var p = String(key).split("_S"), ep = +p[0] || 0;
+  var ds = ep ? new Date((ep + 19800) * 1000).toISOString().slice(0, 10) : "--";
+  return ds + " S" + (p[1] || "?");
+}
+function _csvModal() {
+  var m = document.getElementById("csvModal");
+  if (m) return m;
+  m = document.createElement("div");
+  m.id = "csvModal";
+  m.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:8px;box-sizing:border-box";
+  m.innerHTML = '<div style="background:#0B163C;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;width:100%;max-width:720px;max-height:100%;display:flex;flex-direction:column;font:11px/1.35 monospace">' +
+    '<div style="display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.2)">' +
+    '<b id="csvTitle" style="flex:1">SAVED CSV</b>' +
+    '<button type="button" id="csvCopy" style="' + _csvBtnCss + '">COPY</button>' +
+    '<button type="button" id="csvDl" style="' + _csvBtnCss + '">DOWNLOAD</button>' +
+    '<button type="button" id="csvClose" style="' + _csvBtnCss + '">CLOSE</button>' +
+    '</div>' +
+    '<div id="csvList" style="display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;max-height:30%;overflow:auto;border-bottom:1px solid rgba(255,255,255,.2)"></div>' +
+    '<pre id="csvBody" style="margin:0;padding:6px 8px;overflow:auto;flex:1 1 auto;white-space:pre;min-height:80px"></pre>' +
+    '</div>';
+  document.body.appendChild(m);
+  m.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t) return;
+    if (t === m || t.id === "csvClose") { m.style.display = "none"; return; }
+    if (t.id === "csvCopy") {
+      try { navigator.clipboard.writeText(_csvText); } catch (er) {}
+      return;
+    }
+    if (t.id === "csvDl") {
+      if (!_csvText) return;
+      var dlBlob = new Blob([_csvText], { type: "text/csv" });
+      var dlLink = document.createElement("a");
+      dlLink.href = URL.createObjectURL(dlBlob);
+      dlLink.download = _viewMode + "_" + _csvKey + ".csv";
+      document.body.appendChild(dlLink);
+      dlLink.click();
+      dlLink.remove();
+      return;
+    }
+    var k = t.getAttribute ? t.getAttribute("data-csvk") : null;
+    if (k) _csvShow(k);
+  });
+  return m;
+}
+async function _csvShow(key) {
+  var body = document.getElementById("csvBody"), ttl = document.getElementById("csvTitle");
+  if (!body) return;
+  _csvKey = key;
+  _csvText = "";
+  body.textContent = "LOADING...";
+  try {
+    var r = await fetch(TICK_SERVER + "/csv?group=" + _viewMode + "&key=" + encodeURIComponent(key), { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    _csvText = await r.text();
+    body.textContent = _csvText || "EMPTY";
+    if (ttl) ttl.textContent = _viewMode + " " + _csvLabel(key);
+  } catch (e) {
+    body.textContent = "ERROR " + (e && e.message ? e.message : String(e));
+  }
+}
+async function _csvOpen() {
+  var m = _csvModal();
+  m.style.display = "flex";
+  var list = document.getElementById("csvList"), body = document.getElementById("csvBody"), ttl = document.getElementById("csvTitle");
+  if (ttl) ttl.textContent = "SAVED CSV " + _viewMode;
+  if (body) body.textContent = "";
+  _csvText = "";
+  _csvKey = "";
+  if (!list) return;
+  list.textContent = "LOADING...";
+  try {
+    var r = await fetch(TICK_SERVER + "/csvlist?group=" + _viewMode, { cache: "no-store" });
+    var j = await r.json();
+    if (!r.ok || !j || !j.ok) throw new Error(j && j.error ? j.error : ("HTTP " + r.status));
+    var keys = Array.isArray(j.keys) ? j.keys : [];
+    if (!keys.length) { list.textContent = "NO SAVED CSV YET"; return; }
+    list.innerHTML = keys.map(function (k) {
+      return '<button type="button" data-csvk="' + _esc(k) + '" style="' + _csvBtnCss + '">' + _esc(_csvLabel(k)) + '</button>';
+    }).join("");
+  } catch (e) {
+    list.textContent = "ERROR " + (e && e.message ? e.message : String(e));
+  }
+}
+document.addEventListener("click", function (e) {
+  var t = e.target && e.target.closest ? e.target.closest('[data-edit-key="csv"]') : null;
+  if (!t) return;
+  e.stopPropagation();
+  e.preventDefault();
+  _csvOpen();
+}, true);
 
 function _logToggle() {
   var el = _logEnsure();
