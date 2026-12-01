@@ -27,8 +27,11 @@ body.tc-solo #wall-finder-pane{display:none!important;}
 #tcCanvas{display:block;position:absolute;top:0;left:0;touch-action:none;}
 #tradeCard{position:absolute;left:14px;top:12px;z-index:8;display:none;flex-direction:column;gap:4px;pointer-events:none;font:600 11px 'Roboto Mono',monospace;}
 #tradeCard b{font-weight:600;}
-#chartBoard{position:absolute;top:26px;right:68px;width:300px;max-width:calc(100% - 90px);max-height:calc(100% - 56px);z-index:8;overflow:hidden;padding:0;border:1px solid var(--up);border-radius:10px;background:rgba(var(--k-rgb),.9);color:var(--pf-text);font:600 10px 'Roboto Mono',monospace;pointer-events:none;}
+#chartBoard{position:absolute;top:26px;right:68px;width:300px;max-width:calc(100% - 90px);max-height:calc(100% - 56px);z-index:8;overflow:hidden;padding:0;border:0;background:none;color:var(--pf-text);font:600 10px 'Roboto Mono',monospace;pointer-events:none;}
 #chartBoard:empty{display:none;}
+#chartBoard .cbBox{border:1px solid var(--up);border-radius:10px;background:rgba(var(--k-rgb),.9);overflow:hidden;}
+#chartBoard .cbNet{margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border:1px solid var(--up);border-radius:10px;background:rgba(var(--k-rgb),.9);font-weight:800;white-space:nowrap;}
+#chartBoard .cbNet b{font-size:15px;font-weight:800;}
 #chartBoard [data-ses]{pointer-events:auto;}
 .tcRow{display:flex;align-items:center;gap:10px;padding:4px 12px;border-radius:8px;background:var(--pf-fill);border:1px solid var(--pf-line2);color:var(--pf-text);font-weight:600;white-space:nowrap;}
 .tcRow b[style*="--pf-up" i]{background:var(--k);color:var(--pf-up)!important;border:1px solid var(--pf-up);padding:1px 6px;border-radius:4px;}
@@ -1440,12 +1443,13 @@ function _tpBoardV(pr, ls, op, bal, agg, vlab) {
       '<div style="flex:1 1 auto;min-height:84px;padding:0 2px">' + (rows || '<div style="padding:6px 2px;opacity:.5">--</div>') + '</div>' +
       '<div style="display:flex;justify-content:space-between;padding:3px 4px;font-weight:800;border-top:1px solid ' + col + '"><span>TOTAL</span><span>' + _tpSgn(t) + '</span></div></div>';
   };
-  return '<div style="display:flex;border-bottom:1px solid ' + PAL.up + '">' + tabs + '</div>' +
+  return '<div class="cbBox"><div style="display:flex;border-bottom:1px solid ' + PAL.up + '">' + tabs + '</div>' +
     '<div style="padding:3px 6px;border-bottom:1px solid ' + PAL.up + '">' +
     line("DAY W" + tw + " L" + tl, _tpSgn(tn), tn < 0 ? PAL.dn : PAL.up) +
     line("S" + sel + (sel === cur ? " NOW" : "") + " W" + se.w + " L" + se.l + " WR " + wr, _tpSgn(se.n), se.n < 0 ? PAL.dn : PAL.up) +
     oh + '</div>' +
-    '<div style="display:flex;gap:4px;padding:4px">' + side("PROFIT", pr, PAL.up) + side("LOSS", ls, PAL.dn) + '</div>';
+    '<div style="display:flex;gap:4px;padding:4px">' + side("PROFIT", pr, PAL.up) + side("LOSS", ls, PAL.dn) + '</div></div>' +
+    '<div class="cbNet" style="color:' + (se.n < 0 ? PAL.dn : PAL.up) + ';border-color:' + (se.n < 0 ? PAL.dn : PAL.up) + '"><span>S' + sel + (sel === cur ? ' NET P/L' : ' RESULT') + ' · W' + se.w + ' L' + se.l + '</span><b>' + _tpSgn(se.n) + '</b></div>';
 }
 
 function _logRender() {
