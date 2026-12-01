@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#080C24">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>WALLSPECTRUM SERVER — LIVE</title>
 <!-- push-test 2026-11-30 -->
 <style>
-:root{color-scheme:dark;--bw:1.5px;--sp:2px;--nl:#00FF00;--k:#000000;--up:#00FF00;--dn:#FF0000;--k-rgb:0,0,0;--up-rgb:0,255,0;--dn-rgb:255,0,0;--bar-fill:var(--up);--ac:var(--up);--ln:var(--ac);--pf-bg:var(--k);--pf-bg2:var(--k);--pf-ctl:var(--k);--pf-line:var(--ac);--pf-line2:var(--ac);--pf-text:var(--ac);--pf-soft:var(--ac);--pf-mute:var(--ac);--pf-fill:var(--k);--pf-up:var(--up);--pf-dn:var(--dn);--pf-gold:var(--ac);--pf-up-rgb:var(--up-rgb);--pf-dn-rgb:var(--dn-rgb);}
+:root{color-scheme:dark;--bw:1.5px;--sp:2px;--nl:#00FF00;--k:#080C24;--up:#00FF00;--dn:#FF0000;--k-rgb:8,12,36;--up-rgb:0,255,0;--dn-rgb:255,0,0;--bar-fill:var(--up);--ac:var(--up);--ln:var(--ac);--pf-bg:var(--k);--pf-bg2:var(--k);--pf-ctl:var(--k);--pf-line:var(--ac);--pf-line2:var(--ac);--pf-text:var(--ac);--pf-soft:var(--ac);--pf-mute:var(--ac);--pf-fill:var(--k);--pf-up:var(--up);--pf-dn:var(--dn);--pf-gold:var(--ac);--pf-up-rgb:var(--up-rgb);--pf-dn-rgb:var(--dn-rgb);}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 html,body{height:100%;height:100dvh;background:var(--k);color:var(--pf-text);font-family:'Roboto Mono',monospace;overflow:hidden;user-select:none;-webkit-user-select:none;}
 #main-container{height:100%;display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,622fr) minmax(0,254fr);gap:3px;padding:3px;overflow:hidden;position:relative;background:var(--k);}
@@ -337,7 +337,7 @@ var PAL = (function () {
   var cs = null;
   try { cs = getComputedStyle(document.documentElement); } catch (e) {}
   var g = function (n, d) { var v = ""; try { v = cs ? String(cs.getPropertyValue(n) || "").trim() : ""; } catch (e) {} return v || d; };
-  return { k: g("--k", "#000000"), up: g("--up", "#00FF00"), dn: g("--dn", "#FF0000"), kRgb: g("--k-rgb", "0,0,0"), upRgb: g("--up-rgb", "0,255,0"), dnRgb: g("--dn-rgb", "255,0,0") };
+  return { k: g("--k", "#080C24"), up: g("--up", "#00FF00"), dn: g("--dn", "#FF0000"), kRgb: g("--k-rgb", "8,12,36"), upRgb: g("--up-rgb", "0,255,0"), dnRgb: g("--dn-rgb", "255,0,0") };
 })();
 window._AC = PAL.up;
 window._wpTmrMap = {};
@@ -1570,7 +1570,7 @@ function _csvModal() {
   m = document.createElement("div");
   m.id = "csvModal";
   m.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:8px;box-sizing:border-box";
-  m.innerHTML = '<div style="background:#000000;color:#00FF00;border:1px solid #00FF00;border-radius:8px;width:100%;max-width:720px;max-height:100%;display:flex;flex-direction:column;font:11px/1.35 monospace">' +
+  m.innerHTML = '<div style="background:#080C24;color:#00FF00;border:1px solid #00FF00;border-radius:8px;width:100%;max-width:720px;max-height:100%;display:flex;flex-direction:column;font:11px/1.35 monospace">' +
     '<div style="display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid #00FF00">' +
     '<b id="csvTitle" style="flex:1">SAVED CSV</b>' +
     '<button type="button" id="csvCopy" style="' + _csvBtnCss + '">COPY</button>' +
