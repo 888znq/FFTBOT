@@ -227,6 +227,7 @@ async function runBackfill(reason, forceFromSec, onlyPairs) {
   if (!queue.length) {
     log("BACKFILL_COMPLETE", `complete (${reason}) - 0 missing chunks`);
     scanners.MTL.runScan("backfill-0");
+    scanners.DRV.runScan("backfill-0");
     scanners.ALL.runScan("backfill-0");
     return;
   }
@@ -274,6 +275,7 @@ async function runBackfill(reason, forceFromSec, onlyPairs) {
   for (const p of ALL_PAIRS) bfPending[p] = 0;
   log("BACKFILL_COMPLETE", `complete (${reason}) - ${backfillState.doneChunks}/${queue.length} chunks` + (failedChunks ? ` (${failedChunks} failed)` : ""));
   scanners.MTL.runScan("backfill-done");
+  scanners.DRV.runScan("backfill-done");
   scanners.ALL.runScan("backfill-done");
   if (queuedReason) {
     const next = queuedReason, nextForce = queuedForce, nextOnly = queuedOnly;
@@ -824,6 +826,7 @@ server.listen(PORT, async () => {
   await settings.load();
   connectLiveWs(false);
   scanners.MTL.start();
+  scanners.DRV.start();
   scanners.ALL.start();
   trader.start();
   runBackfill("startup", null);
