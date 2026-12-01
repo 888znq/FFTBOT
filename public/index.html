@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#0B163C">
+<meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>WALLSPECTRUM SERVER — LIVE</title>
 <!-- push-test 2026-11-30 -->
 <style>
-:root{color-scheme:dark;--bw:1.5px;--sp:2px;--nl:#A855F7;--k:#0B163C;--up:#54C998;--dn:#E3636C;--k-rgb:11,22,60;--up-rgb:84,201,152;--dn-rgb:227,99,108;--bar-fill:var(--up);--ac:var(--up);--ln:var(--ac);--pf-bg:var(--k);--pf-bg2:var(--k);--pf-ctl:var(--k);--pf-line:var(--ac);--pf-line2:var(--ac);--pf-text:var(--ac);--pf-soft:var(--ac);--pf-mute:var(--ac);--pf-fill:var(--k);--pf-up:var(--up);--pf-dn:var(--dn);--pf-gold:var(--ac);--pf-up-rgb:var(--up-rgb);--pf-dn-rgb:var(--dn-rgb);}
+:root{color-scheme:dark;--bw:1.5px;--sp:2px;--nl:#00FF00;--k:#000000;--up:#00FF00;--dn:#FF0000;--k-rgb:0,0,0;--up-rgb:0,255,0;--dn-rgb:255,0,0;--bar-fill:var(--up);--ac:var(--up);--ln:var(--ac);--pf-bg:var(--k);--pf-bg2:var(--k);--pf-ctl:var(--k);--pf-line:var(--ac);--pf-line2:var(--ac);--pf-text:var(--ac);--pf-soft:var(--ac);--pf-mute:var(--ac);--pf-fill:var(--k);--pf-up:var(--up);--pf-dn:var(--dn);--pf-gold:var(--ac);--pf-up-rgb:var(--up-rgb);--pf-dn-rgb:var(--dn-rgb);}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 html,body{height:100%;height:100dvh;background:var(--k);color:var(--pf-text);font-family:'Roboto Mono',monospace;overflow:hidden;user-select:none;-webkit-user-select:none;}
 #main-container{height:100%;display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,622fr) minmax(0,254fr);gap:3px;padding:3px;overflow:hidden;position:relative;background:var(--k);}
@@ -21,7 +21,7 @@ body.tc-solo #wall-finder-pane{display:none!important;}
 #pillSell{border-color:var(--pf-dn);}
 #canvas-viewport{border-color:transparent!important;background:var(--pf-bg);grid-column:1;grid-row:1;position:relative;overflow:hidden;touch-action:none;border-radius:10px;}
 .table-col::after{border-color:transparent!important;}
-#rangePill{--ac:#00E5FF;--ln:#00E5FF;}
+#rangePill{--ac:var(--up);--ln:var(--up);}
 .table-col{border:none!important;border-radius:10px!important;}
 #tcWrap{position:absolute;inset:0;z-index:6;background:var(--pf-bg);border-radius:0;touch-action:none;overflow:hidden;}
 #tcCanvas{display:block;position:absolute;top:0;left:0;touch-action:none;}
@@ -82,7 +82,7 @@ td:first-child .pyP{color:inherit!important;display:inline;margin-left:2px;font-
 #tradePill>.ucBtn.lgSyncWarn{color:var(--k);}
 #tradePill>.ucBtn.lgSyncDown{color:var(--k);}
 #tradePill>.ucBtn.ucErr{background:var(--dn);color:var(--k);}
-#tradePill>.ucBtn.ucDrag{background:#FFD400;color:var(--k);cursor:grabbing;box-shadow:inset 0 0 0 1px #FFD400;}
+#tradePill>.ucBtn.ucDrag{background:var(--k);color:var(--bar-fill);cursor:grabbing;box-shadow:inset 0 0 0 1px var(--bar-fill);}
 @media(max-width:760px){
   #tradePill>*{flex:0 0 64px;width:64px;min-width:64px;font-size:11px;}
 }
@@ -135,9 +135,9 @@ td:first-child .pyP{color:inherit!important;display:inline;margin-left:2px;font-
 #logPanel .lpBar .lpBtn:first-child{border-left:0;}
 #logPanel .lpBar .lpBtn.dn{border:0;border-left:1px solid var(--ac);}
 #logPanel .lpBar .lpBtn[data-lf="ERR"]{color:var(--pf-dn);}
-#logPanel .lpBar .lpBtn[data-lf="SYS"]{color:#FFD400;}
+#logPanel .lpBar .lpBtn[data-lf="SYS"]{color:var(--pf-up);}
 #logPanel .lpBar .lpBtn[data-lf="ERR"].on{background:var(--pf-dn);color:var(--k);}
-#logPanel .lpBar .lpBtn[data-lf="SYS"].on{background:#FFD400;color:var(--k);}
+#logPanel .lpBar .lpBtn[data-lf="SYS"].on{background:var(--pf-up);color:var(--k);}
 #logPanel .lpBadge{padding:0 5px;border:1px solid currentColor;border-radius:8px;font-size:11px;font-weight:600;line-height:14px;font-variant-numeric:tabular-nums;}
 #logPanel .lpTop,#logPanel .lpSummary,#logPanel .lpLocks,#logPanel .lpSecH{display:none;}
 #logPanel .lpSettings,#logPanel .lpEditor{display:none;}
@@ -152,7 +152,7 @@ td:first-child .pyP{color:inherit!important;display:inline;margin-left:2px;font-
 #logPanel[data-view="INFO"] .lpSummary{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));padding:4px 12px 6px;border-bottom:0;}
 #logPanel[data-view="INFO"] .lpSettings{display:grid;flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:none;align-content:start;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;padding:0 12px 8px;}
 #logPanel[data-view="INFO"] .lpSettings::-webkit-scrollbar{display:none;}
-#logPanel[data-view="INFO"] .lpEditor.open{display:flex;flex:0 0 auto;flex-wrap:wrap;align-items:center;gap:6px;margin:0 12px 6px;padding:7px 10px;border:1px solid #FFD400;border-radius:8px;background:var(--k);color:#FFD400;}
+#logPanel[data-view="INFO"] .lpEditor.open{display:flex;flex:0 0 auto;flex-wrap:wrap;align-items:center;gap:6px;margin:0 12px 6px;padding:7px 10px;border:1px solid var(--ac);border-radius:8px;background:var(--k);color:var(--ac);}
 #logPanel .lpEdLbl{font-size:11px;font-weight:600;letter-spacing:.08em;white-space:nowrap;}
 #logPanel .lpEdIn,#logPanel .lpEdSel{height:26px;min-width:74px;max-width:130px;padding:0 8px;background:var(--k);border:1px solid var(--ac);border-radius:6px;color:var(--ac);font:600 11px 'Roboto Mono',monospace;outline:none;}
 #logPanel .lpEdMsg{font-size:11px;font-weight:600;letter-spacing:.05em;margin-left:auto;}
@@ -209,19 +209,19 @@ tr.highlight-gem[data-sel="1"]>td:first-child{border-left:0!important;box-shadow
 #tradePill>.ucBtn.on{background-image:linear-gradient(rgba(var(--k-rgb),.14),rgba(var(--k-rgb),.14));}
 #tradePill>.ucBtn.on::before{content:"";display:inline-block;width:5px;height:5px;margin-right:5px;border-radius:50%;background:var(--k);vertical-align:middle;}
 #tradePill>.ucIn,#tradePill>.ucIn:last-child{box-shadow:inset 0 -1px 0 var(--bar-fill);}
-.tcRow{border-radius:999px;border-color:rgba(255,255,255,.14);}
+.tcRow{border-radius:999px;border-color:var(--ac);}
 .tcRow b[style*="--pf-up" i],.tcRow b[style*="--pf-dn" i]{border-radius:999px;padding:1px 8px;}
-#logPanel{border-radius:16px;border-color:rgba(var(--up-rgb),.5);}
+#logPanel{border-radius:16px;border-color:var(--up);}
 #logPanel .lpKv,#logPanel .lpLock{border-radius:10px;}
-#logPanel .lpKv{border-color:rgba(var(--up-rgb),.3);}
-#logPanel .lpBar{border-radius:17px;border-color:rgba(var(--up-rgb),.45);}
-#logPanel .lpBar .lpBtn,#logPanel .lpBar .lpBtn.dn{border-left-color:rgba(var(--up-rgb),.3);}
-#bootOverlay>div:first-child,#bootLogBox{border-radius:14px;border-color:rgba(var(--up-rgb),.4);}
+#logPanel .lpKv{border-color:var(--up);}
+#logPanel .lpBar{border-radius:17px;border-color:var(--up);}
+#logPanel .lpBar .lpBtn,#logPanel .lpBar .lpBtn.dn{border-left-color:var(--up);}
+#bootOverlay>div:first-child,#bootLogBox{border-radius:14px;border-color:var(--up);}
 *,*::before,*::after{border-width:var(--bw)!important;}
 tr.highlight-gem>td+td{box-shadow:inset var(--bw) 0 0 var(--k);}
 #tradePill>.ucIn,#tradePill>.ucIn:last-child{box-shadow:inset 0 calc(-1 * var(--bw)) 0 var(--bar-fill);}
 #tradePill>.ucBtn::after{width:var(--bw);}
-#tradePill>.ucBtn.ucDrag{box-shadow:inset 0 0 0 var(--bw) #FFD400;}
+#tradePill>.ucBtn.ucDrag{box-shadow:inset 0 0 0 var(--bw) var(--bar-fill);}
 #logPanel .lpKv.ed.editing{box-shadow:inset 0 0 0 var(--bw) var(--ac);}
 #logPanel [data-ses][style*="box-shadow"]{box-shadow:inset 0 0 0 var(--bw) currentColor!important;}
 </style>
@@ -337,7 +337,7 @@ var PAL = (function () {
   var cs = null;
   try { cs = getComputedStyle(document.documentElement); } catch (e) {}
   var g = function (n, d) { var v = ""; try { v = cs ? String(cs.getPropertyValue(n) || "").trim() : ""; } catch (e) {} return v || d; };
-  return { k: g("--k", "#0B163C"), up: g("--up", "#54C998"), dn: g("--dn", "#E3636C"), kRgb: g("--k-rgb", "11,22,60"), upRgb: g("--up-rgb", "84,201,152"), dnRgb: g("--dn-rgb", "227,99,108") };
+  return { k: g("--k", "#000000"), up: g("--up", "#00FF00"), dn: g("--dn", "#FF0000"), kRgb: g("--k-rgb", "0,0,0"), upRgb: g("--up-rgb", "0,255,0"), dnRgb: g("--dn-rgb", "255,0,0") };
 })();
 window._AC = PAL.up;
 window._wpTmrMap = {};
@@ -1303,7 +1303,7 @@ function _lpSyncH() {
   }
   var allOk = total > 0 && nS === total && !bf.active;
   _lpSyncSum = (allOk ? "ALL SYNCED " : "SYNCED ") + nS + "/" + total;
-  var G = PAL.up, R = PAL.dn, Y = "#FFD400";
+  var G = PAL.up, R = PAL.dn, Y = PAL.dn;
   var mode = String(tr.mode || "demo"), balV = tr.bal ? tr.bal[mode] : null;
   var balT = (balV !== null && balV !== undefined) ? (Number(balV).toFixed(2) + " " + ((tr.cur && tr.cur[mode]) || "USD")) : "--";
   var boxes =
@@ -1329,7 +1329,7 @@ function _lpSyncH() {
 
 function _tpSgn(v) { return (v >= 0 ? "+" : "") + Number(v).toFixed(2); }
 function _tpRowH(x, col) {
-  return '<div style="display:flex;justify-content:space-between;gap:6px;padding:1px 2px;font-size:10px;border-bottom:1px solid rgba(255,255,255,.08);color:' + col + ';font-weight:700;white-space:nowrap;overflow:hidden"><span style="overflow:hidden;text-overflow:ellipsis">' + _esc(getPairDisplayName(x.pair)) + ' - ' + _esc(x.dir) + ' ' + Number(x.amt).toFixed(2) + '</span><span>' + (x.pnl === null ? "--" : _tpSgn(x.pnl)) + '</span></div>';
+  return '<div style="display:flex;justify-content:space-between;gap:6px;padding:1px 2px;font-size:10px;border-bottom:1px solid currentColor;color:' + col + ';font-weight:700;white-space:nowrap;overflow:hidden"><span style="overflow:hidden;text-overflow:ellipsis">' + _esc(getPairDisplayName(x.pair)) + ' - ' + _esc(x.dir) + ' ' + Number(x.amt).toFixed(2) + '</span><span>' + (x.pnl === null ? "--" : _tpSgn(x.pnl)) + '</span></div>';
 }
 function _tpChartH(arr, col, mx) {
   var i, k, bh, h = "", n = arr.length;
@@ -1381,7 +1381,7 @@ function _tpSesH(bal, agg) {
     a = (k - 1) * len;
     wr = (e.w + e.l) > 0 ? Math.round(e.w / (e.w + e.l) * 100) + "%" : "--";
     col = e.n < 0 ? PAL.dn : PAL.up;
-    rows += '<div data-ses="' + k + '" style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;padding:4px 4px;border-bottom:1px solid rgba(255,255,255,.08);font-weight:700;white-space:nowrap;color:' + col + (k === cur ? ';background:rgba(' + PAL.upRgb + ',.10)' : '') + (k === _sesSel ? ';box-shadow:inset 0 0 0 1px ' + col + ';background:rgba(255,255,255,.10)' : '') + '"><span>S' + k + ' · ' + _istT(currentStartTsUtc + a).slice(0, 5) + '-' + _istT(currentStartTsUtc + a + len).slice(0, 5) + (k === cur ? ' · NOW' : '') + '</span><span>W' + e.w + ' L' + e.l + ' · WR ' + wr + '</span><span>' + _tpSgn(e.n) + '</span></div>';
+    rows += '<div data-ses="' + k + '" style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;padding:4px 4px;border-bottom:1px solid currentColor;font-weight:700;white-space:nowrap;color:' + col + (k === cur ? ';background:rgba(' + PAL.upRgb + ',.10)' : '') + (k === _sesSel ? ';box-shadow:inset 0 0 0 1px ' + col + ';background:rgba(' + PAL.upRgb + ',.20)' : '') + '"><span>S' + k + ' · ' + _istT(currentStartTsUtc + a).slice(0, 5) + '-' + _istT(currentStartTsUtc + a + len).slice(0, 5) + (k === cur ? ' · NOW' : '') + '</span><span>W' + e.w + ' L' + e.l + ' · WR ' + wr + '</span><span>' + _tpSgn(e.n) + '</span></div>';
   }
   return '<div style="margin-bottom:8px"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px">' +
     _tpBox("BALANCE", _esc(bal), PAL.up) +
@@ -1395,9 +1395,9 @@ function _tpBoardH(pr, ls, op, bal, agg, vlab) {
     if (all[i].pnl !== null && Math.abs(all[i].pnl) > mx) mx = Math.abs(all[i].pnl);
   }
   for (i = 0; i < op.length; i++) {
-    oh += '<div style="display:flex;justify-content:space-between;padding:3px 2px;color:#FFD84D;font-weight:700"><span>' + _esc(getPairDisplayName(op[i].pair)) + ' - ' + _esc(op[i].dir) + ' ' + Number(op[i].amt).toFixed(2) + '</span><span>' + _esc(op[i].st) + '</span></div>';
+    oh += '<div style="display:flex;justify-content:space-between;padding:3px 2px;color:' + PAL.up + ';font-weight:700"><span>' + _esc(getPairDisplayName(op[i].pair)) + ' - ' + _esc(op[i].dir) + ' ' + Number(op[i].amt).toFixed(2) + '</span><span>' + _esc(op[i].st) + '</span></div>';
   }
-  return '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start"><div style="flex:0 1 540px;min-width:0"><div style="display:flex;justify-content:space-between;padding:2px 2px 4px;font-size:10px;font-weight:800;letter-spacing:.1em;color:' + (vlab === "LIVE" ? PAL.up : '#FFD400') + '"><span>' + _esc(vlab || "LIVE") + '</span><span style="opacity:.7">' + (vlab === "LIVE" ? 'TAP A SESSION' : 'TAP AGAIN FOR LIVE') + '</span></div><div style="display:flex;gap:8px;align-items:flex-start">' + _tpPanelH("PROFIT", pr, PAL.up, mx) + _tpPanelH("LOSS", ls, PAL.dn, mx) + '</div></div><div style="flex:1 1 300px;min-width:0;position:sticky;top:0">' + _tpSesH(bal, agg) + (oh ? '<div style="border-top:1px solid rgba(255,255,255,.15);padding-top:4px">' + oh + '</div>' : "") + '</div></div>';
+  return '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start"><div style="flex:0 1 540px;min-width:0"><div style="display:flex;justify-content:space-between;padding:2px 2px 4px;font-size:10px;font-weight:800;letter-spacing:.1em;color:' + (vlab === "LIVE" ? PAL.up : PAL.dn) + '"><span>' + _esc(vlab || "LIVE") + '</span><span style="opacity:.7">' + (vlab === "LIVE" ? 'TAP A SESSION' : 'TAP AGAIN FOR LIVE') + '</span></div><div style="display:flex;gap:8px;align-items:flex-start">' + _tpPanelH("PROFIT", pr, PAL.up, mx) + _tpPanelH("LOSS", ls, PAL.dn, mx) + '</div></div><div style="flex:1 1 300px;min-width:0;position:sticky;top:0">' + _tpSesH(bal, agg) + (oh ? '<div style="border-top:1px solid ' + PAL.up + ';padding-top:4px">' + oh + '</div>' : "") + '</div></div>';
 }
 
 function _logRender() {
@@ -1558,7 +1558,7 @@ function _logRender() {
 }
 
 var _csvText = "", _csvKey = "";
-var _csvBtnCss = "background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:4px;padding:3px 8px;font:inherit;cursor:pointer";
+var _csvBtnCss = "background:transparent;color:#00FF00;border:1px solid #00FF00;border-radius:4px;padding:3px 8px;font:inherit;cursor:pointer";
 function _csvLabel(key) {
   var p = String(key).split("_S"), ep = +p[0] || 0;
   var ds = ep ? new Date((ep + 19800) * 1000).toISOString().slice(0, 10) : "--";
@@ -1570,15 +1570,15 @@ function _csvModal() {
   m = document.createElement("div");
   m.id = "csvModal";
   m.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;padding:8px;box-sizing:border-box";
-  m.innerHTML = '<div style="background:#0B163C;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;width:100%;max-width:720px;max-height:100%;display:flex;flex-direction:column;font:11px/1.35 monospace">' +
-    '<div style="display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.2)">' +
+  m.innerHTML = '<div style="background:#000000;color:#00FF00;border:1px solid #00FF00;border-radius:8px;width:100%;max-width:720px;max-height:100%;display:flex;flex-direction:column;font:11px/1.35 monospace">' +
+    '<div style="display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid #00FF00">' +
     '<b id="csvTitle" style="flex:1">SAVED CSV</b>' +
     '<button type="button" id="csvCopy" style="' + _csvBtnCss + '">COPY</button>' +
     '<button type="button" id="csvDl" style="' + _csvBtnCss + '">DOWNLOAD</button>' +
     '<button type="button" id="csvClose" style="' + _csvBtnCss + '">CLOSE</button>' +
     '</div>' +
-    '<div id="csvBest" style="padding:6px 8px;font-weight:700;border-bottom:1px solid rgba(255,255,255,.2);white-space:normal"></div>' +
-    '<div id="csvList" style="display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;max-height:30%;overflow:auto;border-bottom:1px solid rgba(255,255,255,.2)"></div>' +
+    '<div id="csvBest" style="padding:6px 8px;font-weight:700;border-bottom:1px solid #00FF00;white-space:normal"></div>' +
+    '<div id="csvList" style="display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;max-height:30%;overflow:auto;border-bottom:1px solid #00FF00"></div>' +
     '<pre id="csvBody" style="margin:0;padding:6px 8px;overflow:auto;flex:1 1 auto;white-space:pre;min-height:80px"></pre>' +
     '</div>';
   document.body.appendChild(m);
