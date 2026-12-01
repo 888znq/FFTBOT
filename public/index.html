@@ -27,7 +27,7 @@ body.tc-solo #wall-finder-pane{display:none!important;}
 #tcCanvas{display:block;position:absolute;top:0;left:0;touch-action:none;}
 #tradeCard{position:absolute;left:14px;top:12px;z-index:8;display:none;flex-direction:column;gap:4px;pointer-events:none;font:600 11px 'Roboto Mono',monospace;}
 #tradeCard b{font-weight:600;}
-#chartBoard{position:absolute;left:8px;right:68px;bottom:30px;max-height:50%;z-index:8;overflow:hidden;padding:6px 8px;border:1px solid var(--up);border-radius:10px;background:rgba(var(--k-rgb),.9);color:var(--pf-text);font:600 11px 'Roboto Mono',monospace;pointer-events:none;}
+#chartBoard{position:absolute;top:26px;right:68px;width:230px;max-width:calc(100% - 90px);max-height:calc(100% - 56px);z-index:8;overflow:hidden;padding:6px 8px;border:1px solid var(--up);border-radius:10px;background:rgba(var(--k-rgb),.9);color:var(--pf-text);font:600 10px 'Roboto Mono',monospace;pointer-events:none;}
 #chartBoard:empty{display:none;}
 #chartBoard [data-ses]{pointer-events:auto;}
 .tcRow{display:flex;align-items:center;gap:10px;padding:4px 12px;border-radius:8px;background:var(--pf-fill);border:1px solid var(--pf-line2);color:var(--pf-text);font-weight:600;white-space:nowrap;}
@@ -1406,6 +1406,51 @@ function _tpBoardH(pr, ls, op, bal, agg, vlab) {
   return '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start"><div style="flex:0 1 540px;min-width:0"><div style="display:flex;justify-content:space-between;padding:2px 2px 4px;font-size:10px;font-weight:800;letter-spacing:.1em;color:' + (vlab === "LIVE" ? PAL.up : PAL.dn) + '"><span>' + _esc(vlab || "LIVE") + '</span><span style="opacity:.7">' + (vlab === "LIVE" ? 'TAP A SESSION' : 'TAP AGAIN FOR LIVE') + '</span></div><div style="display:flex;gap:8px;align-items:flex-start">' + _tpPanelH("PROFIT", pr, PAL.up, mx) + _tpPanelH("LOSS", ls, PAL.dn, mx) + '</div></div><div style="flex:1 1 300px;min-width:0;position:sticky;top:0">' + _tpSesH(bal, agg) + (oh ? '<div style="border-top:1px solid ' + PAL.up + ';padding-top:4px">' + oh + '</div>' : "") + '</div></div>';
 }
 
+function _tpBoardV(pr, ls, op, bal, agg, vlab) {
+  var i, k, e, j, mx = 0, all = pr.concat(ls), oh = "", sh = "", shown = 0, tn = 0, cn = 0;
+  var n = _ssMin > 0 ? Math.max(1, Math.round(1440 / _ssMin)) : 1, len = Math.round(86400 / n), cur = _sesOf(Math.floor(Date.now() / 1000));
+  for (i = 0; i < all.length; i++) {
+    if (all[i].pnl !== null && Math.abs(all[i].pnl) > mx) mx = Math.abs(all[i].pnl);
+  }
+  for (k = 1; k <= n; k++) {
+    e = agg && agg.s ? agg.s[k] : null;
+    if (e) tn += e.n;
+  }
+  e = agg && agg.s ? agg.s[cur] : null;
+  cn = e ? e.n : 0;
+  var line = function (lb, v, col) {
+    return '<div style="display:flex;justify-content:space-between;gap:6px;padding:2px 0;color:' + col + ';font-weight:700;white-space:nowrap"><span style="opacity:.75;letter-spacing:.08em">' + lb + '</span><span>' + v + '</span></div>';
+  };
+  var side = function (title, arr, col) {
+    var t = 0, rows = "";
+    for (j = 0; j < arr.length; j++) {
+      t += arr[j].pnl === null ? 0 : arr[j].pnl;
+      if (j < 5) rows += _tpRowH(arr[j], col);
+    }
+    return '<div style="margin-top:4px"><div style="display:flex;justify-content:space-between;color:' + col + ';font-weight:700;padding:2px 0"><span>' + title + ' (' + arr.length + ')</span><span>' + _tpSgn(t) + '</span></div>' + _tpChartH(arr, col, mx) + rows + '</div>';
+  };
+  for (i = 0; i < op.length && i < 4; i++) {
+    oh += '<div style="display:flex;justify-content:space-between;gap:6px;padding:2px 0;color:' + PAL.up + ';font-weight:700;white-space:nowrap"><span style="overflow:hidden;text-overflow:ellipsis">' + _esc(getPairDisplayName(op[i].pair)) + ' - ' + _esc(op[i].dir) + ' ' + Number(op[i].amt).toFixed(2) + '</span><span>' + _esc(op[i].st) + '</span></div>';
+  }
+  for (k = n; k >= 1; k--) {
+    e = agg && agg.s ? agg.s[k] : null;
+    if (!e && k !== cur) continue;
+    if (shown >= 4) break;
+    if (!e) e = { w: 0, l: 0, n: 0 };
+    shown++;
+    var scol = e.n < 0 ? PAL.dn : PAL.up;
+    sh += '<div data-ses="' + k + '" style="cursor:pointer;display:flex;justify-content:space-between;gap:6px;padding:2px 2px;border-bottom:1px solid currentColor;font-weight:700;white-space:nowrap;color:' + scol + (k === _sesSel ? ';background:rgba(' + PAL.upRgb + ',.20)' : '') + '"><span>S' + k + (k === cur ? ' NOW' : '') + ' W' + e.w + ' L' + e.l + '</span><span>' + _tpSgn(e.n) + '</span></div>';
+  }
+  return '<div style="display:flex;justify-content:space-between;padding:0 0 3px;font-weight:800;letter-spacing:.1em;color:' + (vlab === "LIVE" ? PAL.up : PAL.dn) + '"><span>' + _esc(vlab || "LIVE") + '</span><span style="opacity:.7">' + (vlab === "LIVE" ? 'TAP SESSION' : 'TAP FOR LIVE') + '</span></div>' +
+    line("BAL", _esc(bal), PAL.up) +
+    line("SESSION S" + cur, _tpSgn(cn), cn < 0 ? PAL.dn : PAL.up) +
+    line("DAY P/L", _tpSgn(tn), tn < 0 ? PAL.dn : PAL.up) +
+    side("PROFIT", pr, PAL.up) +
+    side("LOSS", ls, PAL.dn) +
+    (oh ? '<div style="border-top:1px solid ' + PAL.up + ';margin-top:4px;padding-top:2px">' + oh + '</div>' : "") +
+    (sh ? '<div style="margin-top:4px">' + sh + '</div>' : "");
+}
+
 function _logRender() {
   var el = document.getElementById("logPanel");
   if (!el || !el._init) return;
@@ -1555,9 +1600,10 @@ function _logRender() {
     vlab = "SESSION S" + _sesSel;
   }
   var boardH = _tpBoardH(vp, vl, op, bal, agg, vlab);
+  var boardV = _tpBoardV(vp, vl, op, bal, agg, vlab);
   var trH = showTr ? boardH : "";
   var cbEl = document.getElementById("chartBoard");
-  if (cbEl && cbEl._h !== boardH) { cbEl._h = boardH; cbEl.innerHTML = boardH; }
+  if (cbEl && cbEl._h !== boardV) { cbEl._h = boardV; cbEl.innerHTML = boardV; }
   var syH = _lpSyncOn ? _lpSyncH() : "";
   var syBtn = el.querySelector('[data-lp="sync"]'), secT = document.getElementById("lpSecT");
   if (syBtn) syBtn.classList.toggle("on", !!_lpSyncOn);
