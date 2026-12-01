@@ -9,7 +9,7 @@ const DV_APP = (process.env.DERIV_APP_ID || "33VdMoKptaW40mOpanwBg").trim();
 const DV_TOK = (process.env.DERIV_API_TOKEN || "pat_4b2171c2b96c25dd073fe246d5111b37325fb67a07b50aa887c384b7c181175f").trim();
 
 // Master switch: set to true to re-enable DRV/MTL auto-trading (placing orders).
-const AUTO_TRADE_ENABLED = false;
+const AUTO_TRADE_ENABLED = true;
 
 function pairDisp(p) {
   const m = /^(frx|cry)([A-Z]{3})([A-Z]{3})$/.exec(String(p));
