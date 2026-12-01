@@ -481,10 +481,11 @@ function createScanner(ctx) {
     lockMinPct: sv.lockMinPct != null ? sv.lockMinPct : 60,
     lockMinC1: sv.lockMinC1 != null ? sv.lockMinC1 : 10,
     topLimit: sv.topLimit != null ? sv.topLimit : TOP_LIMIT,
+    enabled: sv.enabled != null ? !!sv.enabled : true,
     lockSlots: disableLock ? 0 : LOCK_SLOTS
   };
 
-  const staggerMs = groupName === "MTL" ? 2000 : 0;
+  const staggerMs = groupName === "MTL" ? 2000 : (groupName === "DRV" ? 1000 : 0);
   const state = {
     pending: false,
     lastScanAt: 0,
@@ -518,8 +519,9 @@ function createScanner(ctx) {
     cfg.lockMinPct = vals.lockMinPct != null ? vals.lockMinPct : cfg.lockMinPct;
     cfg.lockMinC1 = vals.lockMinC1 != null ? vals.lockMinC1 : cfg.lockMinC1;
     cfg.topLimit = vals.topLimit != null ? vals.topLimit : cfg.topLimit;
+    cfg.enabled = vals.enabled != null ? !!vals.enabled : cfg.enabled;
 
-    const ruleKeys = ["minC", "maxC", "ssMin", "lvl", "r0Only", "lockMinPct", "lockMinC1", "topLimit"];
+    const ruleKeys = ["minC", "maxC", "ssMin", "lvl", "r0Only", "lockMinPct", "lockMinC1", "topLimit", "enabled"];
     const rulesChanged = !changed || ruleKeys.some(k => Object.prototype.hasOwnProperty.call(changed, k));
     if (rulesChanged) {
       seen = {};
@@ -693,6 +695,21 @@ function createScanner(ctx) {
     const t0 = Date.now();
 
     try {
+      if (!cfg.enabled) {
+        seen = {};
+        heldBuy = null;
+        heldSell = null;
+        heldLock = null;
+        state.buyTop = [];
+        state.sellTop = [];
+        state.lock = { buy: null, sell: null, buys: [], sells: [] };
+        state.scannedPairs = 0;
+        state.deth = { sess: sess, REV: {}, MOM: {} };
+        state.lastScanAt = Date.now();
+        state.lastDurationMs = 0;
+        state.nextScanAt = state.lastScanAt + cfg.scanInt * 1000;
+        return;
+      }
       const buyCand = [];
       const sellCand = [];
       const tableCand = [];
@@ -933,6 +950,7 @@ function createScanner(ctx) {
       lockMinPct: cfg.lockMinPct,
       lockMinC1: cfg.lockMinC1,
       topLimit: cfg.topLimit,
+      enabled: cfg.enabled,
       lockEnabled: !disableLock,
       lockSlots: disableLock ? 0 : cfg.lockSlots,
       deth: { sess: state.deth.sess, REV: state.deth.REV || {}, MOM: state.deth.MOM || {}, REVTOP: state.deth.REVTOP || {}, MOMTOP: state.deth.MOMTOP || {}, LREV: state.deth.LREV || {}, LMOM: state.deth.LMOM || {} },

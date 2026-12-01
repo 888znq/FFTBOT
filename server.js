@@ -29,7 +29,8 @@ const EXTRA_PAIRS = [
   "frxXPTUSD"
 ];
 const ALL_PAIRS = MTL_PAIRS.concat(EXTRA_PAIRS);
-const PAIR_GROUPS = { MTL: MTL_PAIRS, ALL: ALL_PAIRS };
+const DRV_PAIRS = EXTRA_PAIRS.slice();
+const PAIR_GROUPS = { MTL: MTL_PAIRS, DRV: DRV_PAIRS, ALL: ALL_PAIRS };
 const MTL_SET = new Set(MTL_PAIRS);
 const PAIR_SET = new Set(ALL_PAIRS);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -74,6 +75,7 @@ function checkRollover() {
   activeDayEpoch = cur;
   if (scanners) {
     scanners.MTL.resetForRollover();
+    scanners.DRV.resetForRollover();
     scanners.ALL.resetForRollover();
   }
 }
@@ -403,7 +405,21 @@ const scannerAll = createScanner({
   log
 });
 
-const scanners = { MTL: scannerMtl, ALL: scannerAll };
+const scannerDrv = createScanner({
+  group: "DRV",
+  pairs: DRV_PAIRS,
+  dayTicks,
+  preTicks,
+  filled,
+  bfPending,
+  nowSec,
+  getDayEpoch: () => activeDayEpoch,
+  isPairClosed: pair => pairClosedAt(pair, nowSec()),
+  settings: settings.forGroup("DRV"),
+  log
+});
+
+const scanners = { MTL: scannerMtl, DRV: scannerDrv, ALL: scannerAll };
 const scanner = scannerAll;
 
 const trader = createTrader({
@@ -596,7 +612,8 @@ const server = http.createServer(async (req, res) => {
       ? { type: dsType, lvl: dsLvl, plus: u.searchParams.get("dp") === "1" }
       : null;
     const mtlSnap = scanners.MTL.getSnapshot(dsOpt && dsGrp === "MTL" ? dsOpt : undefined);
-    const allSnap = scanners.ALL.getSnapshot(dsOpt && dsGrp !== "MTL" ? dsOpt : undefined);
+    const drvSnap = scanners.DRV.getSnapshot(dsOpt && dsGrp === "DRV" ? dsOpt : undefined);
+    const allSnap = scanners.ALL.getSnapshot(dsOpt && dsGrp !== "MTL" && dsGrp !== "DRV" ? dsOpt : undefined);
     var syncNow = nowSec();
     var syncFxClosed = fxClosedAt(syncNow);
     var syncedCount = 0;
@@ -625,6 +642,7 @@ const server = http.createServer(async (req, res) => {
       scan: allSnap,
       scans: {
         MTL: mtlSnap,
+        DRV: drvSnap,
         ALL: allSnap
       },
       settings: settings.getGroupValues("ALL"),
@@ -672,6 +690,7 @@ const server = http.createServer(async (req, res) => {
       lock: scanners.MTL.state.lock,
       locks: {
         MTL: scanners.MTL.state.lock,
+        DRV: scanners.DRV.state.lock,
         ALL: scanners.ALL.state.lock
       }
     });
@@ -687,7 +706,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === "/csvbest") {
-    const bestGrp = String(u.searchParams.get("group") || "ALL").toUpperCase() === "MTL" ? "MTL" : "ALL";
+    const bestGrp = (g => (g === "MTL" || g === "DRV") ? g : "ALL")(String(u.searchParams.get("group") || "ALL").toUpperCase());
     try {
       if (!DETH_FB_BASE) throw new Error("storage url unavailable");
       const bestRes = await fetch(DETH_FB_BASE + "/" + bestGrp + ".json", { signal: AbortSignal.timeout(15000) });
@@ -722,7 +741,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === "/csvlist" || pathname === "/csv") {
-    const csvGrp = String(u.searchParams.get("group") || "ALL").toUpperCase() === "MTL" ? "MTL" : "ALL";
+    const csvGrp = (g => (g === "MTL" || g === "DRV") ? g : "ALL")(String(u.searchParams.get("group") || "ALL").toUpperCase());
     try {
       if (!DETH_FB_BASE) throw new Error("storage url unavailable");
       if (pathname === "/csvlist") {

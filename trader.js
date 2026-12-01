@@ -63,7 +63,7 @@ function createTrader(ctx) {
     consoleLogs.length = 0;
   }
 
-  const TRADABLE_GROUPS = ["MTL"];
+  const TRADABLE_GROUPS = ["MTL", "DRV"];
 
   function getGroupCfg(grp) {
     if (ctx.settings && typeof ctx.settings.getGroupValues === "function") {
@@ -74,7 +74,7 @@ function createTrader(ctx) {
 
   async function onSettingsChanged(changed, vals, prev, opts) {
     if (!vals) return;
-    const grp = (opts && opts.group === "MTL") ? "MTL" : "ALL";
+    const grp = (opts && (opts.group === "MTL" || opts.group === "DRV")) ? opts.group : "ALL";
     const silent = !!(opts && (opts.source === "firebase" || opts.source === "firebase-inherit" || opts.rollback));
     if (Object.prototype.hasOwnProperty.call(changed, "auto") && grp !== "ALL") {
       dv.auto = !!vals.auto;
@@ -507,7 +507,7 @@ function createTrader(ctx) {
 
   async function handleControl(body) {
     const action = body && body.action;
-    const group = (body && body.group === "MTL") ? "MTL" : "ALL";
+    const group = (body && (body.group === "MTL" || body.group === "DRV")) ? body.group : "ALL";
     if (action === "set_settings") {
       if (!ctx.settings) return { ok: false, error: "Settings engine unavailable" };
       const patch = (body.patch && typeof body.patch === "object") ? body.patch : ((body.settings && typeof body.settings === "object") ? body.settings : body);
@@ -569,6 +569,7 @@ function createTrader(ctx) {
 
   function getSnapshot() {
     const mtlCfg = getGroupCfg("MTL");
+    const drvCfg = getGroupCfg("DRV");
     return {
       ready: dv.ready,
       mode: dv.mode,
@@ -577,6 +578,7 @@ function createTrader(ctx) {
       stake: Number(mtlCfg.stake || dv.stake || 0.50),
       groups: {
         MTL: { canTrade: true, auto: AUTO_TRADE_ENABLED && !!mtlCfg.auto, stake: Number(mtlCfg.stake || 0.50) },
+        DRV: { canTrade: true, auto: AUTO_TRADE_ENABLED && !!drvCfg.auto, stake: Number(drvCfg.stake || 0.35) },
         ALL: { canTrade: false, auto: false, stake: 0 }
       },
       bal: dv.bal,

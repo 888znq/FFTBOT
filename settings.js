@@ -1,8 +1,8 @@
 "use strict";
 
 const FB_URL = process.env.SETTINGS_FB_URL || "https://system-data-bf026-default-rtdb.asia-southeast1.firebasedatabase.app/wallspectrum_1s_settings.json";
-const SCHEMA_VER = 5;
-const GROUP_KEYS = ["MTL", "ALL"];
+const SCHEMA_VER = 6;
+const GROUP_KEYS = ["MTL", "DRV", "ALL"];
 
 const SESSION_OPTIONS = [
   { value: 60, label: "1h" },
@@ -33,6 +33,7 @@ const SETTINGS_SCHEMA = [
 const MTL_SCHEMA = [
   { key: "mode", label: "ACCOUNT", scope: "trader", type: "select", options: [{ value: "demo", label: "DEMO" }, { value: "real", label: "REAL" }], default: (process.env.TRADE_MODE === "real") ? "real" : "demo", persist: true, editable: true, group: "summary" },
   { key: "auto", label: "MTL TRADE", scope: "trader", type: "bool", default: false, persist: true, editable: true, group: "summary" },
+  { key: "enabled", label: "CAT SCAN", scope: "scanner", type: "bool", default: true, persist: true, editable: true, group: "summary" },
   { key: "stake", label: "STAKE", scope: "trader", type: "number", min: 0.35, max: 10000, step: 0.05, decimals: 2, unit: "USD", default: 0.50, persist: true, editable: true, group: "summary" },
   { key: "minC", label: "CYCLE MIN", scope: "scanner", type: "int", min: 300, max: 900, step: 1, unit: "s", default: 300, persist: true, editable: true, group: "summary" },
   { key: "maxC", label: "CYCLE MAX", scope: "scanner", type: "int", min: 300, max: 900, step: 1, unit: "s", default: 300, persist: true, editable: true, group: "summary" },
@@ -46,6 +47,7 @@ const MTL_SCHEMA = [
 ];
 
 const ALL_SCHEMA = [
+  { key: "enabled", label: "CAT SCAN", scope: "scanner", type: "bool", default: true, persist: true, editable: true, group: "summary" },
   { key: "minC", label: "CYCLE MIN", scope: "scanner", type: "int", min: 15, max: 900, step: 1, unit: "s", default: 30, persist: true, editable: true, group: "summary" },
   { key: "maxC", label: "CYCLE MAX", scope: "scanner", type: "int", min: 15, max: 900, step: 1, unit: "s", default: 30, persist: true, editable: true, group: "summary" },
   { key: "scanInt", label: "SCAN INT", scope: "scanner", type: "int", min: 5, max: 600, step: 1, unit: "s", default: 30, persist: true, editable: true, group: "summary" },
@@ -57,7 +59,22 @@ const ALL_SCHEMA = [
   { key: "topLimit", label: "TOP LIMIT", scope: "scanner", type: "int", min: 1, max: 50, step: 1, default: 37, persist: false, editable: false, group: "extra" }
 ];
 
-const GROUP_SCHEMAS = { MTL: MTL_SCHEMA, ALL: ALL_SCHEMA };
+const DRV_SCHEMA = [
+  { key: "auto", label: "DRV TRADE", scope: "trader", type: "bool", default: false, persist: true, editable: true, group: "summary" },
+  { key: "enabled", label: "CAT SCAN", scope: "scanner", type: "bool", default: true, persist: true, editable: true, group: "summary" },
+  { key: "stake", label: "STAKE", scope: "trader", type: "number", min: 0.35, max: 10000, step: 0.05, decimals: 2, unit: "USD", default: 0.35, persist: true, editable: true, group: "summary" },
+  { key: "minC", label: "CYCLE MIN", scope: "scanner", type: "int", min: 15, max: 900, step: 1, unit: "s", default: 30, persist: true, editable: true, group: "summary" },
+  { key: "maxC", label: "CYCLE MAX", scope: "scanner", type: "int", min: 15, max: 900, step: 1, unit: "s", default: 30, persist: true, editable: true, group: "summary" },
+  { key: "scanInt", label: "SCAN INT", scope: "scanner", type: "int", min: 5, max: 600, step: 1, unit: "s", default: 30, persist: true, editable: true, group: "summary" },
+  { key: "ssMin", label: "SESSION", scope: "scanner", type: "select", valueType: "int", options: SESSION_OPTIONS, min: 0, max: 1440, default: 60, persist: true, editable: true, group: "summary" },
+  { key: "lvl", label: "LEVEL", scope: "scanner", type: "int", min: 1, max: 1, step: 1, prefix: "X", default: 1, persist: false, editable: false, group: "extra" },
+  { key: "lockMinPct", label: "LOCK MIN %", scope: "scanner", type: "int", min: 0, max: 100, step: 1, unit: "%", default: 60, persist: true, editable: true, group: "extra" },
+  { key: "lockMinC1", label: "LOCK MIN C1", scope: "scanner", type: "int", min: 1, max: 500, step: 1, default: 10, persist: true, editable: true, group: "extra" },
+  { key: "r0Only", label: "R0 ONLY", scope: "scanner", type: "bool", default: false, persist: true, editable: true, group: "extra" },
+  { key: "topLimit", label: "TOP LIMIT", scope: "scanner", type: "int", min: 1, max: 50, step: 1, default: 16, persist: true, editable: true, group: "extra" }
+];
+
+const GROUP_SCHEMAS = { MTL: MTL_SCHEMA, DRV: DRV_SCHEMA, ALL: ALL_SCHEMA };
 const GROUP_MAPS = {};
 for (let gi = 0; gi < GROUP_KEYS.length; gi++) {
   const gk = GROUP_KEYS[gi];
@@ -69,7 +86,7 @@ for (let gi = 0; gi < GROUP_KEYS.length; gi++) {
 const SCHEMA_MAP = GROUP_MAPS.ALL;
 
 function normGroup(g) {
-  return g === "MTL" ? "MTL" : "ALL";
+  return (g === "MTL" || g === "DRV") ? g : "ALL";
 }
 
 function coerceValue(field, raw) {
@@ -119,7 +136,7 @@ function coerceValue(field, raw) {
 function createSettings(ctx) {
   const log = (ctx && typeof ctx.log === "function") ? ctx.log : () => {};
   const fbUrl = (ctx && ctx.fbUrl) || FB_URL;
-  const profiles = { MTL: {}, ALL: {} };
+  const profiles = { MTL: {}, DRV: {}, ALL: {} };
   const listeners = [];
   let version = 1;
   let loaded = false;
@@ -148,6 +165,7 @@ function createSettings(ctx) {
   function getAllGroupValues() {
     return {
       MTL: getGroupValues("MTL"),
+      DRV: getGroupValues("DRV"),
       ALL: getGroupValues("ALL")
     };
   }
@@ -155,6 +173,7 @@ function createSettings(ctx) {
   function getAllGroupSchemas() {
     return {
       MTL: getGroupSchema("MTL"),
+      DRV: getGroupSchema("DRV"),
       ALL: getGroupSchema("ALL")
     };
   }
@@ -265,10 +284,16 @@ function createSettings(ctx) {
       const f = ALL_SCHEMA[i];
       if (f.persist) allCfg[f.key] = profiles.ALL[f.key];
     }
+    const drvCfg = {};
+    for (let i = 0; i < DRV_SCHEMA.length; i++) {
+      const f = DRV_SCHEMA[i];
+      if (f.persist) drvCfg[f.key] = profiles.DRV[f.key];
+    }
     const payload = {
       schemaVer: SCHEMA_VER,
       profiles: {
         MTL: mtlCfg,
+        DRV: drvCfg,
         ALL: allCfg
       },
       mode: profiles.MTL.mode,
@@ -369,6 +394,10 @@ function createSettings(ctx) {
         if (mtlIn.maxC != null && Number(mtlIn.maxC) < 300) mtlIn.maxC = 300;
         if (ver < 4) delete mtlIn.scanInt;
         await apply(mtlIn, { group: "MTL", persist: false, source: "firebase", noRescan: true });
+        loadedAny = true;
+      }
+      if (j.profiles && j.profiles.DRV && typeof j.profiles.DRV === "object") {
+        await apply(j.profiles.DRV, { group: "DRV", persist: false, source: "firebase", noRescan: true });
         loadedAny = true;
       }
       if (j.profiles && j.profiles.ALL && typeof j.profiles.ALL === "object") {

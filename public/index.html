@@ -296,7 +296,7 @@ var ALL_PAIRS = MTL_PAIRS.concat([
   "frxUSDCAD", "frxUSDCHF", "frxUSDJPY", "frxUSDMXN",
   "frxXPTUSD"
 ]);
-var _viewModes = ["ALL"];
+var _viewModes = ["ALL", "MTL", "DRV"];
 var _viewMode = "ALL";
 if (document.body) document.body.classList.add("vm-all");
 var _allView = { buy: null, sell: null };
@@ -313,12 +313,13 @@ var srvState = {
   backfill: { active: true, pct: 0 },
   pairs: ALL_PAIRS,
   allPairs: ALL_PAIRS,
-  pairGroups: { MTL: MTL_PAIRS, ALL: ALL_PAIRS },
+  pairGroups: { MTL: MTL_PAIRS, DRV: ALL_PAIRS.filter(function (p) { return MTL_PAIRS.indexOf(p) < 0; }), ALL: ALL_PAIRS },
   readyPairs: [],
   trader: {
     ready: false, mode: "demo", auto: false, stake: 0.50,
     groups: {
       MTL: { canTrade: true, auto: false, stake: 0.50 },
+      DRV: { canTrade: true, auto: false, stake: 0.35 },
       ALL: { canTrade: false, auto: false, stake: 0 }
     },
     bal: { demo: null, real: null }, cur: { demo: "USD", real: "USD" }
@@ -346,6 +347,7 @@ function _curPairs() {
   var pg = srvState.pairGroups || {};
   if (Array.isArray(pg[_viewMode]) && pg[_viewMode].length) return pg[_viewMode];
   if (_viewMode === "MTL") return MTL_PAIRS;
+  if (_viewMode === "DRV") return ALL_PAIRS.filter(function (p) { return MTL_PAIRS.indexOf(p) < 0; });
   return ALL_PAIRS;
 }
 function _curScan() {
@@ -365,6 +367,7 @@ function _curTraderGroup() {
   if (tg && tg[_viewMode]) return tg[_viewMode];
   if (_viewMode === "ALL") return { canTrade: false, auto: false, stake: 0 };
   if (_viewMode === "MTL") return { canTrade: true, auto: false, stake: 0.50 };
+  if (_viewMode === "DRV") return { canTrade: true, auto: false, stake: 0.35 };
   var tr = srvState.trader || {};
   return { canTrade: true, auto: !!tr.auto, stake: Number(tr.stake || 0.35) };
 }
@@ -375,7 +378,7 @@ function _syncViewParams() {
   _ssSel = (sc.ssSel !== undefined && sc.ssSel !== null) ? +sc.ssSel : 1;
 }
 function _setViewMode(m) {
-  var next = (m === "MTL") ? "MTL" : "ALL";
+  var next = (m === "MTL" || m === "DRV") ? m : "ALL";
   if (next === _viewMode) return;
   _viewMode = next;
   _chartPick = null;
@@ -595,7 +598,7 @@ function syncActiveChartPairs() {
   (sc.buyTop || []).slice(0, topCap).forEach(function (x) { if (x) addP(x.pair); });
   (sc.sellTop || []).slice(0, topCap).forEach(function (x) { if (x) addP(x.pair); });
   var scsAll = srvState.scans || {};
-  ["MTL"].forEach(function (g) {
+  ["MTL", "DRV"].forEach(function (g) {
     var gl = (scsAll[g] && scsAll[g].lock) || {};
     (Array.isArray(gl.buys) ? gl.buys.slice(0, lim) : []).forEach(function (x) { if (x) addP(x.pair); });
     (Array.isArray(gl.sells) ? gl.sells.slice(0, lim) : []).forEach(function (x) { if (x) addP(x.pair); });
@@ -643,7 +646,7 @@ function buildRowsHtml(list, lockSigs, isBuy, cap) {
     for (var ci = 0; ci < curP.length; ci++) if (rdyMap[curP[ci]]) grpRdy++;
     var msg = (bf && bf.active && grpRdy < curP.length)
       ? ("SERVER BACKFILL " + bf.pct + "% (" + grpRdy + "/" + curP.length + ") ...")
-      : ((+sc0.scannedPairs || 0) > 0 ? "NO SIGNAL FOUND" : "WAITING FOR SERVER SCAN...");
+      : (sc0.enabled === false ? "CATEGORY SCAN IS OFF" : ((+sc0.scannedPairs || 0) > 0 ? "NO SIGNAL FOUND" : "WAITING FOR SERVER SCAN..."));
     return '<tr><td colspan="7" style="text-align:center;padding:16px;">' + msg + '</td></tr>';
   }
   var lockArr = Array.isArray(lockSigs) ? lockSigs : (lockSigs ? [lockSigs] : []);
@@ -1263,6 +1266,7 @@ function _lpGrpTxt(g) {
     parts.push("LOCK>=" + pick("lockMinPct", 60) + "% C1>=" + pick("lockMinC1", 10));
     parts.push("SLOTS " + (sc.lockSlots || 0));
   }
+  parts.push("SCAN " + (pick("enabled", true) ? "ON" : "OFF"));
   parts.push("R0 " + (pick("r0Only", false) ? "ON" : "OFF"));
   parts.push("TOP " + pick("topLimit", 16));
   parts.push(tg.canTrade ? ("AUTO " + (tg.auto ? "ON" : "OFF") + " $" + Number(tg.stake || 0).toFixed(2)) : "VIEW ONLY");
@@ -1279,7 +1283,8 @@ function _lpSyncH() {
   var ws = !!srvState.wsConnected, fxC = !!sy.fxClosed, el0 = +sy.elapsed || 0;
   var nB = 0, nL = 0, nS = 0, rows = "", i, p, total = list.length;
   var grpOf = function (q) {
-    return (pg.MTL || []).indexOf(q) >= 0 ? "MTL" : "ALL";
+    if ((pg.MTL || []).indexOf(q) >= 0) return "MTL";
+    return (pg.DRV || []).indexOf(q) >= 0 ? "DRV" : "ALL";
   };
   for (i = 0; i < total; i++) {
     p = list[i];
@@ -1318,7 +1323,7 @@ function _lpSyncH() {
     _tpBox("BF TICKS", _esc((+sy.totalBf || 0).toLocaleString()), G) +
     _tpBox("UPTIME", _esc(_fmtAge(sy.uptime)), G);
   var glob = '<div class="lpSyncRow wrap"><span>GLOBAL</span><span>' + _esc(mode.toUpperCase() + " · BAL " + balT + " · TRADER " + (tr.ready ? "ONLINE" : "WAIT") + " · SETTINGS v" + (srvState.settingsVersion || 0)) + '</span></div>';
-  var grps = ["MTL", "ALL"].map(function (g) {
+  var grps = ["MTL", "DRV", "ALL"].map(function (g) {
     return '<div class="lpSyncRow wrap"><span>' + g + (g === _viewMode ? " *" : "") + '</span><span>' + _esc(_lpGrpTxt(g)) + '</span></div>';
   }).join("");
   return '<div class="lpSyncH" style="color:' + (allOk ? G : Y) + '">' + (allOk ? "ALL PAIRS BACKFILLED AND SYNCED LIVE" : "SYNC STATUS · NOT ALL PAIRS READY") + '</div>' +
@@ -2306,16 +2311,16 @@ var MERGE_BOTTOM_BARS = true;
   var _ucSuppressClickUntil = 0;
   var _ucOrderKey = "wsUnifiedBarOrderV2";
   var _ucDefaultOrder = [
-    "vmode", "auto", "minC", "maxC", "scanInt", "ssMin", "r0Only", "stake", "bal", "csv", "log"
+    "vmode", "enabled", "auto", "minC", "maxC", "scanInt", "ssMin", "r0Only", "stake", "bal", "csv", "log"
   ];
   function _ucVisibleForMode() {
     if (_viewMode === "ALL") {
-      return { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, log: 1 };
+      return { vmode: 1, enabled: 1, minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, log: 1 };
     }
-    return { vmode: 1, auto: 1, minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, stake: 1, bal: 1, log: 1 };
+    return { vmode: 1, enabled: 1, auto: 1, minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, stake: 1, bal: 1, log: 1 };
   }
   var _ucBuiltIn = {
-    mode: 1, auto: 1, stake: 1, minC: 1, maxC: 1, scanInt: 1,
+    enabled: 1, mode: 1, auto: 1, stake: 1, minC: 1, maxC: 1, scanInt: 1,
     ssMin: 1, lvl: 1, lockMinPct: 1, lockMinC1: 1, r0Only: 1, topLimit: 1
   };
   var _ucSessFallback = [
@@ -2651,6 +2656,7 @@ var MERGE_BOTTOM_BARS = true;
     var r0On = (sc.r0Only !== undefined && sc.r0Only !== null) ? !!sc.r0Only : !!_ucVal("r0Only");
     var topVal = Number(_ucVal("topLimit")) || sc.topLimit || (_viewMode === "ALL" ? 37 : 16);
     var autoOn = !!tg.auto;
+    var catOn = (sc.enabled !== undefined && sc.enabled !== null) ? !!sc.enabled : !!_ucVal("enabled");
 
     var itemMap = {
       csv: '<button type="button" class="ucBtn" data-uc-id="csv" data-uc-act="csv" title="Click: Saved CSV | Hold: Move">CSV</button>',
@@ -2668,7 +2674,8 @@ var MERGE_BOTTOM_BARS = true;
       r0Only: '<button type="button" class="ucBtn' + (r0On ? " on" : "") + '" data-uc-id="r0Only" data-uc-bool="r0Only" title="Click: Toggle R0 | Hold: Move">R0</button>',
       topLimit: '<button type="button" class="ucBtn' + (_ucErrKey === "topLimit" ? " ucErr" : "") + '" data-uc-id="topLimit" data-uc-key="topLimit" title="Click: Edit Top Limit | Hold: Move">T' + topVal + '</button>',
       rescan: '<button type="button" id="ucScanBtn" class="ucBtn" data-uc-id="rescan" data-uc-act="rescan" title="' + _esc("Click: Rescan Now | Last scan " + (+sc.lastDurationMs || 0) + "ms | Hold: Move") + '">' + _esc(scanTxt) + '</button>',
-      auto: '<button type="button" class="ucBtn' + (autoOn ? " on" : "") + '" data-uc-id="auto" data-uc-act="auto" title="Click: Enable/Disable ' + _esc(_viewMode) + ' Trading | Hold: Move">' + (autoOn ? "ON" : "OFF") + '</button>'
+      auto: '<button type="button" class="ucBtn' + (autoOn ? " on" : "") + '" data-uc-id="auto" data-uc-act="auto" title="Click: Enable/Disable ' + _esc(_viewMode) + ' Trading | Hold: Move">' + (autoOn ? "ON" : "OFF") + '</button>',
+      enabled: '<button type="button" class="ucBtn' + (catOn ? " on" : "") + '" data-uc-id="enabled" data-uc-bool="enabled" title="Click: Turn ' + _esc(_viewMode) + ' scanning ' + (catOn ? "OFF" : "ON") + ' | Hold: Move">SCAN ' + (catOn ? "ON" : "OFF") + '</button>'
     };
 
     var extraSchema = _curSchema().filter(function (f) {
@@ -2687,7 +2694,7 @@ var MERGE_BOTTOM_BARS = true;
     }
 
     var ordered = _ucOrderedIds(itemMap);
-    var structSig = _viewMode + "|" + ordered.join(",") + "|" + minC + "|" + maxC + "|" + scanInt + "|" + ssMin + "|" + lvlVal + "|" + stakeVal.toFixed(2) + "|" + pctVal + "|" + c1Val + "|" + (r0On ? 1 : 0) + "|" + topVal + "|" + (autoOn ? 1 : 0) + "|" + (_ucErrKey || "") + "|" + extraSchema.map(function (f) { return f.key + "=" + _ucVal(f.key); }).join(",");
+    var structSig = _viewMode + "|" + ordered.join(",") + "|" + minC + "|" + maxC + "|" + scanInt + "|" + ssMin + "|" + lvlVal + "|" + stakeVal.toFixed(2) + "|" + pctVal + "|" + c1Val + "|" + (r0On ? 1 : 0) + "|" + topVal + "|" + (autoOn ? 1 : 0) + "|" + (catOn ? 1 : 0) + "|" + (_ucErrKey || "") + "|" + extraSchema.map(function (f) { return f.key + "=" + _ucVal(f.key); }).join(",");
 
     if (structSig !== _ucSig) {
       _ucSig = structSig;
