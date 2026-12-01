@@ -686,6 +686,41 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (pathname === "/csvbest") {
+    const bestGrp = String(u.searchParams.get("group") || "ALL").toUpperCase() === "MTL" ? "MTL" : "ALL";
+    try {
+      if (!DETH_FB_BASE) throw new Error("storage url unavailable");
+      const bestRes = await fetch(DETH_FB_BASE + "/" + bestGrp + ".json", { signal: AbortSignal.timeout(15000) });
+      if (!bestRes.ok) throw new Error("HTTP " + bestRes.status);
+      const bestAll = await bestRes.json();
+      const bestSrc = (bestAll && typeof bestAll === "object") ? bestAll : {};
+      const lvDeaths = { REV: {}, MOM: {} };
+      let bestSessions = 0;
+      Object.keys(bestSrc).forEach(bk => {
+        const rec = bestSrc[bk];
+        if (!rec || typeof rec.csv !== "string") return;
+        bestSessions++;
+        rec.csv.split("\n").slice(1).forEach(bl => {
+          const bp = bl.split(",");
+          const bm = /^C1-(\d+)$/.exec(bp[1] || "");
+          const bn = Number(bp[2]) || 0;
+          if (!lvDeaths[bp[0]] || !bm || bn <= 0) return;
+          lvDeaths[bp[0]][+bm[1]] = (lvDeaths[bp[0]][+bm[1]] || 0) + bn;
+        });
+      });
+      const bestOut = {};
+      ["REV", "MOM"].forEach(bt => {
+        let bLvl = 0;
+        Object.keys(lvDeaths[bt]).forEach(lk => { if (+lk > bLvl) bLvl = +lk; });
+        bestOut[bt] = { lvl: bLvl, deaths: bLvl ? lvDeaths[bt][bLvl] : 0 };
+      });
+      sendJson(res, 200, { ok: true, group: bestGrp, sessions: bestSessions, best: bestOut });
+    } catch (e) {
+      sendJson(res, 502, { ok: false, error: e && e.message ? e.message : "Storage error" });
+    }
+    return;
+  }
+
   if (pathname === "/csvlist" || pathname === "/csv") {
     const csvGrp = String(u.searchParams.get("group") || "ALL").toUpperCase() === "MTL" ? "MTL" : "ALL";
     try {

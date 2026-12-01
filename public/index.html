@@ -1569,6 +1569,7 @@ function _csvModal() {
     '<button type="button" id="csvDl" style="' + _csvBtnCss + '">DOWNLOAD</button>' +
     '<button type="button" id="csvClose" style="' + _csvBtnCss + '">CLOSE</button>' +
     '</div>' +
+    '<div id="csvBest" style="padding:6px 8px;font-weight:700;border-bottom:1px solid rgba(255,255,255,.2);white-space:normal"></div>' +
     '<div id="csvList" style="display:flex;flex-wrap:wrap;gap:4px;padding:6px 8px;max-height:30%;overflow:auto;border-bottom:1px solid rgba(255,255,255,.2)"></div>' +
     '<pre id="csvBody" style="margin:0;padding:6px 8px;overflow:auto;flex:1 1 auto;white-space:pre;min-height:80px"></pre>' +
     '</div>';
@@ -1632,6 +1633,23 @@ async function _csvShow(key) {
     body.textContent = "ERROR " + (e && e.message ? e.message : String(e));
   }
 }
+async function _csvBest() {
+  var el = document.getElementById("csvBest");
+  if (!el) return;
+  el.textContent = "BEST CEILING LOADING...";
+  try {
+    var r = await fetch(TICK_SERVER + "/csvbest?group=" + _viewMode, { cache: "no-store" });
+    var j = await r.json();
+    if (!r.ok || !j || !j.ok) throw new Error(j && j.error ? j.error : ("HTTP " + r.status));
+    var f = function (tp) {
+      var b = j.best && j.best[tp];
+      return tp + " " + (b && b.lvl ? "C1-" + b.lvl + " (" + b.deaths + ")" : "--");
+    };
+    el.textContent = "BEST CEILING " + _viewMode + " · " + f("REV") + " · " + f("MOM") + " · " + (j.sessions || 0) + " SESSIONS";
+  } catch (e) {
+    el.textContent = "BEST CEILING ERROR " + (e && e.message ? e.message : String(e));
+  }
+}
 async function _csvOpen() {
   var m = _csvModal();
   m.style.display = "flex";
@@ -1640,6 +1658,7 @@ async function _csvOpen() {
   if (body) body.textContent = "";
   _csvText = "";
   _csvKey = "";
+  _csvBest();
   if (!list) return;
   list.textContent = "LOADING...";
   try {
