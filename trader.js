@@ -411,6 +411,11 @@ function createTrader(ctx) {
         ? tableLocks.slice(0, lockLimit)
         : (Array.isArray(lk.topLocks) ? lk.topLocks.filter(Boolean).slice(0, lockLimit) : []);
 
+      if (gCfg.topOnly) {
+        var topSig = lk.globalBest || (Array.isArray(lk.topLocks) && lk.topLocks.length ? lk.topLocks[0] : null);
+        sides = topSig ? [topSig] : [];
+      }
+
       for (var s = 0; s < sides.length; s++) {
         var x = sides[s];
         if (!x) continue;
