@@ -84,6 +84,7 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
   var dethMomRows = {};
   const revs = [];
   const moms = [];
+  var bestAny = null;
 
   for (let c = minC; c <= maxC; c++) {
     dRG.fill(0, 0, c);
@@ -182,10 +183,15 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
         const pctMom = Math.round((c2 / c1) * 100);
         if (pctRev >= MIN_SIG_PCT) revs.push({ pair, c, r, s1: 1, s2: 2, c1, c2, pct: pctRev, col: colColor, type: "REV", sess, fs });
         if (pctMom >= MIN_SIG_PCT) moms.push({ pair, c, r, s1: 1, s2: 2, c1, c2, pct: pctMom, col: colColor, type: "MOM", sess, fs });
+        var bT = pctRev >= pctMom ? "REV" : "MOM";
+        var bP = bT === "REV" ? pctRev : pctMom;
+        if (!bestAny || c1 > bestAny.c1 || (c1 === bestAny.c1 && bP > bestAny.pct)) {
+          bestAny = { pair, c, r, s1: 1, s2: 2, c1, c2, pct: bP, col: colColor, type: bT, sess, fs };
+        }
       }
     }
   }
-  return { revs, moms, dRev: dethRevHist, dMom: dethMomHist, dRevRows: dethRevRows, dMomRows: dethMomRows };
+  return { revs, moms, best: bestAny, dRev: dethRevHist, dMom: dethMomHist, dRevRows: dethRevRows, dMomRows: dethMomRows };
 }
 
 // REMEMBER: "USUAL DEATH POINT" = the C1 level where most 100% signals die first. Every 100% signal death in the session is counted, no filters.
@@ -301,7 +307,6 @@ function wsBuild(list, lvl, topLimit) {
     var x = list[i];
     if (!x || !x.pair || (lvl && +x.s1 !== lvl)) continue;
     if (x.type !== "REV" && x.type !== "MOM") continue;
-    if (wsWins(x) <= 0 || wsNet(x) < 0) continue;
     var k = x.pair;
     if (!bestByPair[k] || wsRankC1(x, bestByPair[k]) < 0) {
       bestByPair[k] = x;
@@ -676,6 +681,7 @@ function createScanner(ctx) {
     try {
       const buyCand = [];
       const sellCand = [];
+      const tableCand = [];
       var dethRevAcc = {};
       var dethMomAcc = {};
       var dethRevRowAcc = {};
@@ -697,6 +703,7 @@ function createScanner(ctx) {
         dethMerge(dethMomAcc, scanRes.dMom);
         dethMergeRows(dethRevRowAcc, scanRes.dRevRows);
         dethMergeRows(dethMomRowAcc, scanRes.dMomRows);
+        if (scanRes.best) tableCand.push(Object.assign({}, scanRes.best));
         for (var lri = 0; lri < scanRes.revs.length; lri++) {
           var lrx = scanRes.revs[lri];
           if (+lrx.s1 === LOCKED_LVL && sig100(lrx)) leftRevAcc[lrx.c1] = (leftRevAcc[lrx.c1] || 0) + 1;
@@ -726,7 +733,7 @@ function createScanner(ctx) {
       }
 
       const allCand = buyCand.concat(sellCand);
-      const bestPerPair = wsBuild(allCand, LOCKED_LVL, Math.max(cfg.topLimit * 4, ctx.pairs.length * 2)).sort(wsRankC1);
+      const bestPerPair = wsBuild(tableCand, LOCKED_LVL, Math.max(cfg.topLimit * 4, ctx.pairs.length * 2)).sort(wsRankC1);
       let buyTop = bestPerPair.filter(wsIsBuy).slice(0, cfg.topLimit);
       let sellTop = bestPerPair.filter(x => !wsIsBuy(x)).slice(0, cfg.topLimit);
       stampAndSort(buyTop, sellTop, now);
@@ -920,9 +927,9 @@ function createScanner(ctx) {
       countdownSec: rem,
       scannedPairs: state.scannedPairs,
       lastDurationMs: state.lastDurationMs,
-      buyTop: state.buyTop.filter(sig100).map(function (x) { return withAge(x, nowS); }),
-      sellTop: state.sellTop.filter(sig100).map(function (x) { return withAge(x, nowS); }),
-      mergedTop: mergedList.filter(sig100),
+      buyTop: state.buyTop.map(function (x) { return withAge(x, nowS); }),
+      sellTop: state.sellTop.map(function (x) { return withAge(x, nowS); }),
+      mergedTop: mergedList,
       lock: disableLock
         ? { buy: null, sell: null, buys: [], sells: [], topLocks: [], globalBest: null, pairLocks: [] }
         : {

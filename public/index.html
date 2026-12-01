@@ -633,7 +633,6 @@ function _is100Sig(x) {
 }
 function buildRowsHtml(list, lockSigs, isBuy, cap) {
   var sc0 = _curScan();
-  if (Array.isArray(list)) list = list.filter(_is100Sig);
   if (!list || !list.length) {
     var bf = srvState.backfill;
     var curP = _curPairs();
@@ -783,7 +782,7 @@ function renderTables() {
   };
   var pickBestPerPair = function (list) {
     var src = Array.isArray(list) ? list.filter(function (x) {
-      return x && x.pair && +x.s1 === lvl && (x.type === "REV" || x.type === "MOM") && winKey(x) > 0 && netKey(x) >= 0 && (+x.pct || 0) >= 100 && c2Key(x) === 0;
+      return x && x.pair && +x.s1 === lvl && (x.type === "REV" || x.type === "MOM");
     }) : [];
     src.sort(rankSig);
     var seenPair = {};
