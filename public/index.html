@@ -781,7 +781,7 @@ function renderTables() {
     return !!x && ((x.type === "REV" && x.col === "R") || (x.type === "MOM" && x.col === "G"));
   };
   var rankDisp = function (a, b) {
-    return ((+a.c2 || 0) - (+b.c2 || 0))
+    return (c2Key(a) - c2Key(b))
       || ((+b.c1 || 0) - (+a.c1 || 0))
       || rankSigPct(a, b);
   };

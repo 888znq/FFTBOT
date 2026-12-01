@@ -296,7 +296,7 @@ function wsRankC1(a, b) {
 }
 
 function wsRankC2(a, b) {
-  return ((+a.c2 || 0) - (+b.c2 || 0))
+  return (wsC2(a) - wsC2(b))
     || ((+b.c1 || 0) - (+a.c1 || 0))
     || (wsPctOf(b) - wsPctOf(a))
     || (wsFirst(a) - wsFirst(b))
