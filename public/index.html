@@ -662,7 +662,7 @@ function buildRowsHtml(list, lockSigs, isBuy, cap) {
     window._wpTmrMap[k] = d;
     var isLocked = !!lockMap[k];
     var rowBuy = (isBuy === null || isBuy === undefined) ? _isBuyDir(d) : !!isBuy;
-    var py = pyMap[d.pair] ? '<span class="pyP">' + _esc(pyMap[d.pair]) + '</span>' : "";
+    var py = pyMap[d.pair] ? ' <span class="pyP">' + _esc(pyMap[d.pair]) + '</span>' : "";
     return '<tr class="' + (rowBuy ? "row-green" : "row-red") + ' highlight-gem" data-k="' + k + '" data-sel="' + (isLocked ? "1" : "0") + '">' +
       '<td style="width:30%;text-align:left;padding-left:8px;white-space:nowrap;"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><div style="line-height:12px;white-space:nowrap;">' + _esc(getPairDisplayName(d.pair)) + py + '</div><b class="ageT" style="font-size:11px;line-height:14px;font-weight:600;padding-right:4px;white-space:nowrap;" data-age="' + (+d.age || 0) + '">' + _fmtAge(d.age) + '</b></div></td>' +
       '<td style="width:9%;text-align:center;">C' + d.c + '</td>' +
