@@ -2076,8 +2076,6 @@ document.addEventListener("keydown", function (e) {
   // REMEMBER: "USUAL DEATH POINT" = the C1 level where most 100% signals die first. This table counts every 100% signal death, no filters.
   function tcDethTable(ctx, W, H, pn, sg) {
     TC.dethHit = [];
-    if (_dethSel) _dethSel = null;
-    return;
     var sc = _curScan(), dz = sc.deth || {};
     var okSess = !dz.sess || !sc.ssSel || +dz.sess === +sc.ssSel;
     var hRev = (dz.REV && okSess) ? dz.REV : {}, hMom = (dz.MOM && okSess) ? dz.MOM : {};
@@ -2108,6 +2106,13 @@ document.addEventListener("keydown", function (e) {
       ctx.fillText("DEAD", x0 + labW + cntW / 2, top + rowH / 2 + 0.5);
       ctx.fillText("LEFT", x0 + labW + cntW + lftW / 2, top + rowH / 2 + 0.5);
       TC.dethHit.push({ x: x0, y: top, w: tw, h: rowH, tp: tp, lvl: 0, plus: false });
+      var bestR = 0, bestN = 0, bn, bk;
+      for (r = 1; r <= n; r++) {
+        bn = 0;
+        if (r === n && mx > n) { for (bk in hist) { if (+bk >= n) bn += hist[bk]; } }
+        else bn = hist[r] || 0;
+        if (bn > bestN) { bestN = bn; bestR = r; }
+      }
       for (r = 1; r <= n; r++) {
         cnt = 0; lf = 0; lab = "C1-" + r; tr = null; pl = false;
         if (r === n && mx > n) {
@@ -2117,7 +2122,7 @@ document.addEventListener("keydown", function (e) {
           lab = "C1-" + n + "+"; pl = true;
         } else { cnt = hist[r] || 0; lf = lft[r] || 0; tr = tops[r] || null; }
         y = top + (r + 0.5) * rowH + 0.5;
-        sel = !!(_dethSel && _dethSel.t === tp && +_dethSel.l === r && !!_dethSel.plus === pl);
+        sel = !!(_dethSel && _dethSel.t === tp && +_dethSel.l === r && !!_dethSel.plus === pl) || (r === bestR);
         TC.dethHit.push({ x: x0, y: top + r * rowH, w: tw, h: rowH, tp: tp, lvl: r, plus: pl });
         if (sel) {
           ctx.fillStyle = PAL.k; ctx.fillRect(x0 + 1, Math.round(top + r * rowH) + 1, tw - 1, rowH - 1);
