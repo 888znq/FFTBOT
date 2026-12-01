@@ -452,6 +452,7 @@ const BOX_HOLD_SECS = 6;
 const SLICE_CACHE = {};
 const SLICE_MAX_AGE_MS = 4000;
 const DETH_SIG_CAP = 600;
+const GROUP_OFF = { MTL: true, ALL: true };
 
 function sig100(x) {
   return !!x && (+x.pct || 0) >= 100 && (x.type === "MOM" ? (+x.c2 === +x.c1) : (+x.c2 === 0));
@@ -481,7 +482,7 @@ function createScanner(ctx) {
     lockMinPct: sv.lockMinPct != null ? sv.lockMinPct : 60,
     lockMinC1: sv.lockMinC1 != null ? sv.lockMinC1 : 10,
     topLimit: sv.topLimit != null ? sv.topLimit : TOP_LIMIT,
-    enabled: sv.enabled != null ? !!sv.enabled : true,
+    enabled: !GROUP_OFF[groupName] && (sv.enabled != null ? !!sv.enabled : true),
     lockSlots: disableLock ? 0 : LOCK_SLOTS
   };
 
@@ -519,7 +520,7 @@ function createScanner(ctx) {
     cfg.lockMinPct = vals.lockMinPct != null ? vals.lockMinPct : cfg.lockMinPct;
     cfg.lockMinC1 = vals.lockMinC1 != null ? vals.lockMinC1 : cfg.lockMinC1;
     cfg.topLimit = vals.topLimit != null ? vals.topLimit : cfg.topLimit;
-    cfg.enabled = vals.enabled != null ? !!vals.enabled : cfg.enabled;
+    cfg.enabled = !GROUP_OFF[groupName] && (vals.enabled != null ? !!vals.enabled : cfg.enabled);
 
     const ruleKeys = ["minC", "maxC", "ssMin", "lvl", "r0Only", "lockMinPct", "lockMinC1", "topLimit", "enabled"];
     const rulesChanged = !changed || ruleKeys.some(k => Object.prototype.hasOwnProperty.call(changed, k));

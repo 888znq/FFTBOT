@@ -296,9 +296,8 @@ var ALL_PAIRS = MTL_PAIRS.concat([
   "frxUSDCAD", "frxUSDCHF", "frxUSDJPY", "frxUSDMXN",
   "frxXPTUSD"
 ]);
-var _viewModes = ["ALL", "MTL", "DRV"];
-var _viewMode = "ALL";
-if (document.body) document.body.classList.add("vm-all");
+var _viewModes = ["DRV"];
+var _viewMode = "DRV";
 var _allView = { buy: null, sell: null };
 var _dethSel = null;
 var _chartSig = null, _chartLocked = false, _chartPick = null, _chartDir = null;
@@ -2660,7 +2659,7 @@ var MERGE_BOTTOM_BARS = true;
 
     var itemMap = {
       csv: '<button type="button" class="ucBtn" data-uc-id="csv" data-uc-act="csv" title="Click: Saved CSV | Hold: Move">CSV</button>',
-      vmode: '<button type="button" class="ucBtn vmBtn vm-' + _esc(_viewMode) + '" data-uc-id="vmode" data-uc-act="vmode" title="Click: Switch DRV / MTL / ALL | Hold: Move">' + _esc(_viewMode) + '</button>',
+      vmode: '<button type="button" class="ucBtn vmBtn vm-' + _esc(_viewMode) + '" data-uc-id="vmode" data-uc-act="vmode" title="Hold: Move">' + _esc(_viewMode) + '</button>',
       bal: '<button type="button" id="tpBal" class="ucBtn" data-uc-id="bal" data-uc-act="mode" title="Click: Demo/Real | Hold: Move">' + _esc(balTxt) + '</button>',
       log: '<button type="button" id="logBtn" class="ucBtn ' + logInfo.cls + '" data-uc-id="log" data-uc-act="log" title="' + _esc(logInfo.title) + '">' + _esc(logInfo.txt) + '</button>',
       minC: '<button type="button" class="ucBtn' + (_ucErrKey === "minC" ? " ucErr" : "") + '" data-uc-id="minC" data-uc-key="minC" title="Click: Edit Min Cycle | Hold: Move">C' + minC + '</button>',
