@@ -507,6 +507,7 @@ function createScanner(ctx) {
   let heldBuy = null;
   let heldSell = null;
   let heldLock = null;
+  let heldTopKey = null;
   let rescanQueued = false;
 
   function syncFromSettings(changed, vals, prev, opts) {
@@ -669,6 +670,7 @@ function createScanner(ctx) {
 
   function resetForRollover() {
     saveSession("day-end");
+    heldTopKey = null;
     seen = {};
     heldBuy = null;
     heldSell = null;
@@ -813,7 +815,18 @@ function createScanner(ctx) {
           lockPicks.push(copySig(lpCur));
         }
         lockPicks.sort(wsRank);
+        if (lockPicks.length > 1 && heldTopKey) {
+          var htIdx = -1;
+          for (var hti = 0; hti < lockPicks.length; hti++) {
+            if (sigKey(lockPicks[hti]) === heldTopKey) { htIdx = hti; break; }
+          }
+          if (htIdx > 0 && !wsBeats(lockPicks[0], lockPicks[htIdx])) {
+            var htSig = lockPicks.splice(htIdx, 1)[0];
+            lockPicks.unshift(htSig);
+          }
+        }
         lockPicks = lockPicks.slice(0, Math.max(1, Number(cfg.lockSlots) || LOCK_SLOTS));
+        heldTopKey = lockPicks.length ? sigKey(lockPicks[0]) : null;
         var nextHeldMap = {};
         for (var nhi = 0; nhi < lockPicks.length; nhi++) nextHeldMap[lockPicks[nhi].pair] = lockPicks[nhi];
         heldLock = nextHeldMap;
@@ -826,9 +839,6 @@ function createScanner(ctx) {
         var lockSellDir = topLocks.filter(function (x) { return !wsIsBuy(x); });
         sellTop = sellTop.filter(function (x) { return !lockBuyDir.some(function (l) { return l.pair === x.pair; }); });
         buyTop = buyTop.filter(function (x) { return !lockSellDir.some(function (l) { return l.pair === x.pair; }); });
-        if (topLocks.length === 2 && wsRank(topLocks[1], topLocks[0]) < 0) {
-          topLocks = [topLocks[1], topLocks[0]];
-        }
         pairLocks = topLocks.slice();
         globalBest = topLocks.length ? topLocks[0] : null;
         state.buyTop = wsPinLocksTop(buyTop, lockBuyDir, cfg.topLimit).map(copySig);
