@@ -2017,32 +2017,40 @@ document.addEventListener("keydown", function (e) {
     var okSess = !dz.sess || !sc.ssSel || +dz.sess === +sc.ssSel;
     var hRev = (dz.REV && okSess) ? dz.REV : {}, hMom = (dz.MOM && okSess) ? dz.MOM : {};
     var tRev = (dz.REVTOP && okSess) ? dz.REVTOP : {}, tMom = (dz.MOMTOP && okSess) ? dz.MOMTOP : {};
+    var lRev = (dz.LREV && okSess) ? dz.LREV : {}, lMom = (dz.LMOM && okSess) ? dz.LMOM : {};
     var oneC = +sc.minC === +sc.maxC;
-    var rowH = 22, labW = 62, cntW = 46, rowW = 0, gap = 6, tw = labW + cntW + rowW, top = PADT + 24, mx = 0, k;
+    var rowH = 22, labW = 62, cntW = 40, lftW = 40, rowW = 0, gap = 6, tw = labW + cntW + lftW + rowW, top = PADT + 24, mx = 0, k;
     for (k in hRev) { if (+k > mx) mx = +k; }
     for (k in hMom) { if (+k > mx) mx = +k; }
+    for (k in lRev) { if (+k > mx) mx = +k; }
+    for (k in lMom) { if (+k > mx) mx = +k; }
     var maxRows = Math.max(1, Math.floor((H - PADB - top - 6) / rowH) - 2);
     var n = Math.min(Math.max(10, mx), maxRows), h = (n + 1) * rowH;
     var xRev = Math.round(W - PADR - tw - 8), xMom = xRev - tw - gap;
-    function one(x0, tp, hist, tops) {
-      var r, y, kk, cnt, lab, tr, pl, sel;
+    function one(x0, tp, hist, tops, lft) {
+      var r, y, kk, cnt, lf, lab, tr, pl, sel;
       ctx.fillStyle = pn ? PAL.dn : PAL.up;
       ctx.fillRect(x0, top, tw, h);
       ctx.strokeStyle = PAL.k; ctx.lineWidth = 1; ctx.beginPath();
       ctx.rect(x0 + 0.5, top + 0.5, tw, h);
       ctx.moveTo(x0 + labW + 0.5, top + rowH); ctx.lineTo(x0 + labW + 0.5, top + h);
+      ctx.moveTo(x0 + labW + cntW + 0.5, top + rowH); ctx.lineTo(x0 + labW + cntW + 0.5, top + h);
       for (r = 1; r <= n; r++) { y = Math.round(top + r * rowH) + 0.5; ctx.moveTo(x0, y); ctx.lineTo(x0 + tw, y); }
       ctx.stroke();
       ctx.fillStyle = PAL.k; ctx.font = "600 11px " + MONO; ctx.textBaseline = "middle";
-      ctx.textAlign = "center"; ctx.fillText(tp, x0 + tw / 2, top + rowH / 2 + 0.5);
+      ctx.textAlign = "left"; ctx.fillText(tp, x0 + 8, top + rowH / 2 + 0.5);
+      ctx.textAlign = "center";
+      ctx.fillText("DEAD", x0 + labW + cntW / 2, top + rowH / 2 + 0.5);
+      ctx.fillText("LEFT", x0 + labW + cntW + lftW / 2, top + rowH / 2 + 0.5);
       TC.dethHit.push({ x: x0, y: top, w: tw, h: rowH, tp: tp, lvl: 0, plus: false });
       for (r = 1; r <= n; r++) {
-        cnt = 0; lab = "C1-" + r; tr = null; pl = false;
+        cnt = 0; lf = 0; lab = "C1-" + r; tr = null; pl = false;
         if (r === n && mx > n) {
           for (kk in hist) { if (+kk >= n) cnt += hist[kk]; }
+          for (kk in lft) { if (+kk >= n) lf += lft[kk]; }
           for (kk in tops) { if (+kk >= n && tops[kk] && (!tr || tops[kk][2] > tr[2])) tr = tops[kk]; }
           lab = "C1-" + n + "+"; pl = true;
-        } else { cnt = hist[r] || 0; tr = tops[r] || null; }
+        } else { cnt = hist[r] || 0; lf = lft[r] || 0; tr = tops[r] || null; }
         y = top + (r + 0.5) * rowH + 0.5;
         sel = !!(_dethSel && _dethSel.t === tp && +_dethSel.l === r && !!_dethSel.plus === pl);
         TC.dethHit.push({ x: x0, y: top + r * rowH, w: tw, h: rowH, tp: tp, lvl: r, plus: pl });
@@ -2052,11 +2060,12 @@ document.addEventListener("keydown", function (e) {
         } else { ctx.fillStyle = PAL.k; }
         ctx.textAlign = "left"; ctx.fillText(lab, x0 + 8, y);
         ctx.textAlign = "center"; ctx.fillText(String(cnt), x0 + labW + cntW / 2, y);
+        ctx.fillText(String(lf), x0 + labW + cntW + lftW / 2, y);
       }
     }
     ctx.save();
-    one(xMom, "MOM", hMom, tMom);
-    one(xRev, "REV", hRev, tRev);
+    one(xMom, "MOM", hMom, tMom, lMom);
+    one(xRev, "REV", hRev, tRev, lRev);
     var dsv = sc.deathSaved;
     if (dsv && dsv.sess !== undefined) {
       ctx.fillStyle = PAL.k; ctx.font = "600 11px " + MONO; ctx.textBaseline = "middle"; ctx.textAlign = "right";
