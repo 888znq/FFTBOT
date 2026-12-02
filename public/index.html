@@ -2894,7 +2894,7 @@ document.addEventListener("keydown", function (e) {
         }
       }
     }
-    var tPt = sc.pairTop || {}, tHw = Math.round(W / 2), tI, tJ, tL, tS, tX, tR, tW, tT;
+    var tPt = sc.pairTop || {}, tHw = Math.round(W / 2), tI, tJ, tL, tS, tX, tR, tW, tT, tY;
     ctx.globalAlpha = 1;
     ctx.font = "600 11px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "middle";
     for (tI = 0; tI < 2; tI++) {
@@ -2907,12 +2907,23 @@ document.addEventListener("keydown", function (e) {
         ctx.fillStyle = tS ? (_isBuyDir(tS) ? PAL.up : PAL.dn) : PAL.k;
         ctx.fillRect(tX, tR, tW, rowT);
         ctx.fillStyle = tS ? PAL.k : PAL.up;
-        tT = tS ? (getPairDisplayName(tS.pair).replace(" 1s", "") + " " + (_isBuyDir(tS) ? "BUY " : "SELL ") + "C" + tS.c + " R" + tS.r + " " + tS.c1 + "/" + tS.c2 + " " + tS.pct + "%") : "--";
-        ctx.fillText(tT, tX + 6, tR + rowT / 2 + 1);
-        if (tS && tS.locked) {
-          ctx.beginPath();
-          ctx.arc(tX + 6 + ctx.measureText(tT).width + 9, tR + rowT / 2 + 1, 3.5, 0, 6.283);
-          ctx.fillStyle = PAL.k; ctx.fill();
+        tY = tR + rowT / 2 + 1;
+        if (tS) {
+          ctx.textAlign = "left";
+          ctx.fillText(getPairDisplayName(tS.pair).replace(" 1s", ""), tX + 8, tY);
+          ctx.textAlign = "center";
+          ctx.fillText("C" + tS.c, tX + tW * 0.30, tY);
+          ctx.fillText("R" + tS.r, tX + tW * 0.46, tY);
+          ctx.fillText(tS.c1 + "/" + tS.c2, tX + tW * 0.63, tY);
+          ctx.fillText(tS.pct + "%", tX + tW * 0.80, tY);
+          if (tS.locked) {
+            ctx.beginPath();
+            ctx.arc(tX + tW * 0.93, tY, 3.5, 0, 6.283);
+            ctx.fillStyle = PAL.k; ctx.fill();
+          }
+        } else {
+          ctx.textAlign = "left";
+          ctx.fillText("--", tX + 8, tY);
         }
         ctx.fillStyle = PAL.k; ctx.fillRect(tX, tR, tW, 1);
       }
