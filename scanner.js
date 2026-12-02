@@ -1284,6 +1284,19 @@ function createScanner(ctx) {
       wideSigs: cfg.enabled ? (state.allSigs || []).map(function (x) { return withAge(x, nowS); }) : [],
       pairTop: cfg.enabled ? { REV: ((state.pairTop && state.pairTop.REV) || []).map(function (x) { return withAge(x, nowS); }), MOM: ((state.pairTop && state.pairTop.MOM) || []).map(function (x) { return withAge(x, nowS); }) } : { REV: [], MOM: [] },
       gridPairs: ctx.pairs.slice(),
+      boxSigs: (function () {
+        if (!cfg.enabled) return [];
+        var bxSeen = {}, bxOut = [];
+        var bxPt = state.pairTop || {};
+        var bxSrc = (disableLock ? [] : (state.lock.topLocks || [])).concat(bxPt.REV || [], bxPt.MOM || []);
+        for (var bxi = 0; bxi < bxSrc.length; bxi++) {
+          var bxx = bxSrc[bxi];
+          if (!bxx || !bxx.pair || bxSeen[bxx.pair]) continue;
+          bxSeen[bxx.pair] = 1;
+          bxOut.push(copySig(bxx));
+        }
+        return bxOut;
+      })(),
       deathSigs: (opts && opts.type) ? buildDeathSigs(opts, nowS) : null,
       pending: state.pending,
       countdownSec: rem,

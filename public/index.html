@@ -540,6 +540,7 @@ function _dropClosedSigs(j) {
     s.allSigsRev = clean(s.allSigsRev);
     s.allSigsMom = clean(s.allSigsMom);
     s.wideSigs = clean(s.wideSigs);
+    s.boxSigs = clean(s.boxSigs);
     var lk = s.lock;
     if (!lk || typeof lk !== "object") return;
     lk.buys = clean(lk.buys);
@@ -2886,6 +2887,62 @@ document.addEventListener("keydown", function (e) {
       }
       ctx.restore();
     }
+    var sbSrc = Array.isArray(sc.boxSigs) ? sc.boxSigs : [], sbSeen = {}, sbBySer = {}, sbI, sbX;
+    for (sbI = 0; sbI < ser.length; sbI++) sbBySer[ser[sbI].p] = ser[sbI];
+    var sbK = function (idx) { return Math.max(0, Math.min(K - 1, (idx - a) / (end - a) * (K - 1))); };
+    var sbDraw = function (sg, sr) {
+      var apx = allPairData[sg.pair] ? allPairData[sg.pair].prices : null;
+      if (!apx || !(+sg.c > 0)) return;
+      var lm = Math.min(nowS - 1, apx.length - 1, 86399), lr = tcLastReal(apx, Math.min(nowS, apx.length - 1));
+      var pl = tcPlan(sg, apx, lm, 86400, lr);
+      var hs = pl.hist.filter(function (hz) { return hz.i + sg.c >= a && hz.i <= end; }).slice(-8);
+      var hn, hh, k0, k1, kk, vv, lo2, hi3, xs, xe, y1b, y2b, win, col, up, tx, ty, tw, txt;
+      for (hn = 0; hn < hs.length; hn++) {
+        hh = hs[hn];
+        k0 = sbK(hh.i);
+        k1 = sbK(Math.min(hh.i + sg.c, end));
+        lo2 = Infinity; hi3 = -Infinity;
+        for (kk = Math.floor(k0); kk <= Math.min(K - 1, Math.ceil(k1)); kk++) {
+          vv = sr.v[kk];
+          if (vv < lo2) lo2 = vv;
+          if (vv > hi3) hi3 = vv;
+        }
+        if (!(hi3 >= lo2)) continue;
+        xs = xOf(k0);
+        xe = Math.max(xs + 6, xOf(k1));
+        y1b = yOf(hi3) - 3;
+        y2b = yOf(lo2) + 3;
+        if (y2b - y1b < 8) { y1b -= 4; y2b += 4; }
+        win = tcWin(sg.type, hh.res);
+        col = win === "win" ? PAL.up : (win === "loss" ? PAL.dn : sr.col);
+        ctx.strokeStyle = col;
+        ctx.setLineDash((win === "pending" || win === "none") ? [3, 3] : []);
+        bxRR(ctx, xs, y1b, xe - xs, y2b - y1b, 5);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(xs, yOf(sr.v[Math.round(k0)]), 3, 0, 6.283); ctx.fillStyle = PAL.k; ctx.fill(); ctx.stroke();
+        if (hn === hs.length - 1) {
+          up = sg.type === "REV" ? sg.col === "R" : sg.col === "G";
+          txt = up ? "BUY" : "SELL";
+          tw = ctx.measureText(txt).width + 8;
+          tx = Math.max(x0 + tw / 2, Math.min(x1 - tw / 2, (xs + xe) / 2));
+          ty = up ? y2b + 8 : y1b - 8;
+          ctx.fillStyle = PAL.k; ctx.fillRect(tx - tw / 2, ty - 6, tw, 12);
+          ctx.strokeStyle = col; ctx.strokeRect(tx - tw / 2 + 0.5, ty - 5.5, tw - 1, 11);
+          ctx.fillStyle = col; ctx.fillText(txt, tx, ty);
+        }
+      }
+    };
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x0, y0, plotW, y1 - y0); ctx.clip();
+    ctx.lineWidth = 1; ctx.font = "600 9px " + MONO; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (sbI = 0; sbI < sbSrc.length; sbI++) {
+      sbX = sbSrc[sbI];
+      if (!sbX || !sbX.pair || sbSeen[sbX.pair] || !sbBySer[sbX.pair]) continue;
+      sbSeen[sbX.pair] = 1;
+      sbDraw(sbX, sbBySer[sbX.pair]);
+    }
+    ctx.restore();
     var trL = (srvState && Array.isArray(srvState.trades)) ? srvState.trades : [], trI, trT, trS, trE, trX, trK0, trK1, trLo, trHi, trC, trW, trY1, trY2, trXs, trXe, trLb, trRem, trN = 0, trSi, trKk, trVv, trLx, trLy;
     var kOf = function (idx) { return Math.max(0, Math.min(K - 1, (idx - a) / (end - a) * (K - 1))); };
     ctx.save();
