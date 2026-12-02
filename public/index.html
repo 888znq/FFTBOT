@@ -2176,7 +2176,8 @@ document.addEventListener("keydown", function (e) {
 (function () {
   var TC = { follow: true, spp: 3, left: 0, yZ: 1, yOff: 0, W: 0, H: 0, dpr: 1 };
   window._tcMulti = true;
-  var PADL = 6, PADR = 60, PADT = 4, PADB = 24, MONO = "'Roboto Mono',monospace";
+  var HIDE_AXES = true;
+  var PADL = 6, PADR = HIDE_AXES ? 0 : 60, PADT = 4, PADB = HIDE_AXES ? 0 : 24, MONO = "'Roboto Mono',monospace";
   TC.wrap = document.getElementById("tcWrap"); TC.cv = document.getElementById("tcCanvas"); TC.ctx = TC.cv.getContext("2d");
   TC.vw = [{ follow: true, spp: 3, left: 0, yZ: 1, yOff: 0 }, { follow: true, spp: 3, left: 0, yZ: 1, yOff: 0 }];
   function tcVL(pn) { var s = TC.vw[pn] || (TC.vw[pn] = { follow: true, spp: 3, left: 0, yZ: 1, yOff: 0 }); TC.follow = s.follow; TC.spp = s.spp; TC.left = s.left; TC.yZ = s.yZ; TC.yOff = s.yOff; }
@@ -2473,7 +2474,8 @@ document.addEventListener("keydown", function (e) {
 
     tcDrawTrades(ctx, pair, xOf, yOf, ptop, pbot, W, pn);
 
-    // Axes
+    // Axes (hidden when HIDE_AXES is true)
+    if (!HIDE_AXES) {
     ctx.fillStyle = BG; ctx.fillRect(W - PADR, 0, PADR, H); ctx.fillRect(0, pbot, W, H - pbot);
     ctx.save(); ctx.globalAlpha = 0.55; ctx.lineWidth = 1; ctx.strokeStyle = PO; ctx.beginPath(); ctx.moveTo(0, pbot - 0.5); ctx.lineTo(W - PADR - 0.5, pbot - 0.5); ctx.lineTo(W - PADR - 0.5, 0); ctx.stroke(); ctx.restore();
     ctx.font = "600 11px " + MONO; ctx.fillStyle = PO; ctx.textAlign = "left"; ctx.textBaseline = "middle";
@@ -2486,6 +2488,7 @@ document.addEventListener("keydown", function (e) {
     for (var tm = firstT; tm <= right; tm += tstep) {
       if (tm < 0 || tm > 86400) continue;
       var tx3 = xOf(tm); if (tx3 > PADL + 28 && tx3 < W - PADR - 28) ctx.fillText(tcFmt(tm, tstep < 60), tx3, pbot + 12);
+    }
     }
   }
 
