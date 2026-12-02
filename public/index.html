@@ -807,9 +807,9 @@ function renderTables() {
     return !!x && ((x.type === "REV" && x.col === "R") || (x.type === "MOM" && x.col === "G"));
   };
   var rankDisp = function (a, b) {
-    return (c2Key(a) - c2Key(b))
-      || ((+b.c1 || 0) - (+a.c1 || 0))
-      || rankSigPct(a, b);
+    return ((+b.c1 || 0) - (+a.c1 || 0))
+      || rankSigPct(a, b)
+      || (c2Key(a) - c2Key(b));
   };
   var pickBestPerPair = function (list) {
     var src = Array.isArray(list) ? list.filter(function (x) {
@@ -887,8 +887,8 @@ function renderTables() {
     return;
   }
   var pt = sc.pairTop || {};
-  var revRows = Array.isArray(pt.REV) ? pt.REV : [];
-  var momRows = Array.isArray(pt.MOM) ? pt.MOM : [];
+  var revRows = (Array.isArray(pt.REV) ? pt.REV.slice() : []).sort(rankSig);
+  var momRows = (Array.isArray(pt.MOM) ? pt.MOM.slice() : []).sort(rankSig);
   var revLock = (revRows.length && revRows[0].locked) ? revRows[0] : null;
   var momLock = (momRows.length && momRows[0].locked) ? momRows[0] : null;
   var mergedLocks = [revLock, momLock].filter(Boolean);
@@ -3022,6 +3022,7 @@ document.addEventListener("keydown", function (e) {
         tSeenK[tZk] = 1;
         tL.push(tSrcL[tZi]);
       }
+      tL.sort(function (a, b) { return ((+b.c1 || 0) - (+a.c1 || 0)) || ((+b.pct || 0) - (+a.pct || 0)); });
       tX = tI === 0 ? 0 : tHw;
       tW = tI === 0 ? tHw : W - tHw;
       for (tJ = 0; tJ < tcTbN; tJ++) {

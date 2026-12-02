@@ -734,7 +734,7 @@ function createTrader(ctx) {
       };
       var topFirst = function (a, b) {
         var A = tkOf(a), B = tkOf(b);
-        var dd = (A.lose - B.lose) || (B.c1 - A.c1) || (B.pct - A.pct) || (B.net - A.net) || (B.win - A.win) || (A.fst - B.fst);
+        var dd = (B.c1 - A.c1) || (B.pct - A.pct) || (A.lose - B.lose) || (B.net - A.net) || (B.win - A.win) || (A.fst - B.fst);
         return dd < 0;
       };
       sides = sides.filter(Boolean).sort(function (a, b) { return topFirst(a, b) ? -1 : (topFirst(b, a) ? 1 : 0); });

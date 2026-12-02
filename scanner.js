@@ -336,8 +336,8 @@ function wsRankC1(a, b) {
 }
 
 function wsRankGlobal(a, b) {
-  return (wsPctOf(b) - wsPctOf(a))
-    || ((+b.c1 || 0) - (+a.c1 || 0))
+  return ((+b.c1 || 0) - (+a.c1 || 0))
+    || (wsPctOf(b) - wsPctOf(a))
     || (wsC2(a) - wsC2(b))
     || (wsFirst(a) - wsFirst(b))
     || ((+a.c || 0) - (+b.c || 0))
@@ -348,9 +348,9 @@ function wsRankGlobal(a, b) {
 }
 
 function wsRankC2(a, b) {
-  return (wsC2(a) - wsC2(b))
-    || ((+b.c1 || 0) - (+a.c1 || 0))
+  return ((+b.c1 || 0) - (+a.c1 || 0))
     || (wsPctOf(b) - wsPctOf(a))
+    || (wsC2(a) - wsC2(b))
     || (wsFirst(a) - wsFirst(b))
     || ((+a.c || 0) - (+b.c || 0))
     || ((+a.r || 0) - (+b.r || 0))
@@ -438,8 +438,8 @@ function wsPickLocks(buyList, sellList, slots) {
 }
 
 function wsRankTbl(a, b) {
-  return (wsPctOf(b) - wsPctOf(a))
-    || ((+b.c1 || 0) - (+a.c1 || 0))
+  return ((+b.c1 || 0) - (+a.c1 || 0))
+    || (wsPctOf(b) - wsPctOf(a))
     || (wsC2(a) - wsC2(b))
     || ((+a.c || 0) - (+b.c || 0))
     || ((+a.r || 0) - (+b.r || 0))
