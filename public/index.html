@@ -2174,7 +2174,46 @@ document.addEventListener("keydown", function (e) {
     ctx.save();
     // level tables hidden, per-pair EVER table only
     // REV and MOM level tables are not drawn
-    if (xPair >= PADL + 2) pairTbl(xPair);
+    var cgAgg = dz.EVERAGG || {}, cgMax = 0, cgLk;
+    for (cgLk in cgAgg) {
+      if ((+cgAgg[cgLk] || 0) > 0 && +cgLk > cgMax) cgMax = +cgLk;
+    }
+    var cgRows = Math.max(1, Math.min(Math.max(9, cgMax - 1), maxRows));
+    var cgSuf = {}, cgS = 0, cgL;
+    for (cgL = Math.max(cgMax, cgRows + 1); cgL >= 1; cgL--) { cgS += (+cgAgg[cgL] || 0); cgSuf[cgL] = cgS; }
+    var cgRowsD = [], cgBest = 0, cgBestN = 0, cgD, cgPlus, cgLv, cgI, cgY;
+    for (cgI = 0; cgI < cgRows; cgI++) {
+      cgLv = cgI + 2;
+      cgPlus = (cgI === cgRows - 1 && cgMax > cgLv);
+      cgD = cgPlus ? (cgSuf[cgLv] || 0) : (+cgAgg[cgLv] || 0);
+      if (!cgPlus && cgD > cgBestN) { cgBestN = cgD; cgBest = cgLv; }
+      cgRowsD.push({ lv: cgLv, plus: cgPlus, d: cgD, rc: cgSuf[cgLv] || 0 });
+    }
+    top = Math.max(PADT + 24, H - PADB - (cgRows + 1) * rowH - 8);
+    var cgHt = (cgRows + 1) * rowH, cgC1 = xPair + labW, cgC2 = xPair + labW + 46;
+    ctx.fillStyle = pn ? PAL.dn : PAL.up;
+    ctx.fillRect(xPair, top, pairW, cgHt);
+    ctx.strokeStyle = PAL.k; ctx.lineWidth = 1; ctx.beginPath();
+    ctx.rect(xPair + 0.5, top + 0.5, pairW, cgHt);
+    ctx.moveTo(cgC1 + 0.5, top + rowH); ctx.lineTo(cgC1 + 0.5, top + cgHt);
+    ctx.moveTo(cgC2 + 0.5, top + rowH); ctx.lineTo(cgC2 + 0.5, top + cgHt);
+    for (cgI = 1; cgI <= cgRows; cgI++) { cgY = Math.round(top + cgI * rowH) + 0.5; ctx.moveTo(xPair, cgY); ctx.lineTo(xPair + pairW, cgY); }
+    ctx.stroke();
+    ctx.fillStyle = PAL.k; ctx.font = "600 11px " + MONO; ctx.textBaseline = "middle";
+    ctx.textAlign = "left"; ctx.fillText("MOM", xPair + 8, top + rowH / 2 + 0.5);
+    ctx.textAlign = "center";
+    ctx.fillText("DEAD", cgC1 + 23, top + rowH / 2 + 0.5);
+    ctx.fillText("RATE", cgC2 + 22, top + rowH / 2 + 0.5);
+    for (cgI = 0; cgI < cgRowsD.length; cgI++) {
+      cgY = top + (cgI + 1.5) * rowH + 0.5;
+      if (cgRowsD[cgI].lv === cgBest) {
+        ctx.fillStyle = PAL.k; ctx.fillRect(xPair + 1, Math.round(top + (cgI + 1) * rowH) + 1, pairW - 1, rowH - 1);
+        ctx.fillStyle = pn ? PAL.dn : PAL.up;
+      } else { ctx.fillStyle = PAL.k; }
+      ctx.textAlign = "left"; ctx.fillText("C1-" + cgRowsD[cgI].lv + (cgRowsD[cgI].plus ? "+" : ""), xPair + 8, cgY);
+      ctx.textAlign = "center"; ctx.fillText(String(cgRowsD[cgI].d), cgC1 + 23, cgY);
+      ctx.fillText((cgRowsD[cgI].plus || !cgRowsD[cgI].rc) ? "--" : Math.round(cgRowsD[cgI].d * 100 / cgRowsD[cgI].rc) + "%", cgC2 + 22, cgY);
+    }
     var dsv = sc.deathSaved;
     if (dsv && dsv.sess !== undefined) {
       ctx.fillStyle = PAL.k; ctx.font = "600 11px " + MONO; ctx.textBaseline = "middle"; ctx.textAlign = "right";

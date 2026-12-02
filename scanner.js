@@ -682,6 +682,14 @@ function createScanner(ctx) {
     return out;
   }
 
+  function everAgg() {
+    var v = everView(), out = {};
+    for (var pk in v) {
+      for (var l in v[pk]) out[l] = (out[l] || 0) + (+v[pk][l] || 0);
+    }
+    return out;
+  }
+
   function everRetry() {
     var t = setTimeout(everSave, 15000);
     if (t.unref) t.unref();
@@ -1089,7 +1097,7 @@ function createScanner(ctx) {
       enabled: cfg.enabled,
       lockEnabled: !disableLock,
       lockSlots: disableLock ? 0 : cfg.lockSlots,
-      deth: { sess: state.deth.sess, REV: state.deth.REV || {}, MOM: state.deth.MOM || {}, REVTOP: state.deth.REVTOP || {}, MOMTOP: state.deth.MOMTOP || {}, LREV: state.deth.LREV || {}, LMOM: state.deth.LMOM || {}, PAIRS: state.deth.PAIRS || {}, EVER: everView() },
+      deth: { sess: state.deth.sess, REV: state.deth.REV || {}, MOM: state.deth.MOM || {}, REVTOP: state.deth.REVTOP || {}, MOMTOP: state.deth.MOMTOP || {}, LREV: state.deth.LREV || {}, LMOM: state.deth.LMOM || {}, PAIRS: state.deth.PAIRS || {}, EVER: everView(), EVERAGG: everAgg() },
       deathSaved: state.lastSaved,
       deathSigs: (opts && opts.type) ? buildDeathSigs(opts, nowS) : null,
       pending: state.pending,
