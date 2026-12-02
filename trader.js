@@ -231,7 +231,8 @@ function createTrader(ctx) {
       date: new Date((a + 19800) * 1000).toISOString().slice(0, 10),
       n: rows.length, w: w, l: l, o: o, net: r2(net),
       firstT: rows.length ? rows[0].t0 : 0, lastT: rows.length ? rows[rows.length - 1].t0 : 0,
-      avgDly: dn ? Math.round(dsum / dn * 10) / 10 : null, dd: r2(dd), ls: ls
+      avgDly: dn ? Math.round(dsum / dn * 10) / 10 : null, dd: r2(dd), ls: ls,
+      seq: rows.map(function (rw) { return rw.res; }).join("")
     };
     return { key: key, head: head, meta: meta, trades: rows, by: { type: arr(gm.type), dir: arr(gm.dir), cyc: arr(gm.cyc), pair: arr(gm.pair), slot: arr(gm.slot) } };
   }

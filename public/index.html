@@ -1279,6 +1279,27 @@ function _rptDetail(r) {
   if (!r.trades.length) h += '<div style="padding:8px;opacity:.7">NO TRADES IN THIS SESSION</div>';
   return h + '</div>';
 }
+function _rptDots(s) {
+  var q = String(s.seq || ""), i, best = 0, bs = -1, run = 0, rs = 0, d = "";
+  for (i = 0; i < q.length; i++) {
+    if (q.charAt(i) === "L") {
+      if (run === 0) rs = i;
+      run++;
+      if (run > best) { best = run; bs = rs; }
+    } else {
+      run = 0;
+    }
+  }
+  for (i = 0; i < q.length; i++) {
+    var ch = q.charAt(i), hot = best > 0 && i >= bs && i < bs + best;
+    var col = ch === "W" ? PAL.up : (ch === "L" ? PAL.dn : "#888");
+    var sz = hot ? 12 : 8;
+    d += '<span style="display:inline-block;width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;background:' + col + (hot ? ';outline:2px solid #fff;outline-offset:1px' : '') + '"></span>';
+  }
+  var lbl = best > 0 ? ("MAX LOSS STREAK " + best) : "NO LOSSES";
+  var lc = best >= 3 ? PAL.dn : PAL.up;
+  return '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:5px 8px 7px;border-bottom:1px solid rgba(128,128,128,.35)"><span style="font-size:10px;font-weight:800;letter-spacing:.08em;margin-right:8px;white-space:nowrap;color:' + lc + '">' + lbl + '</span>' + d + '</div>';
+}
 function _rptCompact(r) {
   var h = '<div style="padding:2px 6px 8px">';
   (r.trades || []).forEach(function (t) {
@@ -1301,6 +1322,7 @@ function _rptRender() {
   if (!L.length) h += '<div style="padding:10px;opacity:.7">NO SAVED SESSION TRADES YET. TRADES ARE RECORDED FROM THE NEXT AUTO TRADE ONWARD.</div>';
   L.forEach(function (s) {
     h += '<div class="rpSes' + (s.key === _rptSt.key ? " sel" : "") + '" data-rk="' + _esc(s.key) + '" style="color:' + _rptCol(s.net) + '"><span>' + _esc(s.date) + ' · S' + s.sess + ' · ' + _istT(s.a).slice(0, 5) + '-' + _istT(s.b).slice(0, 5) + '</span><span>' + s.n + ' TR · W' + s.w + ' L' + s.l + ' · WR ' + _rptWr(s.w, s.l) + '</span><span>' + (s.firstT ? _istT(s.firstT) : "--") + ' → ' + (s.lastT ? _istT(s.lastT) : "--") + '</span><span>' + _tpSgn(s.net) + '</span></div>';
+    h += _rptDots(s);
     if (s.key === _rptSt.key && _rptSt.rep) h += _rptCompact(_rptSt.rep);
   });
   body.innerHTML = h;
