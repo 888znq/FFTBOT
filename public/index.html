@@ -2972,8 +2972,8 @@ document.addEventListener("keydown", function (e) {
     ctx.lineWidth = 1; ctx.font = "600 9px " + MONO; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     for (sbI = 0; sbI < sbSrc.length; sbI++) {
       sbX = sbSrc[sbI];
-      if (!sbX || !sbX.pair || sbSeen[sbX.pair] || !sbBySer[sbX.pair]) continue;
-      sbSeen[sbX.pair] = 1;
+      if (!sbX || !sbX.pair || sbSeen[_sigKey(sbX)] || !sbBySer[sbX.pair]) continue;
+      sbSeen[_sigKey(sbX)] = 1;
       sbDraw(sbX, sbBySer[sbX.pair]);
     }
     ctx.restore();
