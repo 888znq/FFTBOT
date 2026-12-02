@@ -969,23 +969,13 @@ function renderTables() {
   _chartSig = cs;
   _chartLocked = !!cs && !!lockedPairMap[cs.pair];
   var selLocks = mergedLocks.length ? mergedLocks.slice() : (cs ? [cs] : []);
-  var revRowsT, momRowsT;
-  if (Array.isArray(sc.allSigsRev) && Array.isArray(sc.allSigsMom) && Array.isArray(sc.allSigs) && sc.allSigs.length) {
-    revRowsT = sc.allSigsRev.filter(function (x) { return x && x.pair && +x.s1 === lvl; });
-    momRowsT = sc.allSigsMom.filter(function (x) { return x && x.pair && +x.s1 === lvl; });
-  } else {
-    revRowsT = mergedRows.filter(function (x) { return x && x.type === "REV"; });
-    momRowsT = mergedRows.filter(function (x) { return x && x.type === "MOM"; });
-  }
-  var wideRows = (Array.isArray(sc.wideSigs) && sc.wideSigs.length)
-    ? sc.wideSigs.filter(function (x) { return x && x.pair && +x.s1 === lvl; })
-    : revRowsT.concat(momRowsT).sort(function (a, b) {
-      return ((+b.pct || 0) - (+a.pct || 0))
-        || ((+b.c1 || 0) - (+a.c1 || 0))
-        || (c2Key(a) - c2Key(b))
-        || String(a.pair).localeCompare(String(b.pair));
-    });
-  document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(wideRows, selLocks, null, Math.max(topLimit * 2, wideRows.length));
+  var wideRows = (Array.isArray(sc.wideSigs) ? sc.wideSigs : []).filter(function (x) { return x && x.pair && x.locked && +x.s1 === lvl; }).sort(function (a, b) {
+    return ((+b.pct || 0) - (+a.pct || 0))
+      || ((+b.c1 || 0) - (+a.c1 || 0))
+      || (c2Key(a) - c2Key(b))
+      || String(a.pair).localeCompare(String(b.pair));
+  });
+  document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(wideRows, selLocks, null, Math.max(1, wideRows.length));
   var momBodyEl = document.getElementById("peaksTableBodyMom");
   if (momBodyEl) {
     momBodyEl.innerHTML = "";
