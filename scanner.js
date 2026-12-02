@@ -571,6 +571,7 @@ function createScanner(ctx) {
   let heldLock = null;
   let heldTopKey = null;
   var heldPairTop = {};
+  var lockSince = {};
   let rescanQueued = false;
 
   function syncFromSettings(changed, vals, prev, opts) {
@@ -593,6 +594,7 @@ function createScanner(ctx) {
       heldBuy = null;
       heldSell = null;
       heldLock = null;
+      lockSince = {};
       state.ssSel = ssDefSel(ctx.nowSec(), cfg.ssMin);
       lastSession = state.ssSel;
     }
@@ -831,6 +833,7 @@ function createScanner(ctx) {
     heldBuy = null;
     heldSell = null;
     heldLock = null;
+    lockSince = {};
     state.buyTop = [];
     state.sellTop = [];
     state.lock = { buy: null, sell: null, buys: [], sells: [] };
@@ -1161,6 +1164,11 @@ function createScanner(ctx) {
         });
         tlPicks.sort(wsRank);
         tlPicks.forEach(function (tlx) { tlx.locked = true; tlKeys[sigKey(tlx)] = 1; });
+        Object.keys(lockSince).forEach(function (lsk) { if (!tlKeys[lsk]) delete lockSince[lsk]; });
+        tlPicks.forEach(function (lsx) {
+          var lsk2 = sigKey(lsx);
+          if (lockSince[lsk2] === undefined) lockSince[lsk2] = now;
+        });
         buyLocks = tlPicks.filter(function (tlb) { return wsIsBuy(tlb); });
         sellLocks = tlPicks.filter(function (tls) { return !wsIsBuy(tls); });
         topLocks = tlPicks.slice();
@@ -1219,6 +1227,7 @@ function createScanner(ctx) {
         lastSession = sess;
         heldLock = null;
         heldTopKey = null;
+        lockSince = {};
         runScan("new-session-S" + sess);
         return;
       }
@@ -1310,7 +1319,9 @@ function createScanner(ctx) {
           var bxx = bxSrc[bxi];
           if (!bxx || !bxx.pair || bxSeen[bxx.pair]) continue;
           bxSeen[bxx.pair] = 1;
-          bxOut.push(copySig(bxx));
+          var bxc = copySig(bxx);
+          bxc.lockSince = lockSince[sigKey(bxx)];
+          bxOut.push(bxc);
         }
         return bxOut;
       })(),
