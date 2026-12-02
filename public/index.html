@@ -2938,31 +2938,18 @@ document.addEventListener("keydown", function (e) {
         col = sr.col;
         var dvB = _isBuyDir(sg), dvK0 = Math.round(k0), dvK1 = Math.min(K - 1, Math.floor(k1)), dvEv = sr.v[dvK0], dvEy = yOf(dvEv), dvK, dvM, dvTx, dvTw, dvTy;
         if (dvK1 > dvK0 && isFinite(dvEy)) {
-          var dvPath = function () {
-            ctx.beginPath(); ctx.moveTo(xs, dvEy);
-            for (dvK = dvK0; dvK <= dvK1; dvK++) ctx.lineTo(xOf(dvK), yOf(sr.v[dvK]));
-            ctx.lineTo(xOf(dvK1), dvEy); ctx.closePath();
-          };
           ctx.save();
-          ctx.globalAlpha = 0.28;
-          ctx.save(); ctx.beginPath(); ctx.rect(xs - 1, y1b - 6, xe - xs + 2, dvEy - (y1b - 6)); ctx.clip();
-          dvPath(); ctx.fillStyle = dvB ? PAL.up : PAL.dn; ctx.fill();
-          ctx.restore();
-          ctx.save(); ctx.beginPath(); ctx.rect(xs - 1, dvEy, xe - xs + 2, (y2b + 6) - dvEy); ctx.clip();
-          dvPath(); ctx.fillStyle = dvB ? PAL.dn : PAL.up; ctx.fill();
-          ctx.restore();
           ctx.globalAlpha = 1;
-          ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash([]);
           ctx.beginPath(); ctx.moveTo(xs, dvEy); ctx.lineTo(xe, dvEy); ctx.stroke();
-          ctx.setLineDash([]);
           dvM = (sr.v[dvK1] - dvEv) * (dvB ? 1 : -1);
           txt = (dvM >= 0 ? "+" : "") + dvM.toFixed(mode ? 1 : 3) + (mode ? "" : "%");
-          ctx.font = "600 9px " + MONO; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+          ctx.font = "600 9px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "middle";
           dvTw = ctx.measureText(txt).width + 6;
-          dvTx = xe - 3;
-          dvTy = Math.max(y0 + 8, Math.min(y1 - 8, dvEy - 8));
-          ctx.fillStyle = PAL.k; ctx.fillRect(dvTx - dvTw, dvTy - 6, dvTw, 12);
-          ctx.fillStyle = dvM >= 0 ? PAL.up : PAL.dn; ctx.fillText(txt, dvTx - 3, dvTy);
+          dvTx = xs + 3;
+          dvTy = Math.max(y0 + 8, Math.min(y1 - 8, dvEy + 10));
+          ctx.fillStyle = PAL.k; ctx.fillRect(dvTx, dvTy - 6, dvTw, 12);
+          ctx.fillStyle = dvM >= 0 ? PAL.up : PAL.dn; ctx.fillText(txt, dvTx + 3, dvTy);
           ctx.restore();
         }
         ctx.strokeStyle = col;
