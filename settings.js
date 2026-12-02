@@ -1,7 +1,7 @@
 "use strict";
 
 const FB_URL = process.env.SETTINGS_FB_URL || "https://system-data-bf026-default-rtdb.asia-southeast1.firebasedatabase.app/wallspectrum_1s_settings.json";
-const SCHEMA_VER = 6;
+const SCHEMA_VER = 7;
 const GROUP_KEYS = ["DRV"];
 
 const SESSION_OPTIONS = [
@@ -47,7 +47,7 @@ const DRV_SCHEMA = [
   { key: "lockMinC1", label: "LOCK MIN C1", scope: "scanner", type: "int", min: 1, max: 500, step: 1, default: 10, persist: true, editable: true, group: "extra" },
   { key: "r0Only", label: "R0 ONLY", scope: "scanner", type: "bool", default: false, persist: true, editable: true, group: "extra" },
   { key: "topLimit", label: "TOP LIMIT", scope: "scanner", type: "int", min: 1, max: 50, step: 1, default: 16, persist: true, editable: true, group: "extra" },
-  { key: "waitLoss", label: "WAIT LOSSES", scope: "trader", type: "int", min: 0, max: 10, step: 1, default: 2, persist: true, editable: true, group: "extra" }
+  { key: "waitLoss", label: "WAIT LOSSES", scope: "trader", type: "int", min: 0, max: 10, step: 1, default: 0, persist: true, editable: true, group: "extra" }
 ];
 
 const GROUP_SCHEMAS = { DRV: DRV_SCHEMA };
@@ -349,7 +349,9 @@ function createSettings(ctx) {
         loadedAny = true;
       }
       if (j.profiles && j.profiles.DRV && typeof j.profiles.DRV === "object") {
-        await apply(j.profiles.DRV, { group: "DRV", persist: false, source: "firebase", noRescan: true });
+        var storedDrv = Object.assign({}, j.profiles.DRV);
+        if (ver < 7) delete storedDrv.waitLoss;
+        await apply(storedDrv, { group: "DRV", persist: false, source: "firebase", noRescan: true });
         loadedAny = true;
       }
       if (ver < SCHEMA_VER) save();
