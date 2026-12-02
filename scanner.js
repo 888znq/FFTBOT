@@ -244,6 +244,25 @@ function dethCsv(deth) {
   return lines.join("\n");
 }
 
+function dethFlatMom(pairs) {
+  var o = {};
+  for (var pk in pairs) {
+    var h = pairs[pk] && pairs[pk].MOM;
+    if (!h) continue;
+    var d = {};
+    for (var l in h) { if (+h[l] > 0) d[l] = +h[l]; }
+    o[pk] = d;
+  }
+  return o;
+}
+
+function dethFlatAdd(dst, src) {
+  for (var pk in src) {
+    var d = dst[pk] || (dst[pk] = {});
+    for (var l in src[pk]) d[l] = (d[l] || 0) + (+src[pk][l] || 0);
+  }
+}
+
 function dethPairCsv(pairs) {
   var lines = ["pair,type,level,deaths"];
   for (var pk in pairs) {
@@ -652,6 +671,91 @@ function createScanner(ctx) {
     return copySig(cur);
   }
 
+  var everBase = {}, everPend = {}, everLoaded = false, everDirty = false, everSaving = false, everSeen = null;
+  var EVER_URL = DETH_FB_BASE + "/EVER/" + groupName + ".json";
+
+  function everView() {
+    var out = {};
+    dethFlatAdd(out, everBase);
+    dethFlatAdd(out, everPend);
+    if (state.deth && state.deth !== everSeen && state.deth.PAIRS) dethFlatAdd(out, dethFlatMom(state.deth.PAIRS));
+    return out;
+  }
+
+  function everRetry() {
+    var t = setTimeout(everSave, 15000);
+    if (t.unref) t.unref();
+  }
+
+  function everSave() {
+    if (!everLoaded || !everDirty || everSaving) return;
+    everSaving = true;
+    everDirty = false;
+    var out = {};
+    for (var pk in everBase) {
+      var o = {};
+      for (var l in everBase[pk]) o["L" + l] = everBase[pk][l];
+      out[pk] = o;
+    }
+    fetch(EVER_URL, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ group: groupName, updatedAt: Date.now(), pairs: out }),
+      signal: AbortSignal.timeout(8000)
+    }).then(function (r) {
+      everSaving = false;
+      if (!r.ok) {
+        everDirty = true;
+        everRetry();
+        ctx.log("EVER_SAVE", "[" + groupName + "] failed HTTP " + r.status);
+        return;
+      }
+      if (everDirty) everSave();
+    }).catch(function (e) {
+      everSaving = false;
+      everDirty = true;
+      everRetry();
+      ctx.log("EVER_SAVE", "[" + groupName + "] failed: " + (e && e.message ? e.message : String(e)));
+    });
+  }
+
+  function everAdd(d) {
+    var flat = dethFlatMom(d.PAIRS || {});
+    dethFlatAdd(everLoaded ? everBase : everPend, flat);
+    everSeen = d;
+    everDirty = true;
+    everSave();
+  }
+
+  function everLoad() {
+    fetch(EVER_URL, { signal: AbortSignal.timeout(8000) }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (j) {
+      var flat = {};
+      var ps = (j && j.pairs && typeof j.pairs === "object") ? j.pairs : {};
+      for (var pk in ps) {
+        var d = {};
+        for (var lk in ps[pk]) {
+          var m = /^L(\d+)$/.exec(lk), n = +ps[pk][lk] || 0;
+          if (m && n > 0) d[+m[1]] = n;
+        }
+        flat[pk] = d;
+      }
+      dethFlatAdd(flat, everPend);
+      everBase = flat;
+      everPend = {};
+      everLoaded = true;
+      ctx.log("EVER_LOAD", "[" + groupName + "] loaded " + Object.keys(flat).length + " pairs");
+      everSave();
+    }).catch(function (e) {
+      ctx.log("EVER_LOAD", "[" + groupName + "] failed: " + (e && e.message ? e.message : String(e)) + ", retry in 15s");
+      var t = setTimeout(everLoad, 15000);
+      if (t.unref) t.unref();
+    });
+  }
+  everLoad();
+
   function saveSession(reason) {
     try {
       var d = state.deth, tot = 0, k;
@@ -659,6 +763,7 @@ function createScanner(ctx) {
       for (k in d.REV) tot += d.REV[k];
       for (k in d.MOM) tot += d.MOM[k];
       if (!tot) return;
+      everAdd(d);
       var key = lastDayEpoch + "_S" + d.sess;
       var rec = { group: groupName, dayEpoch: lastDayEpoch, sess: d.sess, ssMin: cfg.ssMin, minC: cfg.minC, maxC: cfg.maxC, reason: reason, savedAt: Date.now(), csv: dethCsv(d), pairCsv: dethPairCsv(d.PAIRS || {}) };
       var ref = { sess: d.sess, at: rec.savedAt, ok: null };
@@ -978,7 +1083,7 @@ function createScanner(ctx) {
       enabled: cfg.enabled,
       lockEnabled: !disableLock,
       lockSlots: disableLock ? 0 : cfg.lockSlots,
-      deth: { sess: state.deth.sess, REV: state.deth.REV || {}, MOM: state.deth.MOM || {}, REVTOP: state.deth.REVTOP || {}, MOMTOP: state.deth.MOMTOP || {}, LREV: state.deth.LREV || {}, LMOM: state.deth.LMOM || {}, PAIRS: state.deth.PAIRS || {} },
+      deth: { sess: state.deth.sess, REV: state.deth.REV || {}, MOM: state.deth.MOM || {}, REVTOP: state.deth.REVTOP || {}, MOMTOP: state.deth.MOMTOP || {}, LREV: state.deth.LREV || {}, LMOM: state.deth.LMOM || {}, PAIRS: state.deth.PAIRS || {}, EVER: everView() },
       deathSaved: state.lastSaved,
       deathSigs: (opts && opts.type) ? buildDeathSigs(opts, nowS) : null,
       pending: state.pending,
