@@ -2188,7 +2188,7 @@ document.addEventListener("keydown", function (e) {
   var HIDE_AXES = true;
   var AUTO_FIT = true, AUTO_FIT_MAX = 900;
   var SIG_RH = 15;
-  var PADL = 6, PADR = HIDE_AXES ? 0 : 60, PADT = 4, PADB = HIDE_AXES ? 0 : 24, MONO = "'Roboto Mono',monospace";
+  var PADL = HIDE_AXES ? 0 : 6, PADR = HIDE_AXES ? 0 : 60, PADT = HIDE_AXES ? 0 : 4, PADB = HIDE_AXES ? 0 : 24, MONO = "'Roboto Mono',monospace";
   TC.wrap = document.getElementById("tcWrap"); TC.cv = document.getElementById("tcCanvas"); TC.ctx = TC.cv.getContext("2d");
   TC.vw = [{ follow: true, spp: 3, left: 0, yZ: 1, yOff: 0 }, { follow: true, spp: 3, left: 0, yZ: 1, yOff: 0 }];
   function tcVL(pn) { var s = TC.vw[pn] || (TC.vw[pn] = { follow: true, spp: 3, left: 0, yZ: 1, yOff: 0 }); TC.follow = s.follow; TC.spp = s.spp; TC.left = s.left; TC.yZ = s.yZ; TC.yOff = s.yOff; }
@@ -2812,17 +2812,18 @@ document.addEventListener("keydown", function (e) {
           tcVS(gP[mi]);
           var mRows = (mg && Array.isArray(mg.alts) && mg.alts.length) ? mg.alts : (mg ? [mg] : []), mRi, mRx, mNr = Math.max(1, mRows.length), mDy = mh - mNr * SIG_RH;
           ctx.font = "600 11px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "middle";
-          ctx.fillStyle = PAL.k; ctx.fillRect(0, mDy, mw, mNr * SIG_RH);
+          ctx.fillStyle = mpn ? PAL.dn : PAL.up; ctx.fillRect(0, mDy, mw, mNr * SIG_RH);
           if (!mRows.length) {
             mt = getPairDisplayName(gP[mi]).replace(" 1s", "") + " NO SIGNAL";
-            ctx.fillStyle = PAL.up; ctx.fillText(mt, PADL + 2, mDy + SIG_RH / 2 + 0.5);
+            ctx.fillStyle = PAL.k; ctx.fillText(mt, 6, mDy + SIG_RH / 2 + 1);
           } else {
             for (mRi = 0; mRi < mRows.length; mRi++) {
               mRx = mRows[mRi];
               mt = getPairDisplayName(gP[mi]).replace(" 1s", "") + " " + (_isBuyDir(mRx) ? "BUY " : "SELL ") + mRx.type + " C" + mRx.c + " R" + mRx.r + " " + mRx.c1 + "/" + mRx.c2 + " " + mRx.pct + "%";
               ctx.fillStyle = _isBuyDir(mRx) ? PAL.up : PAL.dn;
-              if (mRi > 0) { ctx.globalAlpha = 0.35; ctx.fillRect(0, mDy + mRi * SIG_RH, mw, 1); ctx.globalAlpha = 1; }
-              ctx.fillText(mt, PADL + 2, mDy + mRi * SIG_RH + SIG_RH / 2 + 0.5);
+              ctx.fillRect(0, mDy + mRi * SIG_RH, mw, SIG_RH);
+              ctx.fillStyle = PAL.k; ctx.fillRect(0, mDy + mRi * SIG_RH, mw, 1);
+              ctx.fillText(mt, 6, mDy + mRi * SIG_RH + SIG_RH / 2 + 1);
             }
           }
           ctx.restore();
