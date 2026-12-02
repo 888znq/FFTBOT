@@ -313,14 +313,12 @@ var srvState = {
   backfill: { active: true, pct: 0 },
   pairs: ALL_PAIRS,
   allPairs: ALL_PAIRS,
-  pairGroups: { MTL: MTL_PAIRS, DRV: ALL_PAIRS.filter(function (p) { return MTL_PAIRS.indexOf(p) < 0; }), ALL: ALL_PAIRS },
+  pairGroups: { DRV: ALL_PAIRS },
   readyPairs: [],
   trader: {
     ready: false, mode: "demo", auto: false, stake: 0.50,
     groups: {
-      MTL: { canTrade: true, auto: false, stake: 0.50 },
-      DRV: { canTrade: true, auto: true, stake: 0.35 },
-      ALL: { canTrade: false, auto: false, stake: 0 }
+      DRV: { canTrade: true, auto: true, stake: 0.35 }
     },
     bal: { demo: null, real: null }, cur: { demo: "USD", real: "USD" }
   },
@@ -1314,10 +1312,7 @@ function _lpSyncH() {
   var drift = (Date.now() - (window._rxAt || Date.now())) / 1000, base = +sy.nowSec || Math.floor(Date.now() / 1000);
   var ws = !!srvState.wsConnected, fxC = !!sy.fxClosed, el0 = +sy.elapsed || 0;
   var nB = 0, nL = 0, nS = 0, rows = "", i, p, total = list.length;
-  var grpOf = function (q) {
-    if ((pg.MTL || []).indexOf(q) >= 0) return "MTL";
-    return (pg.DRV || []).indexOf(q) >= 0 ? "DRV" : "ALL";
-  };
+  var grpOf = function (q) { return "DRV"; };
   for (i = 0; i < total; i++) {
     p = list[i];
     var pe = +pend[p] || 0, fl = +fil[p] || 0, closed = sy.closedPairs ? !!sy.closedPairs[p] : (fxC && /^frx/i.test(p));
@@ -1355,7 +1350,7 @@ function _lpSyncH() {
     _tpBox("BF TICKS", _esc((+sy.totalBf || 0).toLocaleString()), G) +
     _tpBox("UPTIME", _esc(_fmtAge(sy.uptime)), G);
   var glob = '<div class="lpSyncRow wrap"><span>GLOBAL</span><span>' + _esc(mode.toUpperCase() + " · BAL " + balT + " · TRADER " + (tr.ready ? "ONLINE" : "WAIT") + " · SETTINGS v" + (srvState.settingsVersion || 0)) + '</span></div>';
-  var grps = ["MTL", "DRV", "ALL"].map(function (g) {
+  var grps = ["DRV"].map(function (g) {
     return '<div class="lpSyncRow wrap"><span>' + g + (g === _viewMode ? " *" : "") + '</span><span>' + _esc(_lpGrpTxt(g)) + '</span></div>';
   }).join("");
   return '<div class="lpSyncH" style="color:' + (allOk ? G : Y) + '">' + (allOk ? "ALL PAIRS BACKFILLED AND SYNCED LIVE" : "SYNC STATUS · NOT ALL PAIRS READY") + '</div>' +

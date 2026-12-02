@@ -15,15 +15,12 @@ const WS_URL = "wss://api.derivws.com/trading/v1/options/ws/public?app_id=1089";
 const DAY_SECS = 86400, PRE_ROLL_SECS = 900, CHUNK_SECS = 4999, BACKFILL_CONCURRENCY = 3;
 const FX_CLOSE_SEC = 20 * 3600 + 56 * 60, FX_OPEN_SUN_SEC = 86400;
 
-// Pair groups: only the 8 Deriv 1HZ volatility pairs are fetched
-const MTL_PAIRS = [];
-const EXTRA_PAIRS = [
+// Pair groups: only the 8 Deriv 1HZ volatility pairs (DRV) are fetched
+const DRV_PAIRS = [
   "1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V"
 ];
-const ALL_PAIRS = MTL_PAIRS.concat(EXTRA_PAIRS);
-const DRV_PAIRS = EXTRA_PAIRS.slice();
-const PAIR_GROUPS = { MTL: MTL_PAIRS, DRV: DRV_PAIRS, ALL: ALL_PAIRS };
-const MTL_SET = new Set(MTL_PAIRS);
+const ALL_PAIRS = DRV_PAIRS.slice();
+const PAIR_GROUPS = { DRV: DRV_PAIRS };
 const PAIR_SET = new Set(ALL_PAIRS);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const nowSec = () => Math.floor(Date.now() / 1000);
@@ -66,9 +63,7 @@ function checkRollover() {
   log("ROLLOVER", `05:30 IST rollover ${activeDayEpoch} -> ${cur}`);
   activeDayEpoch = cur;
   if (scanners) {
-    scanners.MTL.resetForRollover();
     scanners.DRV.resetForRollover();
-    scanners.ALL.resetForRollover();
   }
 }
 setInterval(checkRollover, 1000);
@@ -226,9 +221,7 @@ async function runBackfill(reason, forceFromSec, onlyPairs) {
   }
   if (!queue.length) {
     log("BACKFILL_COMPLETE", `complete (${reason}) - 0 missing chunks`);
-    scanners.MTL.runScan("backfill-0");
     scanners.DRV.runScan("backfill-0");
-    scanners.ALL.runScan("backfill-0");
     return;
   }
   backfillState = { active: true, pct: 0, doneChunks: 0, totalChunks: queue.length, currentPair: queue[0].pair, reason };
@@ -259,12 +252,7 @@ async function runBackfill(reason, forceFromSec, onlyPairs) {
         if (res.ok && t.e < targetDay) preBackfillDay[t.pair] = targetDay;
         await sleep(150);
       }
-      if (bfPending[t.pair] > 0) {
-        bfPending[t.pair]--;
-        if (bfPending[t.pair] === 0) {
-          if (MTL_SET.has(t.pair)) scanners.MTL.runScan("pair-ready:" + t.pair);
-        }
-      }
+      if (bfPending[t.pair] > 0) bfPending[t.pair]--;
       backfillState.doneChunks++;
       backfillState.pct = Math.min(100, Math.round(backfillState.doneChunks / backfillState.totalChunks * 100));
     }
@@ -274,9 +262,7 @@ async function runBackfill(reason, forceFromSec, onlyPairs) {
   backfillSeq++;
   for (const p of ALL_PAIRS) bfPending[p] = 0;
   log("BACKFILL_COMPLETE", `complete (${reason}) - ${backfillState.doneChunks}/${queue.length} chunks` + (failedChunks ? ` (${failedChunks} failed)` : ""));
-  scanners.MTL.runScan("backfill-done");
   scanners.DRV.runScan("backfill-done");
-  scanners.ALL.runScan("backfill-done");
   if (queuedReason) {
     const next = queuedReason, nextForce = queuedForce, nextOnly = queuedOnly;
     queuedReason = null; queuedForce = null; queuedOnly = null;
@@ -367,37 +353,8 @@ function connectLiveWs(isReconnect) {
   });
 }
 
-// ── initialize unified settings, independent group scanners (MTL, ALL) & trader ──
+// ── initialize unified settings, DRV scanner & trader ──
 const settings = createSettings({ log });
-
-const scannerMtl = createScanner({
-  group: "MTL",
-  pairs: MTL_PAIRS,
-  dayTicks,
-  preTicks,
-  filled,
-  bfPending,
-  nowSec,
-  getDayEpoch: () => activeDayEpoch,
-  isPairClosed: pair => pairClosedAt(pair, nowSec()),
-  settings: settings.forGroup("MTL"),
-  log
-});
-
-const scannerAll = createScanner({
-  group: "ALL",
-  disableLock: true,
-  pairs: ALL_PAIRS,
-  dayTicks,
-  preTicks,
-  filled,
-  bfPending,
-  nowSec,
-  getDayEpoch: () => activeDayEpoch,
-  isPairClosed: pair => pairClosedAt(pair, nowSec()),
-  settings: settings.forGroup("ALL"),
-  log
-});
 
 const scannerDrv = createScanner({
   group: "DRV",
@@ -413,8 +370,8 @@ const scannerDrv = createScanner({
   log
 });
 
-const scanners = { MTL: scannerMtl, DRV: scannerDrv, ALL: scannerAll };
-const scanner = scannerAll;
+const scanners = { DRV: scannerDrv };
+const scanner = scannerDrv;
 
 const trader = createTrader({
   pairs: ALL_PAIRS,
@@ -425,7 +382,7 @@ const trader = createTrader({
   nowSec,
   getDayEpoch: () => activeDayEpoch,
   isWsConnected: () => wsConnected,
-  scanner: scannerAll,
+  scanner: scannerDrv,
   scanners,
   settings,
   log
@@ -521,7 +478,6 @@ async function go() {
     var cycTxt = (cfg.minC === cfg.maxC) ? (cfg.minC + 's') : (cfg.minC + '-' + cfg.maxC + 's');
     var trG = tr.groups || {};
     var drvG = trG.DRV || { auto: tr.auto, stake: tr.stake };
-    var mtlG = trG.MTL || { auto: false, stake: 0.50 };
     lg.innerHTML = '<h6>STATUS</h6>' +
       ln('UI', '<a href="/" style="color:#4ade80">OPEN WALLSPECTRUM DASHBOARD</a>') +
       ln('FEED', '<span class=' + sc + '>' + st + '</span> WS ' + (j.wsConnected ? 'up' : 'DOWN') + ' subs ' + j.subscribedCount + '/' + j.totalPairs) +
@@ -818,9 +774,7 @@ server.listen(PORT, async () => {
   log("START", `WallSpectrum server on port ${PORT}, activeDayEpoch ${activeDayEpoch}, ${ALL_PAIRS.length} pairs`);
   await settings.load();
   connectLiveWs(false);
-  scanners.MTL.start();
   scanners.DRV.start();
-  scanners.ALL.start();
   trader.start();
   runBackfill("startup", null);
 });
