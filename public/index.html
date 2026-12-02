@@ -2364,11 +2364,13 @@ document.addEventListener("keydown", function (e) {
     var tkA = Math.max(0, tkSB.a), tkB = Math.min(86400, tkSB.b);
     if (AUTO_FIT) {
       var afNow = Math.max(tkA, Math.min(tkB - 1, nowSec)), afStart = Math.max(tkA, afNow - AUTO_FIT_MAX), afEnd = afNow, afPl = null, afLen, afSp;
-      if (sg) {
-        afPl = tcPlan(sg, ap, Math.min(nowSec - 1, ap.length - 1, 86399), 86400, apLast);
+      var afAll = (sg && Array.isArray(sg.alts) && sg.alts.length) ? sg.alts : (sg ? [sg] : []), afI, afSg;
+      for (afI = 0; afI < afAll.length; afI++) {
+        afSg = afAll[afI];
+        afPl = tcPlan(afSg, ap, Math.min(nowSec - 1, ap.length - 1, 86399), 86400, apLast);
         if (afPl.kind === "FUT") afEnd = Math.max(afEnd, Math.min(afPl.idx, afNow + AUTO_FIT_MAX));
         afPl.hist.forEach(function (hh0) {
-          if (hh0.i >= afStart && hh0.i + sg.c > afEnd) afEnd = Math.min(hh0.i + sg.c, afNow + AUTO_FIT_MAX);
+          if (hh0.i >= afStart && hh0.i + afSg.c > afEnd) afEnd = Math.min(hh0.i + afSg.c, afNow + AUTO_FIT_MAX);
         });
       }
       afLen = Math.max(30, afEnd - afStart) / 0.7;

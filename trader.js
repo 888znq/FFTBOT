@@ -669,7 +669,6 @@ function createTrader(ctx) {
         if (!x) continue;
         if (x.type !== "MOM" && x.type !== "REV") continue;
         var pair = x.pair;
-        if (openPairs[pair]) continue;
         if (ctx.bfPending[pair] > 0) continue;
         var ap = ctx.dayTicks[pair];
         var pre = ctx.preTicks[pair];
@@ -682,7 +681,6 @@ function createTrader(ctx) {
         var key = grp + "|" + pair + "|" + x.type + "|" + x.c + "|" + x.r + "|" + x.s1 + "|" + x.col + "|" + pl.idx;
         if (firedKeys.has(key) || inFlightKeys.has(key)) continue;
 
-        openPairs[pair] = 1;
         inFlightKeys.add(key);
         firedKeys.add(key);
         var up = x.type === "REV" ? x.col === "R" : x.col === "G";
