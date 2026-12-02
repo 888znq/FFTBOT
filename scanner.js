@@ -1131,22 +1131,16 @@ function createScanner(ctx) {
       state.allSigs.forEach(function (tax) { if (tax && tax.locked) pbTrade[sigKey(tax)] = 1; });
       for (pbK = 0; pbK < allSigAcc.length; pbK++) {
         pbX = allSigAcc[pbK];
-        if (!pbX || !pbX.pair || !pbCnt[pbX.type] || (+pbX.c1 || 0) <= 0 || (+pbX.pct || 0) < pbMin) continue;
-        if ((pbCnt[pbX.type][pbX.pair] || 0) >= 2 || pbRes[pbX.type].length >= 16) continue;
-        pbCnt[pbX.type][pbX.pair] = (pbCnt[pbX.type][pbX.pair] || 0) + 1;
-        pbUsed[sigKey(pbX)] = 1;
-        pbRes[pbX.type].push(pbX);
-      }
-      for (pbK = 0; pbK < allSigAcc.length; pbK++) {
-        pbX = allSigAcc[pbK];
-        if (!pbX || !pbX.pair || !pbRes[pbX.type] || (+pbX.c1 || 0) <= 0 || (+pbX.pct || 0) < pbMin || pbRes[pbX.type].length >= 16 || pbUsed[sigKey(pbX)]) continue;
-        pbUsed[sigKey(pbX)] = 1;
+        if (!pbX || !pbX.pair || !pbRes[pbX.type] || (+pbX.c1 || 0) <= 0) continue;
+        var pbPcK = pbX.pair + "|" + pbX.type + "|" + pbX.col;
+        if (pbUsed[pbPcK]) continue;
+        pbUsed[pbPcK] = 1;
         pbRes[pbX.type].push(pbX);
       }
       state.pairTop = {};
       ["REV", "MOM"].forEach(function (pbT) {
         pbRes[pbT].sort(wsRankGlobal);
-        var pbList = pbRes[pbT];
+        var pbList = pbRes[pbT].slice(0, 16);
         var pbHk = heldPairTop[pbT] || "";
         if (pbList.length > 1 && pbHk) {
           var pbHi = -1;

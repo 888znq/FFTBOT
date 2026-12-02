@@ -541,6 +541,7 @@ function _dropClosedSigs(j) {
     s.allSigsMom = clean(s.allSigsMom);
     s.wideSigs = clean(s.wideSigs);
     s.boxSigs = clean(s.boxSigs);
+    if (s.pairTop && typeof s.pairTop === "object") s.pairTop = { REV: clean(s.pairTop.REV), MOM: clean(s.pairTop.MOM) };
     var lk = s.lock;
     if (!lk || typeof lk !== "object") return;
     lk.buys = clean(lk.buys);
@@ -3054,7 +3055,15 @@ document.addEventListener("keydown", function (e) {
     ctx.globalAlpha = 1;
     ctx.font = "600 11px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "middle";
     for (tI = 0; tI < 2; tI++) {
-      tL = (tI === 0 ? tPt.REV : tPt.MOM) || [];
+      tL = [];
+      var tSrcL = (tI === 0 ? tPt.REV : tPt.MOM) || [], tSeenK = {}, tZi, tZk;
+      for (tZi = 0; tZi < tSrcL.length && tL.length < 16; tZi++) {
+        if (!tSrcL[tZi] || !tSrcL[tZi].pair || tSrcL[tZi].type !== (tI === 0 ? "REV" : "MOM")) continue;
+        tZk = tSrcL[tZi].pair + "|" + tSrcL[tZi].col;
+        if (tSeenK[tZk]) continue;
+        tSeenK[tZk] = 1;
+        tL.push(tSrcL[tZi]);
+      }
       tX = tI === 0 ? 0 : tHw;
       tW = tI === 0 ? tHw : W - tHw;
       for (tJ = 0; tJ < 16; tJ++) {
