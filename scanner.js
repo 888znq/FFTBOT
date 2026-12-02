@@ -678,9 +678,8 @@ function createScanner(ctx) {
 
   function lockOk(x) {
     return !!x && (x.type === "MOM" || x.type === "REV") && (+x.s1 === LOCKED_LVL) &&
-      sig100(x) &&
       wsWins(x) > 0 && wsNet(x) >= 0 &&
-      (+x.c1 || 0) > 0 && (+x.pct || 0) >= Math.max(MIN_SIG_PCT, cfg.lockMinPct);
+      (+x.c1 || 0) > 0 && (+x.pct || 0) >= (Number(cfg.lockMinPct) || 0);
   }
 
   function holdLock(held, all, now) {
@@ -946,7 +945,7 @@ function createScanner(ctx) {
         }
       }
 
-      const allCand = buyCand.concat(sellCand);
+      const allCand = allSigAcc.filter(function (x) { return x && (+x.c1 || 0) > 0 && (+x.pct || 0) >= (Number(cfg.lockMinPct) || 0); }).map(function (x) { return Object.assign({}, x); });
       const bestPerPair = wsBuild(tableCand, LOCKED_LVL, Math.max(cfg.topLimit * 4, ctx.pairs.length * 2)).sort(wsRankC2);
       let buyTop = bestPerPair.filter(wsIsBuy).slice(0, cfg.topLimit);
       let sellTop = bestPerPair.filter(x => !wsIsBuy(x)).slice(0, cfg.topLimit);
