@@ -2765,6 +2765,13 @@ document.addEventListener("keydown", function (e) {
 
   var TC_CORR_COLS = ["#00e5ff", "#ffb300", "#ff4081", "#b388ff", "#69f0ae", "#ffee58", "#ff7043", "#40c4ff", "#e040fb", "#aeea00"];
   var HIDE_CORR_LEGEND = true;
+  window._tcFocusPair = "";
+  document.addEventListener("click", function (fe) {
+    var fRow = fe.target && fe.target.closest ? fe.target.closest("tr.highlight-gem[data-k]") : null;
+    var fSig = (fRow && window._wpTmrMap) ? window._wpTmrMap[fRow.getAttribute("data-k")] : null;
+    window._tcFocusPair = (fSig && fSig.pair) ? String(fSig.pair) : "";
+    if (window.tcRedraw) window.tcRedraw();
+  }, true);
   function tcCorrR(a, b) {
     var n = Math.min(a.length, b.length), i, sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0, x, y, d;
     if (n < 3) return 0;
@@ -2774,6 +2781,8 @@ document.addEventListener("keydown", function (e) {
   }
   function tcCorrDraw(ctx, W, H, dpr) {
     var sc = _curScan(), pl = (Array.isArray(sc.gridPairs) && sc.gridPairs.length) ? sc.gridPairs : _curPairs();
+    var plAll = pl, fcP = window._tcFocusPair || "";
+    if (fcP && plAll.indexOf(fcP) >= 0) pl = [fcP];
     var nowS = Math.floor(Date.now() / 1000) - currentStartTsUtc, SB = _ssBounds(_ssSel);
     var a = Math.max(0, SB.a), end = Math.min(nowS, Math.min(86400, SB.b) - 1), mode = window._tcCorrMode ? 1 : 0;
     var TXT = "#dfe6ff", i, j, k, q, p, ap, i0, p0, last, arr, vals, rets, sd, dm, dd, mn = 0, mx = 0, ser = [];
@@ -2821,7 +2830,7 @@ document.addEventListener("keydown", function (e) {
         if (q < mn) mn = q;
         if (q > mx) mx = q;
       }
-      ser.push({ p: p, name: getPairDisplayName(p).replace(" 1s", ""), col: TC_CORR_COLS[ser.length % TC_CORR_COLS.length], v: vals, r: rets });
+      ser.push({ p: p, name: getPairDisplayName(p).replace(" 1s", ""), col: TC_CORR_COLS[Math.max(0, plAll.indexOf(p)) % TC_CORR_COLS.length], v: vals, r: rets });
     }
     if (!ser.length) {
       ctx.fillStyle = TXT; ctx.fillText("COMBINED TICK CHART - SYNCING TICKS...", 12, 20);
@@ -2921,7 +2930,7 @@ document.addEventListener("keydown", function (e) {
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.beginPath(); ctx.arc(xs, yOf(sr.v[Math.round(k0)]), 3, 0, 6.283); ctx.fillStyle = PAL.k; ctx.fill(); ctx.stroke();
-        if (hn === hs.length - 1) {
+        if (hs.length) {
           up = sg.type === "REV" ? sg.col === "R" : sg.col === "G";
           txt = up ? "BUY" : "SELL";
           tw = ctx.measureText(txt).width + 8;
