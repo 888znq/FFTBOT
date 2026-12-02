@@ -1341,7 +1341,18 @@ function _rptLayout() {
     if (ek.best > eb) { eb = ek.best; es = L[i]; }
   }
   for (i = 0; i < eb && i < 40; i++) ed += '<span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:' + PAL.dn + ';outline:2px solid #fff;outline-offset:1px;margin:0 3px"></span>';
-  h += '<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><div style="padding:8px 14px;border:2px solid ' + PAL.dn + ';border-radius:4px;font-weight:800;color:' + PAL.dn + ';display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px"><span style="letter-spacing:.08em">EVER MAX LOSS STREAK ' + eb + (es ? ' · S' + es.sess : '') + '</span><span style="display:flex;flex-wrap:wrap;align-items:center;gap:4px">' + ed + '</span></div></div>';
+  var wb = 0, ws = null, wr = 0, wd = "", wq, wi;
+  for (i = 0; i < L.length; i++) {
+    wq = String(L[i].seq || "");
+    wr = 0;
+    for (wi = 0; wi < wq.length; wi++) {
+      if (wq.charAt(wi) === "W") { wr++; if (wr > wb) { wb = wr; ws = L[i]; } } else { wr = 0; }
+    }
+  }
+  for (i = 0; i < wb && i < 40; i++) wd += '<span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:' + PAL.up + ';outline:2px solid #fff;outline-offset:1px;margin:0 3px"></span>';
+  h += '<div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-bottom:10px">' +
+    '<div style="padding:8px 14px;border:2px solid ' + PAL.up + ';border-radius:4px;font-weight:800;color:' + PAL.up + ';display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px"><span style="letter-spacing:.08em">EVER MAX WIN STREAK ' + wb + (ws ? ' · S' + ws.sess : '') + '</span><span style="display:flex;flex-wrap:wrap;align-items:center;gap:4px">' + wd + '</span></div>' +
+    '<div style="padding:8px 14px;border:2px solid ' + PAL.dn + ';border-radius:4px;font-weight:800;color:' + PAL.dn + ';display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px"><span style="letter-spacing:.08em">EVER MAX LOSS STREAK ' + eb + (es ? ' · S' + es.sess : '') + '</span><span style="display:flex;flex-wrap:wrap;align-items:center;gap:4px">' + ed + '</span></div></div>';
   if (_rptView === "ever") h += '<div style="padding:4px 2px;font-size:10px;font-weight:800;letter-spacing:.1em;opacity:.75">LONGEST LOSS STREAK EVER (LAST ' + L.length + ' SAVED SESSIONS)</div>';
   return h + '<div style="min-height:60vh">' + _rptSesBlock(sel, true) + '</div>';
 }
