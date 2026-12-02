@@ -1027,6 +1027,17 @@ function createScanner(ctx) {
         dedSeen[dedK] = 1;
         dedOut.push(allSigAcc[dedI]);
       }
+      dedOut.sort(function (a, b) {
+        return ((+b.c1 || 0) - (+a.c1 || 0))
+          || (wsPctOf(b) - wsPctOf(a))
+          || (wsC2(a) - wsC2(b))
+          || (wsFirst(a) - wsFirst(b))
+          || ((+a.c || 0) - (+b.c || 0))
+          || ((+a.r || 0) - (+b.r || 0))
+          || String(a.pair || "").localeCompare(String(b.pair || ""))
+          || String(a.type || "").localeCompare(String(b.type || ""))
+          || String(a.col || "").localeCompare(String(b.col || ""));
+      });
       state.allSigs = dedOut.map(function (x) { x.first = x.fs || now; return x; });
       state.scannedPairs = scanned;
       state.deth = { sess: sess, REV: dethRevAcc, MOM: dethMomAcc, REVTOP: dethTopRow(dethRevRowAcc), MOMTOP: dethTopRow(dethMomRowAcc), LREV: leftRevAcc, LMOM: leftMomAcc, LMOMP: leftMomPairAcc, PAIRS: dethPairAcc };
