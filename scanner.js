@@ -1002,19 +1002,25 @@ function createScanner(ctx) {
             lockPicks.unshift(htSig);
           }
         }
-        var tblTop = {};
-        for (var tti = 0; tti < allSigAcc.length; tti++) {
-          var ttx = allSigAcc[tti];
+        var tblTop = { REV: [], MOM: [] };
+        var tblSeen = {};
+        var tblSrc = allSigAcc.slice().sort(wsRankTbl);
+        for (var tti = 0; tti < tblSrc.length; tti++) {
+          var ttx = tblSrc[tti];
           if (!ttx || (ttx.type !== "REV" && ttx.type !== "MOM")) continue;
           if ((+ttx.c1 || 0) <= 0 || wsPctOf(ttx) < cfg.lockMinPct) continue;
-          if (!tblTop[ttx.type] || wsRankTbl(ttx, tblTop[ttx.type]) < 0) tblTop[ttx.type] = ttx;
+          var ttk = ttx.pair + "|" + ttx.type + "|" + ttx.col;
+          if (tblSeen[ttk]) continue;
+          tblSeen[ttk] = 1;
+          if (tblTop[ttx.type].length < 3) tblTop[ttx.type].push(ttx);
         }
         lockPicks = [];
         ["REV", "MOM"].forEach(function (tt) {
-          if (!tblTop[tt]) return;
-          var tcp = copySig(tblTop[tt]);
-          tcp.first = tcp.fs ? tcp.fs : (tcp.first || now);
-          lockPicks.push(tcp);
+          tblTop[tt].forEach(function (tsx) {
+            var tcp = copySig(tsx);
+            tcp.first = tcp.fs ? tcp.fs : (tcp.first || now);
+            lockPicks.push(tcp);
+          });
         });
         lockPicks.sort(wsRankTbl);
         lockPicks = lockPicks.slice(0, Math.max(1, Number(cfg.lockSlots) || LOCK_SLOTS));
