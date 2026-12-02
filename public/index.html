@@ -2942,14 +2942,6 @@ document.addEventListener("keydown", function (e) {
           ctx.globalAlpha = 1;
           ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash([]);
           ctx.beginPath(); ctx.moveTo(xs, dvEy); ctx.lineTo(xe, dvEy); ctx.stroke();
-          dvM = (sr.v[dvK1] - dvEv) * (dvB ? 1 : -1);
-          txt = (dvM >= 0 ? "+" : "") + dvM.toFixed(mode ? 1 : 3) + (mode ? "" : "%");
-          ctx.font = "600 9px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "middle";
-          dvTw = ctx.measureText(txt).width + 6;
-          dvTx = xs + 3;
-          dvTy = Math.max(y0 + 8, Math.min(y1 - 8, dvEy + 10));
-          ctx.fillStyle = PAL.k; ctx.fillRect(dvTx, dvTy - 6, dvTw, 12);
-          ctx.fillStyle = dvM >= 0 ? PAL.up : PAL.dn; ctx.fillText(txt, dvTx + 3, dvTy);
           ctx.restore();
         }
         ctx.strokeStyle = col;
