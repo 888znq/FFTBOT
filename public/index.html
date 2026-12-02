@@ -2914,7 +2914,7 @@ document.addEventListener("keydown", function (e) {
         y2b = yOf(lo2) + 3;
         if (y2b - y1b < 8) { y1b -= 4; y2b += 4; }
         win = tcWin(sg.type, hh.res);
-        col = win === "win" ? PAL.up : (win === "loss" ? PAL.dn : sr.col);
+        col = sr.col;
         ctx.strokeStyle = col;
         ctx.setLineDash((win === "pending" || win === "none") ? [3, 3] : []);
         bxRR(ctx, xs, y1b, xe - xs, y2b - y1b, 5);
@@ -2967,7 +2967,7 @@ document.addEventListener("keydown", function (e) {
       trXs = xOf(trK0); trXe = Math.max(trXs + 6, xOf(trK1));
       trY1 = yOf(trHi) - 3; trY2 = yOf(trLo) + 3;
       if (trY2 - trY1 < 8) { trY1 -= 4; trY2 += 4; }
-      trC = trT.status === "won" ? PAL.up : (trT.status === "lost" ? PAL.dn : trS.col);
+      trC = trS.col;
       ctx.strokeStyle = trC; ctx.lineWidth = 1;
       bxRR(ctx, trXs, trY1, trXe - trXs, trY2 - trY1, 5); ctx.stroke();
       ctx.beginPath(); ctx.arc(trXs, yOf(trS.v[Math.round(trK0)]), 3.5, 0, 6.283); ctx.fillStyle = PAL.k; ctx.fill(); ctx.stroke();
