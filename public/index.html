@@ -1396,7 +1396,7 @@ function _rptStreakLine(st, big) {
 }
 function _rptSesBlock(s, big) {
   var q = String(s.seq || "").replace(/O/g, ""), st = _rptStreak(q);
-  var head = '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border-bottom:1px solid currentColor;font-weight:700;white-space:nowrap;overflow:hidden;color:' + _rptCol(s.net) + '"><span>' + _esc(s.date) + ' · S' + s.sess + ' · ' + _istT(s.a).slice(0, 5) + '-' + _istT(s.b).slice(0, 5) + '</span><span>' + s.n + ' TR · W' + s.w + ' L' + s.l + ' · WR ' + _rptWr(s.w, s.l) + '</span><span>' + (s.firstT ? _istT(s.firstT) : "--") + ' → ' + (s.lastT ? _istT(s.lastT) : "--") + '</span><span>' + _tpSgn(s.net) + '</span></div>';
+  var head = '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border-bottom:1px solid currentColor;font-weight:700;white-space:nowrap;overflow:hidden;color:' + _rptCol(s.net) + '"><span>' + _esc(s.date) + ' · S' + s.sess + (s.rng ? ' · C' + _esc(s.rng) + 's' : '') + ' · ' + _istT(s.a).slice(0, 5) + '-' + _istT(s.b).slice(0, 5) + '</span><span>' + s.n + ' TR · W' + s.w + ' L' + s.l + ' · WR ' + _rptWr(s.w, s.l) + '</span><span>' + (s.firstT ? _istT(s.firstT) : "--") + ' → ' + (s.lastT ? _istT(s.lastT) : "--") + '</span><span>' + _tpSgn(s.net) + '</span></div>';
   return '<div style="margin-bottom:10px;border:1px solid rgba(128,128,128,.35);border-radius:8px;overflow:hidden">' + head + _rptStreakLine(st, big) + _rptDotsX(q, st, big) + '</div>';
 }
 function _rptBar() {

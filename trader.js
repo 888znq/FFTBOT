@@ -166,11 +166,20 @@ function createTrader(ctx) {
     return r.json();
   }
 
-  function rptBuild(rec, key) {
+  function curRng() {
+    const c = ctx.scanner && ctx.scanner.cfg ? ctx.scanner.cfg : null;
+    return c ? (Math.round(+c.minC) + "-" + Math.round(+c.maxC)) : "";
+  }
+
+  function rptBuild(rec, key, rng) {
     if (!rec || typeof rec !== "object") return null;
     const meta = rec.meta || {};
     const tm = (rec.trades && typeof rec.trades === "object") ? rec.trades : {};
-    const list = Object.keys(tm).map(function (k) { return tm[k]; }).filter(function (x) { return x && x.id; });
+    const rngOf = function (x) {
+      const sg0 = (x.sig && typeof x.sig === "object") ? x.sig : {};
+      return sg0.rng || ((meta.minC != null && meta.maxC != null) ? (Math.round(+meta.minC) + "-" + Math.round(+meta.maxC)) : "");
+    };
+    const list = Object.keys(tm).map(function (k) { return tm[k]; }).filter(function (x) { return x && x.id && (!rng || rngOf(x) === rng); });
     list.sort(function (a, b) { return ((+a.t0 || 0) - (+b.t0 || 0)) || (String(a.id) < String(b.id) ? -1 : 1); });
     const km = /^(\d+)_S(\d+)_M(\d+)$/.exec(key || "");
     const day = +meta.day || (km ? +km[1] : 0);
@@ -232,7 +241,8 @@ function createTrader(ctx) {
       n: rows.length, w: w, l: l, o: o, net: r2(net),
       firstT: rows.length ? rows[0].t0 : 0, lastT: rows.length ? rows[rows.length - 1].t0 : 0,
       avgDly: dn ? Math.round(dsum / dn * 10) / 10 : null, dd: r2(dd), ls: ls,
-      seq: rows.map(function (rw) { return rw.res; }).join("")
+      seq: rows.map(function (rw) { return rw.res; }).join(""),
+      rng: rng || ""
     };
     return { key: key, head: head, meta: meta, trades: rows, by: { type: arr(gm.type), dir: arr(gm.dir), cyc: arr(gm.cyc), pair: arr(gm.pair), slot: arr(gm.slot) } };
   }
@@ -245,9 +255,10 @@ function createTrader(ctx) {
     const top = keys.slice(0, 30);
     const recs = await Promise.all(top.map(function (k) { return rptFetch("/" + k + ".json").catch(function () { return null; }); }));
     const out = [];
+    const rngNow = curRng();
     for (let i = 0; i < top.length; i++) {
-      const b = rptBuild(recs[i], top[i]);
-      if (b) out.push(b.head);
+      const b = rptBuild(recs[i], top[i], rngNow);
+      if (b && b.head.n > 0) out.push(b.head);
     }
     out.sort(function (x, y) { return (y.a - x.a) || (y.lastT - x.lastT); });
     return out;
@@ -675,7 +686,7 @@ function createTrader(ctx) {
         inFlightKeys.add(key);
         firedKeys.add(key);
         var up = x.type === "REV" ? x.col === "R" : x.col === "G";
-        var sigMeta = { type: x.type, col: x.col, c: x.c, r: x.r, c1: +x.c1 || 0, c2: +x.c2 || 0, pct: +x.pct || 0, slot: s + 1, fireAt: dayEpoch + pl.idx, first: +(x.first || x.fs) || 0 };
+        var sigMeta = { rng: Math.round(+sc.cfg.minC) + "-" + Math.round(+sc.cfg.maxC), type: x.type, col: x.col, c: x.c, r: x.r, c1: +x.c1 || 0, c2: +x.c2 || 0, pct: +x.pct || 0, slot: s + 1, fireAt: dayEpoch + pl.idx, first: +(x.first || x.fs) || 0 };
         (function (k, stAmt, durSec, sym, gName, isUp, sm) {
           placeTrade(isUp ? "BUY" : "SELL", stAmt, durSec, sym, gName, sm).finally(() => {
             inFlightKeys.delete(k);
