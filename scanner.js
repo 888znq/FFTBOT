@@ -433,6 +433,17 @@ function wsPickLocks(buyList, sellList, slots) {
   };
 }
 
+function wsRankTbl(a, b) {
+  return (wsPctOf(b) - wsPctOf(a))
+    || ((+b.c1 || 0) - (+a.c1 || 0))
+    || (wsC2(a) - wsC2(b))
+    || ((+a.c || 0) - (+b.c || 0))
+    || ((+a.r || 0) - (+b.r || 0))
+    || String(a.pair || "").localeCompare(String(b.pair || ""))
+    || String(a.type || "").localeCompare(String(b.type || ""))
+    || String(a.col || "").localeCompare(String(b.col || ""));
+}
+
 function wsPinLocksTop(list, locks, topLimit) {
   var lim = Math.max(1, Number(topLimit) || TOP_LIMIT);
   if (!locks || !locks.length) return list.slice(0, lim);
@@ -964,7 +975,7 @@ function createScanner(ctx) {
         for (var lpi = 0; lpi < lockPool.length; lpi++) {
           var lpx = lockPool[lpi];
           var lpxk = lpx.pair + "|" + lpx.type;
-          if (!bestLockByPair[lpxk] || wsRank(lpx, bestLockByPair[lpxk]) < 0) bestLockByPair[lpxk] = lpx;
+          if (!bestLockByPair[lpxk] || wsRankTbl(lpx, bestLockByPair[lpxk]) < 0) bestLockByPair[lpxk] = lpx;
         }
         var lockPicks = [];
         for (var lpk in bestLockByPair) {
@@ -980,7 +991,7 @@ function createScanner(ctx) {
           lpCur.first = lpCur.fs ? lpCur.fs : ((lpCur === lpKeep && lpOld && lpOld.first) ? lpOld.first : (lpCur.first || now));
           lockPicks.push(copySig(lpCur));
         }
-        lockPicks.sort(wsRank);
+        lockPicks.sort(wsRankTbl);
         if (lockPicks.length > 1 && heldTopKey) {
           var htIdx = -1;
           for (var hti = 0; hti < lockPicks.length; hti++) {
@@ -991,6 +1002,12 @@ function createScanner(ctx) {
             lockPicks.unshift(htSig);
           }
         }
+        var lockTypeSeen = {};
+        lockPicks = lockPicks.filter(function (x) {
+          if (lockTypeSeen[x.type]) return false;
+          lockTypeSeen[x.type] = 1;
+          return true;
+        });
         lockPicks = lockPicks.slice(0, Math.max(1, Number(cfg.lockSlots) || LOCK_SLOTS));
         heldTopKey = lockPicks.length ? sigKey(lockPicks[0]) : null;
         var nextHeldMap = {};

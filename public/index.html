@@ -864,7 +864,20 @@ function renderTables() {
   }
   var buyLocks = ((Array.isArray(lk.buys) && lk.buys.length) ? lk.buys : [lk.buy]).filter(function (x) { return x && +x.s1 === lvl && (x.type === "MOM" || x.type === "REV") && (+x.pct || 0) >= 100 && c2Key(x) === 0; }).slice(0, lockSlots);
   var sellLocks = ((Array.isArray(lk.sells) && lk.sells.length) ? lk.sells : [lk.sell]).filter(function (x) { return x && +x.s1 === lvl && (x.type === "MOM" || x.type === "REV") && (+x.pct || 0) >= 100 && c2Key(x) === 0; }).slice(0, lockSlots);
-  var allLocks = buyLocks.concat(sellLocks);
+  var allLocks = buyLocks.concat(sellLocks).sort(function (a, b) {
+    return ((+b.pct || 0) - (+a.pct || 0))
+      || ((+b.c1 || 0) - (+a.c1 || 0))
+      || (c2Key(a) - c2Key(b))
+      || ((+a.c || 0) - (+b.c || 0))
+      || ((+a.r || 0) - (+b.r || 0))
+      || String(a.pair).localeCompare(String(b.pair));
+  });
+  var lkTypeSeen = {};
+  allLocks = allLocks.filter(function (x) {
+    if (lkTypeSeen[x.type]) return false;
+    lkTypeSeen[x.type] = 1;
+    return true;
+  });
   var buyDir = allLocks.filter(function (x) { return isBuySig(x); });
   var sellDir = allLocks.filter(function (x) { return !isBuySig(x); });
   var buyDirPairs = {}, sellDirPairs = {};
