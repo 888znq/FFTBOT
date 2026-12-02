@@ -1315,7 +1315,77 @@ function _rptCompact(r) {
   if (!r.trades || !r.trades.length) h += '<div style="padding:6px;opacity:.7">NO TRADES IN THIS SESSION</div>';
   return h + '</div>';
 }
+var _rptView = "now";
+function _rptStreak(q) {
+  var i, best = 0, bs = 0, run = 0, rs = 0, aw = 0, al = 0, ch;
+  for (i = 0; i < q.length; i++) {
+    if (q.charAt(i) === "L") {
+      if (run === 0) rs = i;
+      run++;
+      if (run > best) { best = run; bs = rs; }
+    } else {
+      run = 0;
+    }
+  }
+  if (best > 0) {
+    for (i = bs + best; i < q.length; i++) {
+      ch = q.charAt(i);
+      if (ch === "W") aw++;
+      else if (ch === "L") al++;
+    }
+  }
+  return { best: best, bs: bs, aw: aw, al: al, n: q.length };
+}
+function _rptDotsX(q, st, big) {
+  var i, d = "", ch, hot, col, sz;
+  for (i = 0; i < q.length; i++) {
+    ch = q.charAt(i);
+    hot = st.best > 0 && i >= st.bs && i < st.bs + st.best;
+    col = ch === "W" ? PAL.up : (ch === "L" ? PAL.dn : "#888");
+    sz = hot ? (big ? 28 : 22) : (big ? 16 : 12);
+    d += '<span style="display:inline-block;width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;background:' + col + (hot ? ';outline:3px solid #fff;outline-offset:2px;margin:0 3px' : '') + '"></span>';
+  }
+  return '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px 12px">' + d + '</div>';
+}
+function _rptStreakLine(st, big) {
+  var lc = st.best >= 3 ? PAL.dn : PAL.up;
+  var t = st.best > 0 ? ("MAX LOSS STREAK " + st.best) : "NO LOSSES";
+  var a = st.best > 0 ? ('<span style="color:' + PAL.up + '">AFTER IT: ' + st.aw + 'W ' + st.al + 'L</span>') : "";
+  return '<div style="display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;padding:8px 10px 0;font-weight:800;letter-spacing:.08em"><span style="font-size:' + (big ? 26 : 15) + 'px;color:' + lc + '">' + t + '</span><span style="font-size:' + (big ? 15 : 12) + 'px">' + a + '</span></div>';
+}
+function _rptSesBlock(s, big) {
+  var q = String(s.seq || ""), st = _rptStreak(q);
+  var head = '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border-bottom:1px solid currentColor;font-weight:700;white-space:nowrap;overflow:hidden;color:' + _rptCol(s.net) + '"><span>' + _esc(s.date) + ' · S' + s.sess + ' · ' + _istT(s.a).slice(0, 5) + '-' + _istT(s.b).slice(0, 5) + '</span><span>' + s.n + ' TR · W' + s.w + ' L' + s.l + ' · WR ' + _rptWr(s.w, s.l) + '</span><span>' + (s.firstT ? _istT(s.firstT) : "--") + ' → ' + (s.lastT ? _istT(s.lastT) : "--") + '</span><span>' + _tpSgn(s.net) + '</span></div>';
+  return '<div style="margin-bottom:10px;border:1px solid rgba(128,128,128,.35);border-radius:8px;overflow:hidden">' + head + _rptStreakLine(st, big) + _rptDotsX(q, st, big) + '</div>';
+}
+function _rptBar() {
+  var b = function (v, lbl) {
+    var on = _rptView === v;
+    return '<button type="button" class="rpBtn" data-rp="v-' + v + '" style="' + (on ? 'background:var(--up);color:var(--k)' : '') + '">' + lbl + '</button>';
+  };
+  return '<div style="display:flex;gap:8px;margin-bottom:10px">' + b("now", "NOW") + b("past", "+ PAST") + b("ever", "EVER") + '</div>';
+}
 function _rptRender() {
+  var body = document.getElementById("rptBody");
+  if (!body) return;
+  var L = _rptSt.list || [], h = _rptBar(), i, st, bestS = null, bestSt = null;
+  if (!L.length) {
+    h += '<div style="padding:10px;opacity:.7">NO SAVED SESSION TRADES YET. TRADES ARE RECORDED FROM THE NEXT AUTO TRADE ONWARD.</div>';
+  } else if (_rptView === "ever") {
+    for (i = 0; i < L.length; i++) {
+      st = _rptStreak(String(L[i].seq || ""));
+      if (!bestSt || st.best > bestSt.best) { bestSt = st; bestS = L[i]; }
+    }
+    h += '<div style="padding:4px 2px;font-size:10px;font-weight:800;letter-spacing:.1em;opacity:.75">LONGEST LOSS STREAK EVER (LAST ' + L.length + ' SAVED SESSIONS)</div>';
+    h += bestS ? _rptSesBlock(bestS, true) : "";
+  } else if (_rptView === "past") {
+    for (i = 0; i < L.length; i++) h += _rptSesBlock(L[i], false);
+  } else {
+    h += _rptSesBlock(L[0], true);
+  }
+  body.innerHTML = h;
+}
+function _rptRenderOld() {
   var body = document.getElementById("rptBody");
   if (!body) return;
   var L = _rptSt.list || [], h = "";
@@ -1429,6 +1499,7 @@ function _rptEnsure() {
     else if (act === "refresh") _rptLoadList(false);
     else if (act === "csv") _rptExport();
     else if (act === "copy") _rptCopy();
+    else if (act === "v-now" || act === "v-past" || act === "v-ever") { _rptView = act.slice(2); _rptRender(); }
   });
   document.body.appendChild(el);
   return el;
