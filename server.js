@@ -683,6 +683,32 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (pathname === "/rptlist" || pathname === "/rpt") {
+    try {
+      if (pathname === "/rptlist") {
+        sendJson(res, 200, { ok: true, list: await trader.reportList() });
+        return;
+      }
+      const rptKey = String(u.searchParams.get("key") || "");
+      if (!/^\d+_S\d+_M\d+$/.test(rptKey)) { sendJson(res, 400, { ok: false, error: "Invalid key" }); return; }
+      const rptRep = await trader.reportGet(rptKey);
+      if (!rptRep) { sendJson(res, 404, { ok: false, error: "Not found" }); return; }
+      if (u.searchParams.get("fmt") === "csv") {
+        res.writeHead(200, {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": "attachment; filename=\"session_" + rptKey + ".csv\"",
+          "Cache-Control": "no-store"
+        });
+        res.end(trader.reportCsv(rptRep));
+        return;
+      }
+      sendJson(res, 200, { ok: true, report: rptRep });
+    } catch (e) {
+      sendJson(res, 502, { ok: false, error: e && e.message ? e.message : "Storage error" });
+    }
+    return;
+  }
+
   if (pathname === "/csvlist" || pathname === "/csv") {
     const csvGrp = "DRV";
     try {

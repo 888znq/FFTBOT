@@ -1219,6 +1219,196 @@ async function _lpApplyEditor() {
   }
 }
 
+var _rptSt = { list: [], key: "", rep: null };
+function _rptFetch(path) {
+  return fetch(TICK_SERVER + path, { cache: "no-store" }).then(function (r) { return r.json(); });
+}
+function _rptPx(v, pair) {
+  return (v === null || v === undefined || !isFinite(+v)) ? "--" : Number(v).toFixed(_pxDec(pair));
+}
+function _rptMv(v, pair) {
+  if (v === null || v === undefined || !isFinite(+v)) return "--";
+  return (v > 0 ? "+" : "") + Number(v).toFixed(_pxDec(pair));
+}
+function _rptWr(w, l) { return (w + l) > 0 ? Math.round(w / (w + l) * 100) + "%" : "--"; }
+function _rptCol(n) { return n < 0 ? PAL.dn : PAL.up; }
+function _rptMsg(t) { var m = document.getElementById("rptMsg"); if (m) m.textContent = t || ""; }
+function _rptBy(title, arr) {
+  var h = '<div class="rpTbl"><div class="rpTh">' + _esc(title) + '</div>';
+  (arr || []).forEach(function (x) {
+    h += '<div class="rpTr" style="color:' + _rptCol(x.net) + '"><span>' + _esc(x.k) + '</span><span>' + x.n + '</span><span>W' + x.w + ' L' + x.l + '</span><span>' + _rptWr(x.w, x.l) + '</span><span>' + _tpSgn(x.net) + '</span></div>';
+  });
+  if (!arr || !arr.length) h += '<div class="rpTr"><span>--</span></div>';
+  return h + '</div>';
+}
+function _rptRowH(t) {
+  var c = t.res === "L" ? PAL.dn : PAL.up, sg = t.sig || {};
+  return '<div class="rpR" style="color:' + c + '">' +
+    '<span>' + t.n + '</span>' +
+    '<span>' + _istT(t.t0) + '</span>' +
+    '<span>' + _esc(getPairDisplayName(t.pair).replace(" 1s", "")) + '</span>' +
+    '<span>' + _esc(t.dir) + '</span>' +
+    '<span>' + _esc(sg.type || "--") + '</span>' +
+    '<span>C' + (sg.c != null ? sg.c : t.dur) + '/' + (sg.r != null ? "R" + sg.r : "--") + '</span>' +
+    '<span>' + (sg.c1 != null ? sg.c1 + "/" + sg.c2 + " " + sg.pct + "%" : "--") + '</span>' +
+    '<span>' + (sg.slot || "--") + '</span>' +
+    '<span>' + (t.delay === null || t.delay === undefined ? "--" : t.delay + "s") + '</span>' +
+    '<span>' + _rptPx(t.entry, t.pair) + '</span>' +
+    '<span>' + _rptPx(t.exit, t.pair) + '</span>' +
+    '<span>' + _rptMv(t.mv, t.pair) + '</span>' +
+    '<span>' + _esc(t.res) + '</span>' +
+    '<span>' + (t.p === null || t.p === undefined ? "--" : _tpSgn(t.p)) + '</span>' +
+    '<span>' + (t.run === null || t.run === undefined ? "--" : _tpSgn(t.run)) + '</span></div>';
+}
+function _rptDetail(r) {
+  var hd = r.head, h = "";
+  h += '<div class="rpGrid">' +
+    _tpBox("TRADES", _esc(hd.n + (hd.o ? " (" + hd.o + " OPEN)" : "")), PAL.up) +
+    _tpBox("WIN / LOSS", _esc("W" + hd.w + " L" + hd.l), PAL.up) +
+    _tpBox("WIN RATE", _esc(_rptWr(hd.w, hd.l)), ((hd.w + hd.l) > 0 && hd.w < hd.l) ? PAL.dn : PAL.up) +
+    _tpBox("NET P/L", _tpSgn(hd.net), _rptCol(hd.net)) +
+    _tpBox("MAX DRAWDOWN", _tpSgn(-hd.dd), hd.dd > 0 ? PAL.dn : PAL.up) +
+    _tpBox("LONGEST LOSS RUN", _esc(String(hd.ls)), hd.ls >= 3 ? PAL.dn : PAL.up) +
+    _tpBox("FIRST TRADE", _esc(hd.firstT ? _istT(hd.firstT) : "--"), PAL.up) +
+    _tpBox("LAST TRADE", _esc(hd.lastT ? _istT(hd.lastT) : "--"), PAL.up) +
+    _tpBox("AVG ENTRY DELAY", _esc(hd.avgDly === null || hd.avgDly === undefined ? "--" : hd.avgDly + "s"), PAL.up) +
+    '</div>';
+  h += '<div class="rpBy">' + _rptBy("BY TYPE", r.by.type) + _rptBy("BY DIRECTION", r.by.dir) + _rptBy("BY CYCLE", r.by.cyc) + _rptBy("BY PAIR", r.by.pair) + _rptBy("BY LOCK SLOT", r.by.slot) + '</div>';
+  h += '<div class="rpScroll"><div class="rpR h"><span>#</span><span>TIME</span><span>PAIR</span><span>DIR</span><span>TYPE</span><span>C/R</span><span>C1/C2 %</span><span>SLT</span><span>DLY</span><span>ENTRY</span><span>EXIT</span><span>MOVE</span><span>RS</span><span>P/L</span><span>RUN</span></div>';
+  r.trades.forEach(function (t) { h += _rptRowH(t); });
+  if (!r.trades.length) h += '<div style="padding:8px;opacity:.7">NO TRADES IN THIS SESSION</div>';
+  return h + '</div>';
+}
+function _rptRender() {
+  var body = document.getElementById("rptBody");
+  if (!body) return;
+  var L = _rptSt.list || [], h = "";
+  if (!L.length) h += '<div style="padding:10px;opacity:.7">NO SAVED SESSION TRADES YET. TRADES ARE RECORDED FROM THE NEXT AUTO TRADE ONWARD.</div>';
+  L.forEach(function (s) {
+    h += '<div class="rpSes' + (s.key === _rptSt.key ? " sel" : "") + '" data-rk="' + _esc(s.key) + '" style="color:' + _rptCol(s.net) + '"><span>' + _esc(s.date) + ' · S' + s.sess + ' · ' + _istT(s.a).slice(0, 5) + '-' + _istT(s.b).slice(0, 5) + ' (' + _esc(_ssLbl(s.ssMin)) + ')</span><span>' + s.n + ' TR · W' + s.w + ' L' + s.l + ' · WR ' + _rptWr(s.w, s.l) + '</span><span>' + _tpSgn(s.net) + '</span></div>';
+  });
+  if (_rptSt.rep) h += _rptDetail(_rptSt.rep);
+  body.innerHTML = h;
+}
+function _rptSelect(key) {
+  _rptSt.key = key;
+  _rptSt.rep = null;
+  _rptRender();
+  _rptMsg("LOADING...");
+  return _rptFetch("/rpt?key=" + encodeURIComponent(key)).then(function (j) {
+    if (_rptSt.key !== key) return;
+    if (!j || !j.ok) throw new Error((j && j.error) || "LOAD FAILED");
+    _rptSt.rep = j.report;
+    _rptMsg("");
+    _rptRender();
+  }).catch(function (e) {
+    _rptMsg((e && e.message) ? e.message : "LOAD FAILED");
+  });
+}
+function _rptLoadList(autoSel) {
+  _rptMsg("LOADING...");
+  return _rptFetch("/rptlist").then(function (j) {
+    if (!j || !j.ok) throw new Error((j && j.error) || "LOAD FAILED");
+    _rptSt.list = j.list || [];
+    _rptMsg(_rptSt.list.length + " SESSIONS");
+    if (autoSel && _rptSt.list.length) return _rptSelect(_rptSt.list[0].key);
+    if (_rptSt.key) return _rptSelect(_rptSt.key);
+    _rptRender();
+  }).catch(function (e) {
+    _rptMsg((e && e.message) ? e.message : "LOAD FAILED");
+    _rptRender();
+  });
+}
+function _rptExport() {
+  if (!_rptSt.key) return;
+  var a = document.createElement("a");
+  a.href = TICK_SERVER + "/rpt?key=" + encodeURIComponent(_rptSt.key) + "&fmt=csv";
+  a.download = "session_" + _rptSt.key + ".csv";
+  a.target = "_blank";
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+function _rptCopy() {
+  if (!_rptSt.key) return;
+  _rptMsg("COPYING...");
+  var fb = function (txt) {
+    var ta = document.createElement("textarea");
+    ta.value = txt;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e1) {}
+    document.body.removeChild(ta);
+    _rptMsg("CSV COPIED");
+  };
+  fetch(TICK_SERVER + "/rpt?key=" + encodeURIComponent(_rptSt.key) + "&fmt=csv", { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (txt) {
+    try { if (window.AndroidClipboard) { window.AndroidClipboard.write(txt); _rptMsg("CSV COPIED"); return; } } catch (e0) {}
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(txt).then(function () { _rptMsg("CSV COPIED"); }).catch(function () { fb(txt); });
+    }
+    fb(txt);
+  }).catch(function () { _rptMsg("COPY FAILED"); });
+}
+function _rptClose() {
+  var el = document.getElementById("rptModal");
+  if (el) el.classList.remove("open");
+}
+function _rptEnsure() {
+  var el = document.getElementById("rptModal");
+  if (el) return el;
+  var st = document.createElement("style");
+  st.textContent = [
+    "#rptModal{position:fixed;inset:0;z-index:100000;display:none;flex-direction:column;background:var(--k);color:var(--up);font:11px/1.35 ui-monospace,Menlo,Consolas,monospace;padding:6px;gap:6px}",
+    "#rptModal.open{display:flex}",
+    "#rptModal .rpTop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;padding:4px 6px;border:1px solid var(--up);border-radius:10px;font-weight:800;letter-spacing:.08em}",
+    "#rptModal .rpBtn{cursor:pointer;background:transparent;color:var(--up);border:1px solid var(--up);border-radius:8px;padding:4px 10px;font:inherit;font-weight:700}",
+    "#rptModal .rpBtn.dn{color:var(--dn);border-color:var(--dn)}",
+    "#rptModal .rpBody{flex:1 1 auto;min-height:0;overflow:auto;border:1px solid var(--up);border-radius:10px;padding:6px}",
+    "#rptModal .rpSes{display:flex;justify-content:space-between;gap:8px;padding:5px 6px;border-bottom:1px solid currentColor;cursor:pointer;font-weight:700;white-space:nowrap;overflow:hidden}",
+    "#rptModal .rpSes.sel{box-shadow:inset 0 0 0 1px currentColor;background:rgba(128,128,128,.18)}",
+    "#rptModal .rpGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;margin:8px 0}",
+    "#rptModal .rpBy{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:6px;margin:8px 0}",
+    "#rptModal .rpTbl{border:1px solid currentColor;border-radius:8px;overflow:hidden}",
+    "#rptModal .rpTh{font-weight:800;letter-spacing:.1em;padding:3px 6px;border-bottom:1px solid currentColor}",
+    "#rptModal .rpTr{display:grid;grid-template-columns:1.2fr .5fr 1fr .7fr .9fr;gap:4px;padding:2px 6px;font-weight:700}",
+    "#rptModal .rpScroll{overflow-x:auto;margin-top:6px}",
+    "#rptModal .rpR{display:grid;grid-template-columns:28px 62px 50px 38px 38px 62px 92px 30px 34px 66px 66px 56px 24px 52px 56px;gap:4px;padding:2px 4px;min-width:760px;border-bottom:1px solid rgba(128,128,128,.35);font-weight:700;white-space:nowrap}",
+    "#rptModal .rpR.h{font-weight:800;letter-spacing:.06em;border-bottom:1px solid currentColor;color:var(--up)}"
+  ].join("");
+  document.head.appendChild(st);
+  el = document.createElement("div");
+  el.id = "rptModal";
+  el.innerHTML = '<div class="rpTop"><span>SESSION TRADE REPORT</span><span id="rptMsg" style="opacity:.8;font-weight:600"></span><span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="rpBtn" data-rp="refresh">REFRESH</button><button type="button" class="rpBtn" data-rp="csv">EXPORT CSV</button><button type="button" class="rpBtn" data-rp="copy">COPY CSV</button><button type="button" class="rpBtn dn" data-rp="close">CLOSE</button></span></div><div class="rpBody" id="rptBody"></div>';
+  el.addEventListener("click", function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-rp],[data-rk]") : null;
+    if (!b) return;
+    var rk = b.getAttribute("data-rk");
+    if (rk) { _rptSelect(rk); return; }
+    var act = b.getAttribute("data-rp");
+    if (act === "close") _rptClose();
+    else if (act === "refresh") _rptLoadList(false);
+    else if (act === "csv") _rptExport();
+    else if (act === "copy") _rptCopy();
+  });
+  document.body.appendChild(el);
+  return el;
+}
+function _rptOpen() {
+  var el = _rptEnsure();
+  el.classList.add("open");
+  _rptLoadList(true);
+}
+document.addEventListener("click", function (e) {
+  var ct = e.target && e.target.closest ? e.target.closest('[data-uc-id="rpt"]') : null;
+  if (!ct) return;
+  e.stopPropagation();
+  e.preventDefault();
+  _rptOpen();
+}, true);
+
 function _istSod(sec) { return (((Math.floor(sec) + 19800) % 86400) + 86400) % 86400; }
 function _istT(sec) {
   var s = _istSod(sec), h = (s / 3600) | 0, m = ((s % 3600) / 60) | 0, x = s % 60;
@@ -1230,7 +1420,7 @@ function _logEnsure() {
   if (el._init) return el;
   el._init = true;
   el.innerHTML =
-    '<div class="lpTop"><span class="lpTitle">WALLSPECTRUM SERVER CONSOLE</span><div class="lpTopR"><span id="lpWs" class="lpPill">--</span><span id="lpScan" class="lpPill">--</span><button type="button" class="lpBtn" data-lp="sync">SYNC</button><button type="button" class="lpBtn" data-lp="rescan">SCAN</button><button type="button" class="lpBtn" data-lp="auto">AUTO</button><button type="button" class="lpBtn dn" data-lp="close">CLOSE</button></div></div>' +
+    '<div class="lpTop"><span class="lpTitle">WALLSPECTRUM SERVER CONSOLE</span><div class="lpTopR"><span id="lpWs" class="lpPill">--</span><span id="lpScan" class="lpPill">--</span><button type="button" class="lpBtn" data-lp="report">REPORT</button><button type="button" class="lpBtn" data-lp="sync">SYNC</button><button type="button" class="lpBtn" data-lp="rescan">SCAN</button><button type="button" class="lpBtn" data-lp="auto">AUTO</button><button type="button" class="lpBtn dn" data-lp="close">CLOSE</button></div></div>' +
     '<div id="lpSummary" class="lpSummary"></div>' +
     '<div id="lpEditor" class="lpEditor"></div>' +
     '<div id="lpSettings" class="lpSettings"></div>' +
@@ -1282,6 +1472,7 @@ function _logEnsure() {
     var act = b.getAttribute("data-lp"), f = b.getAttribute("data-lf");
     if (act === "close") { _lpCloseEditor(); el.classList.remove("open"); return; }
     if (act === "clr") { srvControl({ action: "clear_logs" }); return; }
+    if (act === "report") { _rptOpen(); return; }
     if (act === "sync") { _lpSyncOn = !_lpSyncOn; _logRender(); return; }
     if (act === "rescan") { srvControl({ action: "rescan", group: _viewMode }); return; }
     if (act === "auto") {
@@ -2583,7 +2774,7 @@ var MERGE_BOTTOM_BARS = true;
     if (_viewMode === "ALL") {
       return { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, log: 1 };
     }
-    return { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, stake: 1, bal: 1, log: 1 };
+    return { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, stake: 1, bal: 1, rpt: 1, log: 1 };
   }
   var _ucBuiltIn = {
     enabled: 1, mode: 1, auto: 1, stake: 1, minC: 1, maxC: 1, scanInt: 1,
@@ -2927,6 +3118,7 @@ var MERGE_BOTTOM_BARS = true;
 
     var itemMap = {
       csv: '<button type="button" class="ucBtn" data-uc-id="csv" data-uc-act="csv" title="Click: Saved CSV | Hold: Move">CSV</button>',
+      rpt: '<button type="button" class="ucBtn" data-uc-id="rpt" data-uc-act="rpt" title="Click: Session trade report | Hold: Move">RPT</button>',
       vmode: '<button type="button" class="ucBtn vmBtn vm-' + _esc(_viewMode) + '" data-uc-id="vmode" data-uc-act="vmode" title="Hold: Move">' + _esc(_viewMode) + '</button>',
       bal: '<button type="button" id="tpBal" class="ucBtn" data-uc-id="bal" data-uc-act="mode" title="Click: Demo/Real | Hold: Move">' + _esc(balTxt) + '</button>',
       log: '<button type="button" id="logBtn" class="ucBtn ' + logInfo.cls + '" data-uc-id="log" data-uc-act="log" title="' + _esc(logInfo.title) + '">' + _esc(logInfo.txt) + '</button>',

@@ -11,6 +11,8 @@ const DV_TOK = (process.env.DERIV_API_TOKEN || "pat_4b2171c2b96c25dd073fe246d511
 // Master switch: set to true to re-enable DRV/MTL auto-trading (placing orders).
 const AUTO_TRADE_ENABLED = true;
 
+const TR_FB_BASE = (process.env.SESSIONS_FB_URL || "https://system-data-bf026-default-rtdb.asia-southeast1.firebasedatabase.app/wallspectrum_1s_sessions") + "/TRADES/DRV";
+
 function pairDisp(p) {
   const m = /^(frx|cry)([A-Z]{3})([A-Z]{3})$/.exec(String(p));
   return m ? m[2] + "/" + m[3] : String(p);
@@ -61,6 +63,225 @@ function createTrader(ctx) {
 
   function clearLogs() {
     consoleLogs.length = 0;
+  }
+
+  const trSent = {};
+  const trLatest = {};
+
+  function trSsMin() {
+    const c = ctx.scanner && ctx.scanner.cfg ? ctx.scanner.cfg : null;
+    return (c && c.ssMin != null) ? Math.round(Number(c.ssMin) || 0) : 60;
+  }
+
+  function trSessOf(t0, day, ssMin) {
+    const n = ssMin > 0 ? Math.max(1, Math.round(1440 / ssMin)) : 1;
+    const len = Math.round(86400 / n);
+    return Math.max(1, Math.min(n, Math.floor((t0 - day) / len) + 1));
+  }
+
+  function trFbPut(path, obj, attempt) {
+    trLatest[path] = obj;
+    fetch(TR_FB_BASE + "/" + path + ".json", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(obj),
+      signal: AbortSignal.timeout(8000)
+    }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      if (trLatest[path] === obj) delete trLatest[path];
+    }).catch(function (e) {
+      const n = attempt || 0;
+      if (n < 4 && !shuttingDown) {
+        const t = setTimeout(function () { if (trLatest[path]) trFbPut(path, trLatest[path], n + 1); }, 5000 * (n + 1));
+        if (t.unref) t.unref();
+      } else {
+        ctx.log("TRADE_REPORT", "save failed " + path + ": " + (e && e.message ? e.message : String(e)));
+      }
+    });
+  }
+
+  function trRec(tr) {
+    return {
+      id: tr.id, pair: tr.pair, dir: tr.dir, amt: tr.amt, dur: tr.dur,
+      t0: tr.t0, exp: tr.exp, placedAt: tr.placedAt || 0,
+      entry: tr.entry, exit: tr.exitPx || null, hi: tr.hi, lo: tr.lo,
+      payout: tr.payout, pnl: tr.pnl, status: tr.status, mode: tr.mode,
+      sess: tr.sess, ssMin: tr.ssMin, day: tr.day, sig: tr.sig || null
+    };
+  }
+
+  function trSave(tr) {
+    try {
+      if (!tr || !tr.id) return;
+      const key = tr.day + "_S" + tr.sess + "_M" + tr.ssMin;
+      if (!trSent[key]) {
+        trSent[key] = 1;
+        const sg = (ctx.scanner && ctx.scanner.cfg) ? ctx.scanner.cfg : {};
+        trFbPut(key + "/meta", {
+          group: "DRV", day: tr.day, sess: tr.sess, ssMin: tr.ssMin,
+          minC: sg.minC, maxC: sg.maxC, scanInt: sg.scanInt, lockMinPct: sg.lockMinPct,
+          topLimit: sg.topLimit, mode: tr.mode, updatedAt: Date.now()
+        });
+      }
+      trFbPut(key + "/trades/" + tr.id, trRec(tr));
+    } catch (e) {}
+  }
+
+  function trFillExit(tr) {
+    try {
+      if (ctx.getDayEpoch() !== tr.day) return;
+      const ap = ctx.dayTicks[tr.pair];
+      if (!ap || !ap.length) return;
+      const ei = tr.t0 - tr.day;
+      const xi = (tr.exp || (tr.t0 + tr.dur)) - tr.day;
+      if (!tr.entry && ei >= 0 && ei < ap.length) {
+        const ri = ctx.scanner.tcLastReal(ap, ei);
+        if (ri >= 0) tr.entry = ap[ri];
+      }
+      if (!tr.exitPx && xi >= 0 && xi < ap.length) {
+        const rx = ctx.scanner.tcLastReal(ap, xi);
+        if (rx >= 0) tr.exitPx = ap[rx];
+      }
+      let hi = null, lo = null;
+      const e1 = Math.min(xi, ap.length - 1);
+      for (let i = Math.max(0, ei); i <= e1; i++) {
+        const v = ap[i];
+        if (v === -1) continue;
+        if (hi === null || v > hi) hi = v;
+        if (lo === null || v < lo) lo = v;
+      }
+      tr.hi = hi;
+      tr.lo = lo;
+    } catch (e) {}
+  }
+
+  function trFinal(tr) {
+    trFillExit(tr);
+    trSave(tr);
+  }
+
+  async function rptFetch(suffix) {
+    const r = await fetch(TR_FB_BASE + suffix, { signal: AbortSignal.timeout(10000) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  }
+
+  function rptBuild(rec, key) {
+    if (!rec || typeof rec !== "object") return null;
+    const meta = rec.meta || {};
+    const tm = (rec.trades && typeof rec.trades === "object") ? rec.trades : {};
+    const list = Object.keys(tm).map(function (k) { return tm[k]; }).filter(function (x) { return x && x.id; });
+    list.sort(function (a, b) { return ((+a.t0 || 0) - (+b.t0 || 0)) || (String(a.id) < String(b.id) ? -1 : 1); });
+    const km = /^(\d+)_S(\d+)_M(\d+)$/.exec(key || "");
+    const day = +meta.day || (km ? +km[1] : 0);
+    const sess = +meta.sess || (km ? +km[2] : 1);
+    const ssMin = meta.ssMin != null ? +meta.ssMin : (km ? +km[3] : 60);
+    const nSes = ssMin > 0 ? Math.max(1, Math.round(1440 / ssMin)) : 1;
+    const len = Math.round(86400 / nSes);
+    const a = day + (sess - 1) * len;
+    const r2 = function (v) { return Math.round(v * 100) / 100; };
+    const gm = { type: {}, dir: {}, cyc: {}, pair: {}, slot: {} };
+    const put = function (g, k, win, p) {
+      const m = gm[g];
+      const e = m[k] || (m[k] = { k: String(k), n: 0, w: 0, l: 0, net: 0 });
+      e.n++;
+      if (win) e.w++; else e.l++;
+      e.net += p;
+    };
+    let w = 0, l = 0, o = 0, net = 0, run = 0, peak = 0, dd = 0, ls = 0, cs = 0, dsum = 0, dn = 0;
+    const rows = list.map(function (t, i) {
+      const sg = (t.sig && typeof t.sig === "object") ? t.sig : {};
+      const win = t.status === "won";
+      const closed = win || t.status === "lost";
+      let p = null, res = "O";
+      if (closed) {
+        p = (t.pnl != null) ? +t.pnl : (win ? (+t.payout || 0) - (+t.amt || 0) : -(+t.amt || 0));
+        res = win ? "W" : "L";
+        if (win) { w++; cs = 0; } else { l++; cs++; if (cs > ls) ls = cs; }
+        net += p;
+        run += p;
+        if (run > peak) peak = run;
+        if (peak - run > dd) dd = peak - run;
+        put("type", sg.type || "?", win, p);
+        put("dir", t.dir || "?", win, p);
+        put("cyc", "C" + (sg.c != null ? sg.c : t.dur), win, p);
+        put("pair", String(t.pair).replace(/^1HZ(\d+)V$/, "V$1"), win, p);
+        put("slot", sg.slot ? "SLOT " + sg.slot : "--", win, p);
+      } else {
+        o++;
+      }
+      const dl = sg.fireAt ? (+t.t0 - +sg.fireAt) : null;
+      if (dl !== null) { dsum += dl; dn++; }
+      const hasPx = t.entry != null && t.exit != null;
+      return {
+        n: i + 1, id: t.id, pair: t.pair, dir: t.dir, dur: t.dur, t0: t.t0, exp: t.exp, amt: t.amt, payout: t.payout,
+        entry: t.entry != null ? t.entry : null, exit: t.exit != null ? t.exit : null,
+        hi: t.hi != null ? t.hi : null, lo: t.lo != null ? t.lo : null,
+        mv: hasPx ? (t.dir === "BUY" ? t.exit - t.entry : t.entry - t.exit) : null,
+        status: t.status, res: res, p: p === null ? null : r2(p), run: closed ? r2(run) : null,
+        delay: dl, age: sg.first ? (+t.t0 - +sg.first) : null, sig: sg
+      };
+    });
+    const arr = function (m) {
+      return Object.keys(m).map(function (k) { const e = m[k]; e.net = r2(e.net); return e; })
+        .sort(function (x, y) { return x.k.localeCompare(y.k, undefined, { numeric: true }); });
+    };
+    const head = {
+      key: key, day: day, sess: sess, ssMin: ssMin, a: a, b: a + len,
+      date: new Date((a + 19800) * 1000).toISOString().slice(0, 10),
+      n: rows.length, w: w, l: l, o: o, net: r2(net),
+      firstT: rows.length ? rows[0].t0 : 0, lastT: rows.length ? rows[rows.length - 1].t0 : 0,
+      avgDly: dn ? Math.round(dsum / dn * 10) / 10 : null, dd: r2(dd), ls: ls
+    };
+    return { key: key, head: head, meta: meta, trades: rows, by: { type: arr(gm.type), dir: arr(gm.dir), cyc: arr(gm.cyc), pair: arr(gm.pair), slot: arr(gm.slot) } };
+  }
+
+  async function reportList() {
+    const lj = await rptFetch(".json?shallow=true");
+    const keys = Object.keys(lj && typeof lj === "object" ? lj : {}).filter(function (k) { return /^\d+_S\d+_M\d+$/.test(k); });
+    const kn = function (k) { const m = /^(\d+)_S(\d+)_M(\d+)$/.exec(k); return [+m[1], +m[2]]; };
+    keys.sort(function (x, y) { const p = kn(x), q = kn(y); return (q[0] - p[0]) || (q[1] - p[1]); });
+    const top = keys.slice(0, 30);
+    const recs = await Promise.all(top.map(function (k) { return rptFetch("/" + k + ".json").catch(function () { return null; }); }));
+    const out = [];
+    for (let i = 0; i < top.length; i++) {
+      const b = rptBuild(recs[i], top[i]);
+      if (b) out.push(b.head);
+    }
+    out.sort(function (x, y) { return (y.a - x.a) || (y.lastT - x.lastT); });
+    return out;
+  }
+
+  async function reportGet(key) {
+    if (!/^\d+_S\d+_M\d+$/.test(String(key || ""))) return null;
+    return rptBuild(await rptFetch("/" + key + ".json"), key);
+  }
+
+  function reportCsv(b) {
+    const q = function (v) { return (v === null || v === undefined) ? "" : String(v); };
+    const wr = function (w, l) { return (w + l) > 0 ? Math.round(w / (w + l) * 100) + "%" : ""; };
+    const L = ["n,time_ist,pair,dir,type,col,cycle,row,c1,c2,pct,lock_slot,sig_age_s,entry_delay_s,entry,exit,move_for_us,high,low,stake,payout,status,pnl,running_pnl"];
+    b.trades.forEach(function (t) {
+      const sg = t.sig || {};
+      L.push([
+        t.n, t.t0 ? fmtIstTime(t.t0 * 1000) : "", t.pair, t.dir, q(sg.type), q(sg.col), q(sg.c != null ? sg.c : t.dur), q(sg.r),
+        q(sg.c1), q(sg.c2), q(sg.pct), q(sg.slot), q(t.age), q(t.delay), q(t.entry), q(t.exit),
+        q(t.mv == null ? null : Math.round(t.mv * 100000) / 100000), q(t.hi), q(t.lo), q(t.amt), q(t.payout), t.status, q(t.p), q(t.run)
+      ].join(","));
+    });
+    const h = b.head;
+    L.push("");
+    L.push("SUMMARY,key,date,session,window_ist,trades,wins,losses,open,win_rate,net_pnl,max_drawdown,longest_loss_streak,first_trade_ist,last_trade_ist");
+    L.push(["SUMMARY", h.key, h.date, "S" + h.sess, fmtIstTime(h.a * 1000) + "-" + fmtIstTime(h.b * 1000), h.n, h.w, h.l, h.o, wr(h.w, h.l), h.net, h.dd, h.ls,
+      h.firstT ? fmtIstTime(h.firstT * 1000) : "", h.lastT ? fmtIstTime(h.lastT * 1000) : ""].join(","));
+    L.push("");
+    L.push("group,value,trades,wins,losses,win_rate,net_pnl");
+    [["TYPE", "type"], ["DIR", "dir"], ["CYCLE", "cyc"], ["PAIR", "pair"], ["SLOT", "slot"]].forEach(function (g) {
+      b.by[g[1]].forEach(function (e) {
+        L.push([g[0], e.k, e.n, e.w, e.l, wr(e.w, e.l), e.net].join(","));
+      });
+    });
+    return L.join("\n");
   }
 
   const TRADABLE_GROUPS = ["DRV"];
@@ -173,6 +394,7 @@ function createTrader(ctx) {
       if (en) tr.entry = en;
       if (+p.date_start) tr.t0 = +p.date_start;
       if (+p.date_expiry) tr.exp = +p.date_expiry;
+      if (+p.exit_tick || +p.sell_spot) tr.exitPx = +p.exit_tick || +p.sell_spot;
       if (+p.payout) tr.payout = +p.payout;
       if (p.profit !== undefined && p.profit !== null) tr.pnl = +p.profit;
       if (p.is_sold || p.status === "won" || p.status === "lost") {
@@ -184,6 +406,7 @@ function createTrader(ctx) {
             (tr.pnl !== null ? " " + (tr.pnl >= 0 ? "+" : "") + tr.pnl.toFixed(2) : ""),
             tr.status === "won" ? "TRADE" : "ERR"
           );
+          trFinal(tr);
         }
       }
     }
@@ -282,7 +505,7 @@ function createTrader(ctx) {
     }
   }
 
-  async function placeTrade(dir, amt, dur, pair, group) {
+  async function placeTrade(dir, amt, dur, pair, group, sig) {
     var grp = "DRV";
     try {
       if (!dv.ready && !(await connect(dv.mode))) return false;
@@ -311,10 +534,16 @@ function createTrader(ctx) {
           entry: null,
           pnl: null,
           status: "open",
-          mode: dv.mode
+          mode: dv.mode,
+          day: ctx.getDayEpoch(),
+          placedAt: ctx.nowSec(),
+          sig: sig || null
         };
+        tr.ssMin = trSsMin();
+        tr.sess = trSessOf(tr.t0, tr.day, tr.ssMin);
         trades.push(tr);
         if (trades.length > 50) trades.shift();
+        trSave(tr);
         try {
           if (dv.ws && dv.ready) {
             dv.ws.send(JSON.stringify({ proposal_open_contract: 1, contract_id: by.buy.contract_id, subscribe: 1 }));
@@ -359,6 +588,7 @@ function createTrader(ctx) {
             " " + (tr.pnl >= 0 ? "+" : "") + tr.pnl.toFixed(2),
             won ? "TRADE" : "ERR"
           );
+          trFinal(tr);
         }
       }
     }
@@ -444,11 +674,12 @@ function createTrader(ctx) {
         inFlightKeys.add(key);
         firedKeys.add(key);
         var up = x.type === "REV" ? x.col === "R" : x.col === "G";
-        (function (k, stAmt, durSec, sym, gName, isUp) {
-          placeTrade(isUp ? "BUY" : "SELL", stAmt, durSec, sym, gName).finally(() => {
+        var sigMeta = { type: x.type, col: x.col, c: x.c, r: x.r, c1: +x.c1 || 0, c2: +x.c2 || 0, pct: +x.pct || 0, slot: s + 1, fireAt: dayEpoch + pl.idx, first: +(x.first || x.fs) || 0 };
+        (function (k, stAmt, durSec, sym, gName, isUp, sm) {
+          placeTrade(isUp ? "BUY" : "SELL", stAmt, durSec, sym, gName, sm).finally(() => {
             inFlightKeys.delete(k);
           });
-        })(key, gStake, x.c, pair, grp, up);
+        })(key, gStake, x.c, pair, grp, up, sigMeta);
       }
     }
   }
@@ -590,7 +821,7 @@ function createTrader(ctx) {
     };
   }
 
-  return { start, shutdown, handleControl, getSnapshot, trades, consoleLogs, payouts, addLog };
+  return { start, shutdown, handleControl, getSnapshot, trades, consoleLogs, payouts, addLog, reportList, reportGet, reportCsv };
 }
 
 module.exports = { createTrader };
