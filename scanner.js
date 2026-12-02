@@ -1002,12 +1002,21 @@ function createScanner(ctx) {
             lockPicks.unshift(htSig);
           }
         }
-        var lockTypeSeen = {};
-        lockPicks = lockPicks.filter(function (x) {
-          if (lockTypeSeen[x.type]) return false;
-          lockTypeSeen[x.type] = 1;
-          return true;
+        var tblTop = {};
+        for (var tti = 0; tti < allSigAcc.length; tti++) {
+          var ttx = allSigAcc[tti];
+          if (!ttx || (ttx.type !== "REV" && ttx.type !== "MOM")) continue;
+          if ((+ttx.c1 || 0) <= 0 || wsPctOf(ttx) < cfg.lockMinPct) continue;
+          if (!tblTop[ttx.type] || wsRankTbl(ttx, tblTop[ttx.type]) < 0) tblTop[ttx.type] = ttx;
+        }
+        lockPicks = [];
+        ["REV", "MOM"].forEach(function (tt) {
+          if (!tblTop[tt]) return;
+          var tcp = copySig(tblTop[tt]);
+          tcp.first = tcp.fs ? tcp.fs : (tcp.first || now);
+          lockPicks.push(tcp);
         });
+        lockPicks.sort(wsRankTbl);
         lockPicks = lockPicks.slice(0, Math.max(1, Number(cfg.lockSlots) || LOCK_SLOTS));
         heldTopKey = lockPicks.length ? sigKey(lockPicks[0]) : null;
         var nextHeldMap = {};

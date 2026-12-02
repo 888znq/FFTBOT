@@ -862,8 +862,8 @@ function renderTables() {
     document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(allRows, _chartSig ? [_chartSig] : [], null, dsSigs ? Math.max(1, allRows.length) : topLimit * 2);
     return;
   }
-  var buyLocks = ((Array.isArray(lk.buys) && lk.buys.length) ? lk.buys : [lk.buy]).filter(function (x) { return x && +x.s1 === lvl && (x.type === "MOM" || x.type === "REV") && (+x.pct || 0) >= 100 && c2Key(x) === 0; }).slice(0, lockSlots);
-  var sellLocks = ((Array.isArray(lk.sells) && lk.sells.length) ? lk.sells : [lk.sell]).filter(function (x) { return x && +x.s1 === lvl && (x.type === "MOM" || x.type === "REV") && (+x.pct || 0) >= 100 && c2Key(x) === 0; }).slice(0, lockSlots);
+  var buyLocks = ((Array.isArray(lk.buys) && lk.buys.length) ? lk.buys : [lk.buy]).filter(function (x) { return x && +x.s1 === lvl && (x.type === "MOM" || x.type === "REV") && (+x.c1 || 0) > 0; }).slice(0, lockSlots);
+  var sellLocks = ((Array.isArray(lk.sells) && lk.sells.length) ? lk.sells : [lk.sell]).filter(function (x) { return x && +x.s1 === lvl && (x.type === "MOM" || x.type === "REV") && (+x.c1 || 0) > 0; }).slice(0, lockSlots);
   var allLocks = buyLocks.concat(sellLocks).sort(function (a, b) {
     return ((+b.pct || 0) - (+a.pct || 0))
       || ((+b.c1 || 0) - (+a.c1 || 0))
