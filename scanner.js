@@ -1083,6 +1083,7 @@ function createScanner(ctx) {
         }
         heldBuy = null;
         heldSell = null;
+        lockPicks.forEach(function (lkx) { lkx.locked = true; });
         buyLocks = lockPicks.filter(function (x) { return wsIsBuy(x); });
         sellLocks = lockPicks.filter(function (x) { return !wsIsBuy(x); });
         topLocks = lockPicks.slice();

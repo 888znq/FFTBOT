@@ -2832,6 +2832,12 @@ document.addEventListener("keydown", function (e) {
               ctx.fillRect(0, mDy + mRi * SIG_RH, mw, SIG_RH);
               ctx.fillStyle = PAL.k; ctx.fillRect(0, mDy + mRi * SIG_RH, mw, 1);
               ctx.fillText(mt, 6, mDy + mRi * SIG_RH + SIG_RH / 2 + 1);
+              if (mRx.locked) {
+                ctx.beginPath();
+                ctx.arc(6 + ctx.measureText(mt).width + 9, mDy + mRi * SIG_RH + SIG_RH / 2 + 1, 4, 0, 6.283);
+                ctx.fillStyle = "#ffd400"; ctx.fill();
+                ctx.strokeStyle = PAL.k; ctx.lineWidth = 1; ctx.stroke();
+              }
             }
           }
           ctx.restore();
