@@ -1315,7 +1315,30 @@ function _rptCompact(r) {
   if (!r.trades || !r.trades.length) h += '<div style="padding:6px;opacity:.7">NO TRADES IN THIS SESSION</div>';
   return h + '</div>';
 }
-var _rptView = "now";
+var _rptView = "now", _rptPick = "";
+function _rptLayout() {
+  var L = _rptSt.list || [], i, h = "", sel = null, bestSt = null, st, on, c;
+  if (!L.length) return '<div style="padding:10px;opacity:.7">NO SAVED SESSION TRADES YET. TRADES ARE RECORDED FROM THE NEXT AUTO TRADE ONWARD.</div>';
+  if (_rptView === "ever") {
+    for (i = 0; i < L.length; i++) {
+      st = _rptStreak(String(L[i].seq || ""));
+      if (!bestSt || st.best > bestSt.best) { bestSt = st; sel = L[i]; }
+    }
+  } else {
+    for (i = 0; i < L.length; i++) if (L[i].key === _rptPick) sel = L[i];
+    if (!sel) sel = L[0];
+  }
+  h += '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px">';
+  for (i = L.length - 1; i >= 0; i--) {
+    on = _rptView !== "ever" && L[i].key === sel.key;
+    c = _rptCol(L[i].net);
+    h += '<div class="rpBtn" data-rp="s-' + _esc(L[i].key) + '" style="flex:1 1 56px;min-width:48px;text-align:center;padding:8px 4px;border:2px solid ' + c + ';border-radius:4px;color:' + (on ? PAL.k : c) + ';background:' + (on ? c : 'transparent') + ';font-weight:800">S' + L[i].sess + '</div>';
+  }
+  h += '</div>';
+  h += '<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><div class="rpBtn" data-rp="v-ever" style="padding:8px 28px;border:2px solid ' + PAL.up + ';border-radius:4px;font-weight:800;' + (_rptView === "ever" ? 'background:' + PAL.up + ';color:' + PAL.k : '') + '">EVER</div></div>';
+  if (_rptView === "ever") h += '<div style="padding:4px 2px;font-size:10px;font-weight:800;letter-spacing:.1em;opacity:.75">LONGEST LOSS STREAK EVER (LAST ' + L.length + ' SAVED SESSIONS)</div>';
+  return h + '<div style="min-height:60vh">' + _rptSesBlock(sel, true) + '</div>';
+}
 function _rptStreak(q) {
   var i, best = 0, bs = 0, run = 0, rs = 0, aw = 0, al = 0, ch;
   for (i = 0; i < q.length; i++) {
@@ -1368,6 +1391,8 @@ function _rptBar() {
 function _rptRender() {
   var body = document.getElementById("rptBody");
   if (!body) return;
+  body.innerHTML = _rptLayout();
+  return;
   var L = _rptSt.list || [], h = _rptBar(), i, st, bestS = null, bestSt = null;
   if (!L.length) {
     h += '<div style="padding:10px;opacity:.7">NO SAVED SESSION TRADES YET. TRADES ARE RECORDED FROM THE NEXT AUTO TRADE ONWARD.</div>';
@@ -1499,7 +1524,8 @@ function _rptEnsure() {
     else if (act === "refresh") _rptLoadList(false);
     else if (act === "csv") _rptExport();
     else if (act === "copy") _rptCopy();
-    else if (act === "v-now" || act === "v-past" || act === "v-ever") { _rptView = act.slice(2); _rptRender(); }
+    else if (act === "v-ever") { _rptView = "ever"; _rptRender(); }
+    else if (act.indexOf("s-") === 0) { _rptView = "sel"; _rptPick = act.slice(2); _rptRender(); }
   });
   document.body.appendChild(el);
   return el;
