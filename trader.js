@@ -658,6 +658,19 @@ function createTrader(ctx) {
           sides.push(ax);
         });
       }
+      if (sc.cfg && sc.cfg.enabled !== false && sc.state.pairTop) {
+        var ptKeyOf = function (q) { return q.pair + "|" + q.type + "|" + q.c + "|" + q.r + "|" + q.s1 + "|" + q.col; };
+        ["REV", "MOM"].forEach(function (ptT) {
+          var ptL = sc.state.pairTop[ptT];
+          var ptX = (Array.isArray(ptL) && ptL.length) ? ptL[0] : null;
+          if (!ptX || !ptX.pair || !ptX.locked) return;
+          var ptK = ptKeyOf(ptX);
+          for (var pti = 0; pti < sides.length; pti++) {
+            if (sides[pti] && ptKeyOf(sides[pti]) === ptK) return;
+          }
+          sides.push(ptX);
+        });
+      }
 
       var tkOf = function (z) {
         var c1 = +z.c1 || 0, c2 = +z.c2 || 0;

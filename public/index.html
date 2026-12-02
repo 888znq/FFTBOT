@@ -2763,6 +2763,7 @@ document.addEventListener("keydown", function (e) {
   }
 
   var TC_CORR_COLS = ["#00e5ff", "#ffb300", "#ff4081", "#b388ff", "#69f0ae", "#ffee58", "#ff7043", "#40c4ff", "#e040fb", "#aeea00"];
+  var HIDE_CORR_LEGEND = true;
   function tcCorrR(a, b) {
     var n = Math.min(a.length, b.length), i, sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0, x, y, d;
     if (n < 3) return 0;
@@ -2785,7 +2786,7 @@ document.addEventListener("keydown", function (e) {
       ctx.restore();
       return;
     }
-    var pw = W >= 620 ? Math.min(340, Math.floor(W * 0.32)) : 0;
+    var pw = (!HIDE_CORR_LEGEND && W >= 620) ? Math.min(340, Math.floor(W * 0.32)) : 0;
     var rowT = Math.max(10, Math.min(14, Math.floor(H * 0.25 / 16))), tblH = rowT * 16, HC = Math.max(120, H - tblH);
     var x0 = 50, x1 = W - pw - 10, y0 = 26, y1 = HC - 20, plotW = Math.max(40, x1 - x0);
     var st = Math.max(1, Math.floor((end - a + 1) / plotW)), K = Math.floor((end - a) / st) + 1;

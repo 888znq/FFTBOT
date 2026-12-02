@@ -570,6 +570,7 @@ function createScanner(ctx) {
   let heldSell = null;
   let heldLock = null;
   let heldTopKey = null;
+  var heldPairTop = {};
   let rescanQueued = false;
 
   function syncFromSettings(changed, vals, prev, opts) {
@@ -1145,7 +1146,18 @@ function createScanner(ctx) {
       state.pairTop = {};
       ["REV", "MOM"].forEach(function (pbT) {
         pbRes[pbT].sort(wsRankGlobal);
-        state.pairTop[pbT] = pbRes[pbT].map(function (px) { return Object.assign({}, px, { first: px.fs || now, locked: !!pbTrade[sigKey(px)] }); });
+        var pbList = pbRes[pbT];
+        var pbHk = heldPairTop[pbT] || "";
+        if (pbList.length > 1 && pbHk) {
+          var pbHi = -1;
+          for (var pbJ = 0; pbJ < pbList.length; pbJ++) {
+            if (sigKey(pbList[pbJ]) === pbHk) { pbHi = pbJ; break; }
+          }
+          if (pbHi > 0 && !wsBeats(pbList[0], pbList[pbHi])) pbList.unshift(pbList.splice(pbHi, 1)[0]);
+        }
+        heldPairTop[pbT] = pbList.length ? sigKey(pbList[0]) : "";
+        if (!disableLock && pbList.length) pbTrade[sigKey(pbList[0])] = 1;
+        state.pairTop[pbT] = pbList.map(function (px) { return Object.assign({}, px, { first: px.fs || now, locked: !!pbTrade[sigKey(px)] }); });
       });
       state.scannedPairs = scanned;
       state.deth = { sess: sess, REV: dethRevAcc, MOM: dethMomAcc, REVTOP: dethTopRow(dethRevRowAcc), MOMTOP: dethTopRow(dethMomRowAcc), LREV: leftRevAcc, LMOM: leftMomAcc, LMOMP: leftMomPairAcc, PAIRS: dethPairAcc };
