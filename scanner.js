@@ -847,6 +847,7 @@ function createScanner(ctx) {
       var dethMomRowAcc = {};
       var leftRevAcc = {};
       var leftMomAcc = {};
+      var leftMomPairAcc = {};
       var dethPairAcc = {};
       let scanned = 0;
 
@@ -878,7 +879,11 @@ function createScanner(ctx) {
         }
         for (var lmi = 0; lmi < scanRes.moms.length; lmi++) {
           var lmx2 = scanRes.moms[lmi];
-          if (+lmx2.s1 === LOCKED_LVL && sig100(lmx2)) leftMomAcc[lmx2.c1] = (leftMomAcc[lmx2.c1] || 0) + 1;
+          if (+lmx2.s1 === LOCKED_LVL && sig100(lmx2)) {
+            leftMomAcc[lmx2.c1] = (leftMomAcc[lmx2.c1] || 0) + 1;
+            var lmpm = leftMomPairAcc[pair] || (leftMomPairAcc[pair] = {});
+            lmpm[lmx2.c1] = (lmpm[lmx2.c1] || 0) + 1;
+          }
         }
         for (let i = 0; i < scanRes.revs.length; i++) {
           const x0 = scanRes.revs[i];
@@ -988,7 +993,7 @@ function createScanner(ctx) {
         pairLocks: pairLocks
       };
       state.scannedPairs = scanned;
-      state.deth = { sess: sess, REV: dethRevAcc, MOM: dethMomAcc, REVTOP: dethTopRow(dethRevRowAcc), MOMTOP: dethTopRow(dethMomRowAcc), LREV: leftRevAcc, LMOM: leftMomAcc, PAIRS: dethPairAcc };
+      state.deth = { sess: sess, REV: dethRevAcc, MOM: dethMomAcc, REVTOP: dethTopRow(dethRevRowAcc), MOMTOP: dethTopRow(dethMomRowAcc), LREV: leftRevAcc, LMOM: leftMomAcc, LMOMP: leftMomPairAcc, PAIRS: dethPairAcc };
       state.lastScanAt = Date.now();
       state.lastDurationMs = state.lastScanAt - t0;
       state.nextScanAt = state.lastScanAt + cfg.scanInt * 1000;
@@ -1097,7 +1102,7 @@ function createScanner(ctx) {
       enabled: cfg.enabled,
       lockEnabled: !disableLock,
       lockSlots: disableLock ? 0 : cfg.lockSlots,
-      deth: { sess: state.deth.sess, REV: state.deth.REV || {}, MOM: state.deth.MOM || {}, REVTOP: state.deth.REVTOP || {}, MOMTOP: state.deth.MOMTOP || {}, LREV: state.deth.LREV || {}, LMOM: state.deth.LMOM || {}, PAIRS: state.deth.PAIRS || {}, EVER: everView(), EVERAGG: everAgg() },
+      deth: { sess: state.deth.sess, REV: state.deth.REV || {}, MOM: state.deth.MOM || {}, REVTOP: state.deth.REVTOP || {}, MOMTOP: state.deth.MOMTOP || {}, LREV: state.deth.LREV || {}, LMOM: state.deth.LMOM || {}, LMOMP: state.deth.LMOMP || {}, PAIRS: state.deth.PAIRS || {}, EVER: everView(), EVERAGG: everAgg() },
       deathSaved: state.lastSaved,
       deathSigs: (opts && opts.type) ? buildDeathSigs(opts, nowS) : null,
       pending: state.pending,

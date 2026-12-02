@@ -2224,6 +2224,83 @@ document.addEventListener("keydown", function (e) {
     ctx.restore();
   }
 
+  function tcDeathPoint(ctx, W, H, pn) {
+    var sc = _curScan(), dz = sc.deth || {};
+    var okSess = !dz.sess || !sc.ssSel || +dz.sess === +sc.ssSel;
+    var dead = (dz.MOM && okSess) ? dz.MOM : {}, alive = (dz.LMOM && okSess) ? dz.LMOM : {};
+    var rowH = 22, labW = 62, colW = 44, tw = labW + colW * 3, mx = 0, k, r, y, cx;
+    for (k in dead) { if ((+dead[k] || 0) > 0 && +k > mx) mx = +k; }
+    for (k in alive) { if ((+alive[k] || 0) > 0 && +k > mx) mx = +k; }
+    var maxRows = Math.max(1, Math.floor((H - PADB - PADT - 30) / rowH) - 2);
+    var n = Math.max(1, Math.min(Math.max(10, mx), maxRows));
+    var h = (n + 1) * rowH, top = Math.max(PADT + 24, H - PADB - h - 8), x0 = Math.round(W - PADR - tw - 8);
+    var dSuf = {}, aSuf = {}, sumD = 0, sumA = 0, lv;
+    for (lv = Math.max(mx, n) + 1; lv >= 1; lv--) {
+      sumD += (+dead[lv] || 0);
+      sumA += (+alive[lv] || 0);
+      dSuf[lv] = sumD;
+      aSuf[lv] = sumA;
+    }
+    var rows = [], bestR = 0, bestN = 0, pl, dd, aa, fc, rw, sel;
+    for (r = 1; r <= n; r++) {
+      pl = (r === n && mx > n);
+      dd = pl ? dSuf[r] : (+dead[r] || 0);
+      aa = pl ? aSuf[r] : (+alive[r] || 0);
+      fc = dSuf[r] + aSuf[r];
+      rows.push({ pl: pl, d: dd, a: aa, p: fc > 0 ? Math.round(dd * 100 / fc) : -1 });
+      if (dd > bestN) { bestN = dd; bestR = r; }
+    }
+    ctx.save();
+    ctx.fillStyle = pn ? PAL.dn : PAL.up;
+    ctx.fillRect(x0, top, tw, h);
+    ctx.strokeStyle = PAL.k; ctx.lineWidth = 1; ctx.beginPath();
+    ctx.rect(x0 + 0.5, top + 0.5, tw, h);
+    for (cx = 0; cx < 3; cx++) { ctx.moveTo(x0 + labW + colW * cx + 0.5, top + rowH); ctx.lineTo(x0 + labW + colW * cx + 0.5, top + h); }
+    for (r = 1; r <= n; r++) { y = Math.round(top + r * rowH) + 0.5; ctx.moveTo(x0, y); ctx.lineTo(x0 + tw, y); }
+    ctx.stroke();
+    ctx.fillStyle = PAL.k; ctx.font = "600 11px " + MONO; ctx.textBaseline = "middle";
+    ctx.textAlign = "left"; ctx.fillText("MOM", x0 + 8, top + rowH / 2 + 0.5);
+    ctx.textAlign = "center";
+    ctx.fillText("DEAD", x0 + labW + colW * 0.5, top + rowH / 2 + 0.5);
+    ctx.fillText("LIVE", x0 + labW + colW * 1.5, top + rowH / 2 + 0.5);
+    ctx.fillText("DIE%", x0 + labW + colW * 2.5, top + rowH / 2 + 0.5);
+    TC.dethHit.push({ x: x0, y: top, w: tw, h: rowH, tp: "MOM", lvl: 0, plus: false });
+    for (r = 1; r <= n; r++) {
+      rw = rows[r - 1];
+      y = top + (r + 0.5) * rowH + 0.5;
+      sel = !!(_dethSel && _dethSel.t === "MOM" && +_dethSel.l === r && !!_dethSel.plus === rw.pl) || (r === bestR);
+      TC.dethHit.push({ x: x0, y: top + r * rowH, w: tw, h: rowH, tp: "MOM", lvl: r, plus: rw.pl });
+      if (sel) {
+        ctx.fillStyle = PAL.k; ctx.fillRect(x0 + 1, Math.round(top + r * rowH) + 1, tw - 1, rowH - 1);
+        ctx.fillStyle = pn ? PAL.dn : PAL.up;
+      } else { ctx.fillStyle = PAL.k; }
+      ctx.textAlign = "left"; ctx.fillText("C1-" + r + (rw.pl ? "+" : ""), x0 + 8, y);
+      ctx.textAlign = "center";
+      ctx.fillText(String(rw.d), x0 + labW + colW * 0.5, y);
+      ctx.fillText(String(rw.a), x0 + labW + colW * 1.5, y);
+      ctx.fillText(rw.p >= 0 ? rw.p + "%" : "--", x0 + labW + colW * 2.5, y);
+    }
+    var sl = bestR, sp = (bestR > 0 && rows[bestR - 1]) ? rows[bestR - 1].pl : false;
+    if (_dethSel && _dethSel.t === "MOM" && +_dethSel.l >= 1) { sl = +_dethSel.l; sp = !!_dethSel.plus; }
+    if (sl > 0) {
+      var lp = dz.LMOMP || {}, prs = _curPairs(), txt = "", pc, lm, lvk, cnt;
+      for (pc = 0; pc < prs.length; pc++) {
+        lm = lp[prs[pc]] || {};
+        cnt = 0;
+        for (lvk in lm) { if (sp ? (+lvk >= sl) : (+lvk === sl)) cnt += (+lm[lvk] || 0); }
+        if (cnt > 0) txt += getPairDisplayName(prs[pc]).replace(" 1s", "") + ":" + cnt + "  ";
+      }
+      ctx.fillStyle = PAL.k; ctx.font = "600 11px " + MONO; ctx.textBaseline = "middle"; ctx.textAlign = "right";
+      ctx.fillText("C1-" + sl + (sp ? "+" : "") + " LIVE " + (txt || "NONE"), x0 + tw, top - 22);
+    }
+    var dsv = sc.deathSaved;
+    if (dsv && dsv.sess !== undefined) {
+      ctx.fillStyle = PAL.k; ctx.font = "600 11px " + MONO; ctx.textBaseline = "middle"; ctx.textAlign = "right";
+      ctx.fillText("CSV " + (dsv.ok === false ? "FAILED" : (dsv.ok ? "SAVED" : "SAVING")) + " S" + dsv.sess + " " + _fmtFirst(dsv.at / 1000), x0 + tw, top - 8);
+    }
+    ctx.restore();
+  }
+
   function tcDrawNow() {
     var W = TC.wrap.clientWidth, H = TC.wrap.clientHeight; if (W < 80 || H < 80) return;
     var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -2249,6 +2326,8 @@ document.addEventListener("keydown", function (e) {
       tcPaneDraw(sg, pair, W, H, 0, dpr, cn);
       tcPaneTag(ctx, sg, cn, W);
       tcDethTable(ctx, W, H, cn, sg);
+      TC.dethHit = [];
+      tcDeathPoint(ctx, W, H, cn);
     } finally { ctx.restore(); tcVS(0); }
   }
 
