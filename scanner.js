@@ -1241,6 +1241,7 @@ function createScanner(ctx) {
       allSigsRev: cfg.enabled ? (state.allSigs || []).filter(function (x) { return x.type === "REV"; }).map(function (x) { return withAge(x, nowS); }) : [],
       allSigsMom: cfg.enabled ? (state.allSigs || []).filter(function (x) { return x.type === "MOM"; }).map(function (x) { return withAge(x, nowS); }) : [],
       wideSigs: cfg.enabled ? (state.allSigs || []).map(function (x) { return withAge(x, nowS); }) : [],
+      gridPairs: ctx.pairs.slice(),
       deathSigs: (opts && opts.type) ? buildDeathSigs(opts, nowS) : null,
       pending: state.pending,
       countdownSec: rem,

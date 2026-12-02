@@ -612,6 +612,7 @@ function syncActiveChartPairs() {
   var allScanSt = scsAll.ALL || {};
   (allScanSt.buyTop || []).slice(0, 1).forEach(function (x) { if (x) addP(x.pair); });
   (allScanSt.sellTop || []).slice(0, 1).forEach(function (x) { if (x) addP(x.pair); });
+  if (window._tcMulti) ((Array.isArray(sc.gridPairs) && sc.gridPairs.length) ? sc.gridPairs : curP).forEach(addP);
   if (!needed.length) needed = curP.slice(0, 2);
   needed.forEach(syncPair);
 }
@@ -2174,6 +2175,7 @@ document.addEventListener("keydown", function (e) {
 // ── Dual-pane Canvas Chart (left = BUY lock, right = SELL lock) ──
 (function () {
   var TC = { follow: true, spp: 3, left: 0, yZ: 1, yOff: 0, W: 0, H: 0, dpr: 1 };
+  window._tcMulti = true;
   var PADL = 6, PADR = 60, PADT = 4, PADB = 24, MONO = "'Roboto Mono',monospace";
   TC.wrap = document.getElementById("tcWrap"); TC.cv = document.getElementById("tcCanvas"); TC.ctx = TC.cv.getContext("2d");
   TC.vw = [{ follow: true, spp: 3, left: 0, yZ: 1, yOff: 0 }, { follow: true, spp: 3, left: 0, yZ: 1, yOff: 0 }];
@@ -2323,9 +2325,9 @@ document.addEventListener("keydown", function (e) {
     });
   }
 
-  function tcPaneDraw(sg, pair, W, H, ox, dpr, pn) {
+  function tcPaneDraw(sg, pair, W, H, ox, dpr, pn, oy) {
     var ctx = TC.ctx;
-    ctx.setTransform(dpr, 0, 0, dpr, ox * dpr, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, ox * dpr, (oy || 0) * dpr);
     var UPC = PAL.up, DNC = PAL.dn, BG = pn ? DNC : UPC, PO = PAL.k;
     ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
 
@@ -2730,12 +2732,52 @@ document.addEventListener("keydown", function (e) {
     ctx.save();
     try {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+      TC.multi = !!window._tcMulti;
+      var cbd = document.getElementById("chartBoard");
+      if (cbd) cbd.style.visibility = TC.multi ? "hidden" : "";
       tcVL(0);
-      tcPaneDraw(sg, pair, W, H, 0, dpr, cn);
-      tcPaneTag(ctx, sg, cn, W);
-      tcDethTable(ctx, W, H, cn, sg);
-      TC.dethHit = [];
-      tcDeathPoint(ctx, W, H, cn);
+      if (TC.multi) {
+        var mSc = _curScan(), mSrc = (mSc.wideSigs && mSc.wideSigs.length) ? mSc.wideSigs : (mSc.allSigs || []), mMap = {};
+        var gP = (Array.isArray(mSc.gridPairs) && mSc.gridPairs.length) ? mSc.gridPairs : curP;
+        var mi, mn = Math.max(1, gP.length), mc, mr, mx0, my0, mw, mh, mg, mpn, mt, mtw, mp;
+        for (mi = 0; mi < mSrc.length; mi++) {
+          if (mSrc[mi] && +mSrc[mi].s1 === 1 && !mMap[mSrc[mi].pair]) mMap[mSrc[mi].pair] = mSrc[mi];
+        }
+        mc = mn === 1 ? 1 : (W < 700 ? 2 : Math.min(mn, Math.ceil(mn / 2)));
+        mr = Math.ceil(mn / mc);
+        TC.panes = [];
+        TC.dethHit = [];
+        for (mi = 0; mi < gP.length; mi++) {
+          mx0 = Math.round((mi % mc) * W / mc);
+          mw = Math.round(((mi % mc) + 1) * W / mc) - mx0;
+          my0 = Math.round(Math.floor(mi / mc) * H / mr);
+          mh = Math.round((Math.floor(mi / mc) + 1) * H / mr) - my0;
+          mg = mMap[gP[mi]] || null;
+          mpn = (mg && !_isBuyDir(mg)) ? 1 : 0;
+          TC.panes.push({ x: mx0, y: my0, w: mw, h: mh, sg: mg });
+          ctx.save();
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.beginPath(); ctx.rect(mx0, my0, mw, mh); ctx.clip();
+          tcPaneDraw(mg, gP[mi], mw, mh, mx0, dpr, mpn, my0);
+          mt = getPairDisplayName(gP[mi]).replace(" 1s", "") + (mg ? " C" + mg.c + " R" + mg.r + " " + mg.type + " " + mg.c1 + "/" + mg.c2 + " " + mg.pct + "%" : " NO SIGNAL");
+          ctx.font = "600 11px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+          mtw = ctx.measureText(mt).width + 12;
+          ctx.fillStyle = PAL.k; bxRR(ctx, PADL + 2, PADT + 2, mtw, 14, 7); ctx.fill();
+          ctx.fillStyle = mpn ? PAL.dn : PAL.up; ctx.fillText(mt, PADL + 8, PADT + 9.5);
+          ctx.restore();
+        }
+        ctx.strokeStyle = PAL.k; ctx.lineWidth = 1;
+        for (mi = 0; mi < TC.panes.length; mi++) {
+          mp = TC.panes[mi];
+          ctx.strokeRect(mp.x + 0.5, mp.y + 0.5, mp.w - 1, mp.h - 1);
+        }
+      } else {
+        tcPaneDraw(sg, pair, W, H, 0, dpr, cn);
+        tcPaneTag(ctx, sg, cn, W);
+        tcDethTable(ctx, W, H, cn, sg);
+        TC.dethHit = [];
+        tcDeathPoint(ctx, W, H, cn);
+      }
     } finally { ctx.restore(); tcVS(0); }
   }
 
@@ -2826,13 +2868,29 @@ document.addEventListener("keydown", function (e) {
       }
     }
   }
+  function tcPaneTap(cx, cy) {
+    if (!window._tcMulti || !TC.panes) return false;
+    var rc = TC.cv.getBoundingClientRect(), x = cx - rc.left, y = cy - rc.top, i, p;
+    for (i = 0; i < TC.panes.length; i++) {
+      p = TC.panes[i];
+      if (x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h) {
+        window._tcMulti = false;
+        if (p.sg) { _chartPick = p.sg; syncPair(p.sg.pair); }
+        renderTables();
+        if (window._ucRender) window._ucRender();
+        tcDraw();
+        return true;
+      }
+    }
+    return false;
+  }
   function ptrEnd(e) {
     var tap = (e.type === "pointerup" && drag && !drag.moved && !pinch) ? { x: e.clientX, y: e.clientY } : null;
     delete ptrs[e.pointerId];
     try { TC.cv.releasePointerCapture(e.pointerId); } catch (er) {}
     if (ptrCount() >= 2) { pinchBegin(); return; }
     pinch = null; drag = null;
-    if (tap) tcDethTap(tap.x, tap.y);
+    if (tap) { if (!tcPaneTap(tap.x, tap.y)) tcDethTap(tap.x, tap.y); }
   }
   TC.cv.addEventListener("pointerup", ptrEnd);
   TC.cv.addEventListener("pointercancel", ptrEnd);
@@ -2939,7 +2997,7 @@ var MERGE_BOTTOM_BARS = true;
     if (_viewMode === "ALL") {
       return { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, log: 1 };
     }
-    return { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, stake: 1, bal: 1, rpt: 1, log: 1 };
+    return { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, stake: 1, bal: 1, rpt: 1, grid: 1, log: 1 };
   }
   var _ucBuiltIn = {
     enabled: 1, mode: 1, auto: 1, stake: 1, minC: 1, maxC: 1, scanInt: 1,
@@ -3284,6 +3342,7 @@ var MERGE_BOTTOM_BARS = true;
     var itemMap = {
       csv: '<button type="button" class="ucBtn" data-uc-id="csv" data-uc-act="csv" title="Click: Saved CSV | Hold: Move">CSV</button>',
       rpt: '<button type="button" class="ucBtn" data-uc-id="rpt" data-uc-act="rpt" title="Click: Session trade report | Hold: Move">RPT</button>',
+      grid: '<button type="button" class="ucBtn' + (window._tcMulti ? " on" : "") + '" data-uc-id="grid" data-uc-act="grid" title="Click: 8-pair grid / single chart | Hold: Move">' + (window._tcMulti ? "GRID" : "SOLO") + '</button>',
       vmode: '<button type="button" class="ucBtn vmBtn vm-' + _esc(_viewMode) + '" data-uc-id="vmode" data-uc-act="vmode" title="Hold: Move">' + _esc(_viewMode) + '</button>',
       bal: '<button type="button" id="tpBal" class="ucBtn" data-uc-id="bal" data-uc-act="mode" title="Click: Demo/Real | Hold: Move">' + _esc(balTxt) + '</button>',
       log: '<button type="button" id="logBtn" class="ucBtn ' + logInfo.cls + '" data-uc-id="log" data-uc-act="log" title="' + _esc(logInfo.title) + '">' + _esc(logInfo.txt) + '</button>',
@@ -3318,7 +3377,7 @@ var MERGE_BOTTOM_BARS = true;
     }
 
     var ordered = _ucOrderedIds(itemMap);
-    var structSig = _viewMode + "|" + ordered.join(",") + "|" + minC + "|" + maxC + "|" + scanInt + "|" + ssMin + "|" + lvlVal + "|" + stakeVal.toFixed(2) + "|" + pctVal + "|" + c1Val + "|" + (r0On ? 1 : 0) + "|" + topVal + "|" + (autoOn ? 1 : 0) + "|" + (catOn ? 1 : 0) + "|" + (_ucErrKey || "") + "|" + extraSchema.map(function (f) { return f.key + "=" + _ucVal(f.key); }).join(",");
+    var structSig = _viewMode + "|" + ordered.join(",") + "|" + minC + "|" + maxC + "|" + scanInt + "|" + ssMin + "|" + lvlVal + "|" + stakeVal.toFixed(2) + "|" + pctVal + "|" + c1Val + "|" + (r0On ? 1 : 0) + "|" + topVal + "|" + (autoOn ? 1 : 0) + "|" + (catOn ? 1 : 0) + "|" + (window._tcMulti ? 1 : 0) + "|" + (_ucErrKey || "") + "|" + extraSchema.map(function (f) { return f.key + "=" + _ucVal(f.key); }).join(",");
 
     if (structSig !== _ucSig) {
       _ucSig = structSig;
@@ -3453,6 +3512,14 @@ var MERGE_BOTTOM_BARS = true;
       }
       if (act === "mode") { _ucSend({ action: "toggle_mode" }); return; }
       if (act === "log") { if (typeof _logToggle === "function") _logToggle(); return; }
+      if (act === "grid") {
+        window._tcMulti = !window._tcMulti;
+        _ucSig = "";
+        _ucRender();
+        syncActiveChartPairs();
+        if (window.tcRedraw) window.tcRedraw();
+        return;
+      }
       if (act === "rescan") { _ucSend({ action: "rescan", group: _viewMode }); return; }
       if (act === "auto") {
         var tgNow = _curTraderGroup();
