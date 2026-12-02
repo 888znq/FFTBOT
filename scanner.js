@@ -301,8 +301,8 @@ function wsCmp(a, b) {
 }
 
 const TOP_LIMIT = 16;
-const LOCK_SLOTS = 32;
-const LOCK_PER_TYPE = 3;
+const LOCK_SLOTS = 8;
+const LOCK_PER_TYPE = 4;
 const LOCK_HOLD_RANK = 6;
 const LOCK_TABLE_MODE = false;
 const LOCKED_LVL = 1;
@@ -994,6 +994,12 @@ function createScanner(ctx) {
           lockPicks.push(copySig(lpCur));
         }
         lockPicks.sort(wsRank);
+        var lockTypeCnt = { REV: 0, MOM: 0 };
+        lockPicks = lockPicks.filter(function (lpf) {
+          if (!lpf || lockTypeCnt[lpf.type] === undefined || lockTypeCnt[lpf.type] >= LOCK_PER_TYPE) return false;
+          lockTypeCnt[lpf.type]++;
+          return true;
+        });
         if (lockPicks.length > 1 && heldTopKey) {
           var htIdx = -1;
           for (var hti = 0; hti < lockPicks.length; hti++) {

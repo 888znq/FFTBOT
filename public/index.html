@@ -682,6 +682,7 @@ function buildRowsHtml(list, lockSigs, isBuy, cap) {
     var isLocked = !!(lockMap[k] || lockMap["P|" + d.pair + "|" + d.type + "|" + d.col]);
     var rowBuy = (isBuy === null || isBuy === undefined) ? _isBuyDir(d) : !!isBuy;
     var py = pyMap[d.pair] ? ' <span class="pyP">' + _esc(pyMap[d.pair]) + '</span>' : "";
+    if (window._lockBadge && window._lockBadge["P|" + d.pair + "|" + d.type + "|" + d.col]) py += ' <span class="lockDot" title="Locked for auto-trade" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#ffd400;box-shadow:0 0 5px #ffd400;vertical-align:middle;margin-left:3px;"></span>';
     return '<tr class="' + (rowBuy ? "row-green" : "row-red") + ' highlight-gem" data-k="' + k + '" data-sel="' + (isLocked ? "1" : "0") + '">' +
       '<td style="width:30%;text-align:left;padding-left:8px;white-space:nowrap;"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><div style="line-height:12px;white-space:nowrap;">' + _esc(getPairDisplayName(d.pair)) + py + '</div><b class="ageT" style="font-size:11px;line-height:14px;font-weight:600;padding-right:4px;white-space:nowrap;" data-age="' + (+d.age || 0) + '">' + _fmtAge(d.age) + '</b></div></td>' +
       '<td style="width:9%;text-align:center;">C' + d.c + '</td>' +
@@ -776,8 +777,9 @@ function renderTables() {
   var lk = sc.lock || {};
   var lvl = 1;
   var topLimit = +sc.topLimit || (_viewMode === "ALL" ? 37 : 16);
-  var lockSlots = 32;
+  var lockSlots = +sc.lockSlots || 8;
   window._wpTmrMap = {};
+  window._lockBadge = {};
   var sigFirst = function (x) { return (x && (x.first || x.fs)) ? (+(x.first || x.fs)) : Number.MAX_SAFE_INTEGER; };
   var winKey = function (x) {
     return x.type === "MOM" ? (+x.c2 || 0) : Math.max(0, (+x.c1 || 0) - (+x.c2 || 0));
@@ -895,6 +897,7 @@ function renderTables() {
   var mergedLocks = buyDir.concat(sellDir);
   var lockedPairMap = {};
   mergedLocks.forEach(function (x) { lockedPairMap[x.pair] = 1; });
+  mergedLocks.forEach(function (x) { window._lockBadge["P|" + x.pair + "|" + x.type + "|" + x.col] = 1; });
   var notLocked = function (x) { return !lockedPairMap[x.pair]; };
   var buyRest = buyRows.filter(notLocked).slice(0, Math.max(0, topLimit - buyDir.length));
   var sellRest = sellRows.filter(notLocked).slice(0, Math.max(0, topLimit - sellDir.length));
@@ -914,6 +917,11 @@ function renderTables() {
         || String(a.col).localeCompare(String(b.col));
     });
     var dpSeen = {}, dpOut = [];
+    mergedLocks.forEach(function (x) {
+      if (!x || !x.pair || dpSeen[x.pair]) return;
+      dpSeen[x.pair] = 1;
+      dpOut.push(x);
+    });
     asRows.forEach(function (x) {
       var dpk = x.pair;
       if (dpSeen[dpk]) return;
