@@ -621,7 +621,7 @@ function syncActiveChartPairs() {
   var allScanSt = scsAll.ALL || {};
   (allScanSt.buyTop || []).slice(0, 1).forEach(function (x) { if (x) addP(x.pair); });
   (allScanSt.sellTop || []).slice(0, 1).forEach(function (x) { if (x) addP(x.pair); });
-  if (window._tcMulti) ((Array.isArray(sc.gridPairs) && sc.gridPairs.length) ? sc.gridPairs : curP).forEach(addP);
+  if (window._tcMulti || window._tcCorr) ((Array.isArray(sc.gridPairs) && sc.gridPairs.length) ? sc.gridPairs : curP).forEach(addP);
   if (!needed.length) needed = curP.slice(0, 2);
   needed.forEach(syncPair);
 }
@@ -2762,6 +2762,140 @@ document.addEventListener("keydown", function (e) {
     ctx.restore();
   }
 
+  var TC_CORR_COLS = ["#00e5ff", "#ffb300", "#ff4081", "#b388ff", "#69f0ae", "#ffee58", "#ff7043", "#40c4ff", "#e040fb", "#aeea00"];
+  function tcCorrR(a, b) {
+    var n = Math.min(a.length, b.length), i, sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0, x, y, d;
+    if (n < 3) return 0;
+    for (i = 0; i < n; i++) { x = a[i]; y = b[i]; sa += x; sb += y; saa += x * x; sbb += y * y; sab += x * y; }
+    d = Math.sqrt((n * saa - sa * sa) * (n * sbb - sb * sb));
+    return d > 0 ? (n * sab - sa * sb) / d : 0;
+  }
+  function tcCorrDraw(ctx, W, H, dpr) {
+    var sc = _curScan(), pl = (Array.isArray(sc.gridPairs) && sc.gridPairs.length) ? sc.gridPairs : _curPairs();
+    var nowS = Math.floor(Date.now() / 1000) - currentStartTsUtc, SB = _ssBounds(_ssSel);
+    var a = Math.max(0, SB.a), end = Math.min(nowS, Math.min(86400, SB.b) - 1), mode = window._tcCorrMode ? 1 : 0;
+    var TXT = "#dfe6ff", i, j, k, q, p, ap, i0, p0, last, arr, vals, rets, sd, dm, dd, mn = 0, mx = 0, ser = [];
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = PAL.k; ctx.fillRect(0, 0, W, H);
+    ctx.font = "600 11px " + MONO; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+    if (end - a < 60) a = Math.max(0, end - 300);
+    if (end - a < 5) {
+      ctx.fillStyle = TXT; ctx.fillText("COMBINED TICK CHART - WAITING FOR TICKS...", 12, 20);
+      ctx.restore();
+      return;
+    }
+    var pw = W >= 620 ? Math.min(340, Math.floor(W * 0.32)) : 0;
+    var x0 = 50, x1 = W - pw - 10, y0 = 26, y1 = H - 20, plotW = Math.max(40, x1 - x0);
+    var st = Math.max(1, Math.floor((end - a + 1) / plotW)), K = Math.floor((end - a) / st) + 1;
+    for (i = 0; i < pl.length; i++) {
+      p = pl[i];
+      ap = allPairData[p] ? allPairData[p].prices : null;
+      if (!ap) continue;
+      i0 = -1;
+      for (j = a; j <= end; j++) { if (ap[j] !== -1) { i0 = j; break; } }
+      if (i0 < 0) continue;
+      p0 = ap[i0]; last = p0; arr = [];
+      for (k = 0; k < K; k++) {
+        j = (k === K - 1) ? end : a + k * st;
+        if (ap[j] !== -1 && j >= i0) last = ap[j];
+        arr.push(last);
+      }
+      sd = 1;
+      if (mode) {
+        dm = 0; dd = 0;
+        for (k = 1; k < K; k++) { q = arr[k] - arr[k - 1]; dm += q; dd += q * q; }
+        dm /= (K - 1);
+        dd = dd / (K - 1) - dm * dm;
+        sd = dd > 0 ? Math.sqrt(dd) : 1;
+      }
+      vals = []; rets = [];
+      for (k = 0; k < K; k++) {
+        q = mode ? (arr[k] - p0) / sd : (arr[k] - p0) / p0 * 100;
+        vals.push(q);
+        if (k) rets.push(q - vals[k - 1]);
+        if (q < mn) mn = q;
+        if (q > mx) mx = q;
+      }
+      ser.push({ name: getPairDisplayName(p).replace(" 1s", ""), col: TC_CORR_COLS[ser.length % TC_CORR_COLS.length], v: vals, r: rets });
+    }
+    if (!ser.length) {
+      ctx.fillStyle = TXT; ctx.fillText("COMBINED TICK CHART - SYNCING TICKS...", 12, 20);
+      ctx.restore();
+      return;
+    }
+    var pad = (mx - mn) * 0.06 || 1, lo = mn - pad, hi = mx + pad;
+    var xOf = function (kk) { return x0 + kk / (K - 1) * plotW; };
+    var yOf = function (vv) { return y0 + (1 - (vv - lo) / (hi - lo)) * (y1 - y0); };
+    ctx.strokeStyle = TXT; ctx.lineWidth = 1; ctx.globalAlpha = 0.18; ctx.setLineDash([2, 5]);
+    for (k = 0; k <= 4; k++) {
+      q = lo + (hi - lo) * k / 4;
+      ctx.beginPath(); ctx.moveTo(x0, Math.round(yOf(q)) + 0.5); ctx.lineTo(x1, Math.round(yOf(q)) + 0.5); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    if (lo < 0 && hi > 0) {
+      ctx.globalAlpha = 0.6;
+      ctx.beginPath(); ctx.moveTo(x0, Math.round(yOf(0)) + 0.5); ctx.lineTo(x1, Math.round(yOf(0)) + 0.5); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = TXT; ctx.font = "600 10px " + MONO; ctx.textAlign = "right";
+    for (k = 0; k <= 4; k++) {
+      q = lo + (hi - lo) * k / 4;
+      ctx.fillText(q.toFixed(mode ? 1 : 2) + (mode ? "" : "%"), x0 - 4, yOf(q));
+    }
+    ctx.textAlign = "center";
+    for (k = 0; k <= 4; k++) {
+      ctx.fillText(tcFmt(a + (end - a) * k / 4, true), x0 + plotW * k / 4, y1 + 10);
+    }
+    for (i = 0; i < ser.length; i++) {
+      ctx.strokeStyle = ser[i].col; ctx.lineWidth = 1.4; ctx.lineJoin = "round"; ctx.beginPath();
+      for (k = 0; k < K; k++) {
+        if (k) ctx.lineTo(xOf(k), yOf(ser[i].v[k])); else ctx.moveTo(xOf(0), yOf(ser[i].v[0]));
+      }
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(xOf(K - 1), yOf(ser[i].v[K - 1]), 3, 0, 6.283); ctx.fillStyle = ser[i].col; ctx.fill();
+    }
+    ctx.font = "600 11px " + MONO; ctx.textAlign = "left"; ctx.fillStyle = TXT;
+    ctx.fillText("COMBINED TICK CHART · ORIGIN " + tcFmt(a, true) + " · " + (mode ? "SIGMA UNITS" : "% CHANGE"), 12, 12);
+    if (pw > 0) {
+      var px = W - pw, ly = 18, n = ser.length, cs, cx0, cy0, ri, rj, rv;
+      ctx.strokeStyle = TXT; ctx.lineWidth = 1; ctx.globalAlpha = 0.25;
+      ctx.beginPath(); ctx.moveTo(px - 0.5, 8); ctx.lineTo(px - 0.5, H - 8); ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.font = "600 11px " + MONO;
+      for (i = 0; i < n; i++) {
+        ctx.fillStyle = ser[i].col; ctx.fillRect(px + 8, ly - 4, 14, 8);
+        ctx.fillStyle = TXT; ctx.textAlign = "left"; ctx.fillText(ser[i].name, px + 28, ly);
+        q = ser[i].v[K - 1];
+        ctx.textAlign = "right"; ctx.fillText((q >= 0 ? "+" : "") + q.toFixed(mode ? 1 : 3) + (mode ? "" : "%"), W - 10, ly);
+        ly += 16;
+      }
+      ly += 8;
+      ctx.textAlign = "left"; ctx.fillStyle = TXT; ctx.fillText("CORRELATION (TICK MOVES)", px + 8, ly);
+      ly += 12;
+      cx0 = px + 40; cy0 = ly + 14;
+      cs = Math.max(14, Math.min(40, Math.floor((pw - 48) / Math.max(1, n)), Math.floor((H - cy0 - 6) / Math.max(1, n))));
+      ctx.font = "600 9px " + MONO;
+      for (i = 0; i < n; i++) {
+        ctx.fillStyle = ser[i].col;
+        ctx.textAlign = "center"; ctx.fillText(ser[i].name, cx0 + i * cs + cs / 2, cy0 - 8);
+        ctx.textAlign = "right"; ctx.fillText(ser[i].name, cx0 - 4, cy0 + i * cs + cs / 2);
+      }
+      ctx.textAlign = "center";
+      for (ri = 0; ri < n; ri++) {
+        for (rj = 0; rj < n; rj++) {
+          rv = ri === rj ? 1 : tcCorrR(ser[ri].r, ser[rj].r);
+          q = Math.min(1, Math.abs(rv)).toFixed(2);
+          ctx.fillStyle = rv >= 0 ? "rgba(0,255,0," + q + ")" : "rgba(255,0,0," + q + ")";
+          ctx.fillRect(cx0 + rj * cs, cy0 + ri * cs, cs - 1, cs - 1);
+          ctx.fillStyle = Math.abs(rv) > 0.6 ? PAL.k : TXT;
+          ctx.fillText(rv.toFixed(2), cx0 + rj * cs + cs / 2, cy0 + ri * cs + cs / 2);
+        }
+      }
+    }
+    ctx.restore();
+  }
+
   function tcDrawNow() {
     var W = TC.wrap.clientWidth, H = TC.wrap.clientHeight; if (W < 80 || H < 80) return;
     var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -2787,7 +2921,11 @@ document.addEventListener("keydown", function (e) {
       var cbd = document.getElementById("chartBoard");
       if (cbd) cbd.style.visibility = TC.multi ? "hidden" : "";
       tcVL(0);
-      if (TC.multi) {
+      if (window._tcCorr) {
+        TC.panes = [];
+        TC.dethHit = [];
+        tcCorrDraw(ctx, W, H, dpr);
+      } else if (TC.multi) {
         var mSc = _curScan(), mSrc = (mSc.wideSigs && mSc.wideSigs.length) ? mSc.wideSigs : (mSc.allSigs || []), mMap = {};
         var gP = (Array.isArray(mSc.gridPairs) && mSc.gridPairs.length) ? mSc.gridPairs : curP;
         var mi, mn = Math.max(1, gP.length), mc, mr, mx0, my0, mw, mh, mg, mpn, mt, mtw, mp;
@@ -2885,6 +3023,37 @@ document.addEventListener("keydown", function (e) {
 
   function tcDraw() { if (!TC._rq) TC._rq = requestAnimationFrame(function () { TC._rq = 0; tcDrawNow(); }); }
   window.tcRedraw = tcDraw;
+  window._tcCorr = false;
+  window._tcCorrMode = 0;
+  (function () {
+    var host = TC.wrap;
+    if (!host) return;
+    try { if (getComputedStyle(host).position === "static") host.style.position = "relative"; } catch (e) {}
+    var mkBtn = function (txt, right) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = txt;
+      b.style.cssText = "position:absolute;top:4px;right:" + right + "px;z-index:30;padding:2px 8px;font:600 11px 'Roboto Mono',monospace;background:" + PAL.k + ";color:" + PAL.up + ";border:1px solid " + PAL.up + ";border-radius:10px;cursor:pointer;opacity:.92;";
+      host.appendChild(b);
+      return b;
+    };
+    var bC = mkBtn("CORR", 6), bM = mkBtn("%", 64);
+    bM.style.display = "none";
+    bC.onclick = function (e) {
+      e.stopPropagation();
+      window._tcCorr = !window._tcCorr;
+      bC.style.background = window._tcCorr ? PAL.up : PAL.k;
+      bC.style.color = window._tcCorr ? PAL.k : PAL.up;
+      bM.style.display = window._tcCorr ? "" : "none";
+      tcDraw();
+    };
+    bM.onclick = function (e) {
+      e.stopPropagation();
+      window._tcCorrMode = window._tcCorrMode ? 0 : 1;
+      bM.textContent = window._tcCorrMode ? "SIGMA" : "%";
+      tcDraw();
+    };
+  })();
   window.tcFocusPane = function () {
     if (TC.vw[0]) { TC.vw[0].follow = true; TC.vw[0].yZ = 1; TC.vw[0].yOff = 0; }
     tcDraw();
