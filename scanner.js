@@ -1155,6 +1155,8 @@ function createScanner(ctx) {
       deth: { sess: state.deth.sess, REV: state.deth.REV || {}, MOM: state.deth.MOM || {}, REVTOP: state.deth.REVTOP || {}, MOMTOP: state.deth.MOMTOP || {}, LREV: state.deth.LREV || {}, LMOM: state.deth.LMOM || {}, LMOMP: state.deth.LMOMP || {}, PAIRS: state.deth.PAIRS || {}, EVER: everView(), EVERAGG: everAgg() },
       deathSaved: state.lastSaved,
       allSigs: cfg.enabled ? (state.allSigs || []).map(function (x) { return withAge(x, nowS); }) : [],
+      allSigsRev: cfg.enabled ? (state.allSigs || []).filter(function (x) { return x.type === "REV"; }).map(function (x) { return withAge(x, nowS); }) : [],
+      allSigsMom: cfg.enabled ? (state.allSigs || []).filter(function (x) { return x.type === "MOM"; }).map(function (x) { return withAge(x, nowS); }) : [],
       deathSigs: (opts && opts.type) ? buildDeathSigs(opts, nowS) : null,
       pending: state.pending,
       countdownSec: rem,

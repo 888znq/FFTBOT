@@ -246,7 +246,9 @@ tr.highlight-gem>td+td{box-shadow:inset var(--bw) 0 0 var(--k);}
         <div class="table-col">
           <div class="table-wrapper"><table><tbody id="peaksTableBodyRev"></tbody></table></div>
         </div>
-        <div style="display:none"><table><tbody id="peaksTableBodyMom"></tbody></table></div>
+        <div class="table-col">
+          <div class="table-wrapper"><table><tbody id="peaksTableBodyMom"></tbody></table></div>
+        </div>
       </div>
       <div id="rangePill">
         <div id="tradePill">
@@ -520,6 +522,8 @@ function _dropClosedSigs(j) {
     s.sellTop = clean(s.sellTop);
     s.mergedTop = clean(s.mergedTop);
     s.allSigs = clean(s.allSigs);
+    s.allSigsRev = clean(s.allSigsRev);
+    s.allSigsMom = clean(s.allSigsMom);
     var lk = s.lock;
     if (!lk || typeof lk !== "object") return;
     lk.buys = clean(lk.buys);
@@ -935,7 +939,17 @@ function renderTables() {
   _chartSig = cs;
   _chartLocked = !!cs && !!lockedPairMap[cs.pair];
   var selLocks = mergedLocks.length ? mergedLocks.slice() : (cs ? [cs] : []);
-  document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(mergedRows, selLocks, null, Math.max(topLimit * 2, mergedRows.length));
+  var revRowsT, momRowsT;
+  if (Array.isArray(sc.allSigsRev) && Array.isArray(sc.allSigsMom) && Array.isArray(sc.allSigs) && sc.allSigs.length) {
+    revRowsT = sc.allSigsRev.filter(function (x) { return x && x.pair && +x.s1 === lvl; });
+    momRowsT = sc.allSigsMom.filter(function (x) { return x && x.pair && +x.s1 === lvl; });
+  } else {
+    revRowsT = mergedRows.filter(function (x) { return x && x.type === "REV"; });
+    momRowsT = mergedRows.filter(function (x) { return x && x.type === "MOM"; });
+  }
+  document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(revRowsT, selLocks, null, Math.max(topLimit * 2, revRowsT.length));
+  var momBodyEl = document.getElementById("peaksTableBodyMom");
+  if (momBodyEl) momBodyEl.innerHTML = buildRowsHtml(momRowsT, selLocks, null, Math.max(topLimit * 2, momRowsT.length));
 }
 
 (function () {
@@ -1009,6 +1023,7 @@ function renderTables() {
     });
   }
   bindAllRowClick("peaksTableBodyRev");
+  bindAllRowClick("peaksTableBodyMom");
 })();
 
 function _champPlan(sig) {
