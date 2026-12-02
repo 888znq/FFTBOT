@@ -876,7 +876,10 @@ function createScanner(ctx) {
         if (tcPick) tableCand.push(Object.assign({}, tcPick));
         for (var lri = 0; lri < scanRes.revs.length; lri++) {
           var lrx = scanRes.revs[lri];
-          if (+lrx.s1 === LOCKED_LVL && sig100(lrx)) leftRevAcc[lrx.c1] = (leftRevAcc[lrx.c1] || 0) + 1;
+          if (+lrx.s1 === LOCKED_LVL && sig100(lrx)) {
+            leftRevAcc[lrx.c1] = (leftRevAcc[lrx.c1] || 0) + 1;
+            if (!cfg.r0Only || lrx.r === 0) allSigAcc.push(Object.assign({}, lrx));
+          }
         }
         for (var lmi = 0; lmi < scanRes.moms.length; lmi++) {
           var lmx2 = scanRes.moms[lmi];

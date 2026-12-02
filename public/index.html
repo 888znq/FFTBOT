@@ -883,11 +883,9 @@ function renderTables() {
   var mergedRows = mergedLocks.concat(buyRest.concat(sellRest)).sort(rankDisp);
   if (Array.isArray(sc.allSigs) && sc.allSigs.length) {
     var asRows = sc.allSigs.filter(function (x) {
-      return x && x.pair && x.type === "MOM" && +x.s1 === lvl && (+x.pct || 0) >= 100 && c2Key(x) === 0;
+      return x && x.pair && (x.type === "MOM" || x.type === "REV") && +x.s1 === lvl && (+x.pct || 0) >= 100 && c2Key(x) === 0;
     });
-    var selLv = (_dethSel && _dethSel.t === "MOM" && +_dethSel.l >= 1) ? _dethSel : null;
-    var inSelLv = function (x) { return !!selLv && (selLv.plus ? (+x.c1 >= +selLv.l) : (+x.c1 === +selLv.l)); };
-    asRows.sort(function (a, b) { return ((inSelLv(b) ? 1 : 0) - (inSelLv(a) ? 1 : 0)) || rankDisp(a, b); });
+    asRows.sort(function (a, b) { return ((+b.c1 || 0) - (+a.c1 || 0)) || rankDisp(a, b) || String(a.pair).localeCompare(String(b.pair)); });
     mergedRows = asRows;
   }
   var cs = null;
