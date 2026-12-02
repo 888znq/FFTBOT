@@ -995,7 +995,7 @@ function createScanner(ctx) {
         pairLocks: pairLocks
       };
       allSigAcc.sort(wsRankC1);
-      state.allSigs = allSigAcc.slice(0, 300).map(function (x) { x.first = x.fs || now; return x; });
+      state.allSigs = allSigAcc.slice(0, DETH_SIG_CAP).map(function (x) { x.first = x.fs || now; return x; });
       state.scannedPairs = scanned;
       state.deth = { sess: sess, REV: dethRevAcc, MOM: dethMomAcc, REVTOP: dethTopRow(dethRevRowAcc), MOMTOP: dethTopRow(dethMomRowAcc), LREV: leftRevAcc, LMOM: leftMomAcc, LMOMP: leftMomPairAcc, PAIRS: dethPairAcc };
       state.lastScanAt = Date.now();
@@ -1090,6 +1090,10 @@ function createScanner(ctx) {
       mergedList.push(withAge(x, nowS));
     });
     mergedList = mergedList.slice(0, Math.max(1, (Number(cfg.topLimit) || TOP_LIMIT) * 2));
+    var selOn = !!(opts && opts.type === "MOM" && +opts.lvl >= 1);
+    var selHit = function (x) {
+      return selOn && (opts.plus ? (+x.c1 >= +opts.lvl) : (+x.c1 === +opts.lvl));
+    };
     return {
       group: groupName,
       cycle: cfg.minC,
@@ -1108,7 +1112,7 @@ function createScanner(ctx) {
       lockSlots: disableLock ? 0 : cfg.lockSlots,
       deth: { sess: state.deth.sess, REV: state.deth.REV || {}, MOM: state.deth.MOM || {}, REVTOP: state.deth.REVTOP || {}, MOMTOP: state.deth.MOMTOP || {}, LREV: state.deth.LREV || {}, LMOM: state.deth.LMOM || {}, LMOMP: state.deth.LMOMP || {}, PAIRS: state.deth.PAIRS || {}, EVER: everView(), EVERAGG: everAgg() },
       deathSaved: state.lastSaved,
-      allSigs: cfg.enabled ? (state.allSigs || []).map(function (x) { return withAge(x, nowS); }) : [],
+      allSigs: cfg.enabled ? (state.allSigs || []).slice().sort(function (a, b) { return (selHit(b) ? 1 : 0) - (selHit(a) ? 1 : 0); }).map(function (x) { return withAge(x, nowS); }) : [],
       deathSigs: (opts && opts.type) ? buildDeathSigs(opts, nowS) : null,
       pending: state.pending,
       countdownSec: rem,
