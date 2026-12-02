@@ -2250,7 +2250,9 @@ document.addEventListener("keydown", function (e) {
     ctx.restore();
   }
 
+  var HIDE_DEATH_POINT = true;
   function tcDeathPoint(ctx, W, H, pn) {
+    if (HIDE_DEATH_POINT) return;
     var sc = _curScan(), dz = sc.deth || {};
     var okSess = !dz.sess || !sc.ssSel || +dz.sess === +sc.ssSel;
     var dead = (dz.MOM && okSess) ? dz.MOM : {}, alive = (dz.LMOM && okSess) ? dz.LMOM : {};
