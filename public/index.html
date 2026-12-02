@@ -2187,6 +2187,7 @@ document.addEventListener("keydown", function (e) {
   window._tcMulti = true;
   var HIDE_AXES = true;
   var AUTO_FIT = true, AUTO_FIT_MAX = 900;
+  var SIG_RH = 15;
   var PADL = 6, PADR = HIDE_AXES ? 0 : 60, PADT = 4, PADB = HIDE_AXES ? 0 : 24, MONO = "'Roboto Mono',monospace";
   TC.wrap = document.getElementById("tcWrap"); TC.cv = document.getElementById("tcCanvas"); TC.ctx = TC.cv.getContext("2d");
   TC.vw = [{ follow: true, spp: 3, left: 0, yZ: 1, yOff: 0 }, { follow: true, spp: 3, left: 0, yZ: 1, yOff: 0 }];
@@ -2359,7 +2360,7 @@ document.addEventListener("keydown", function (e) {
       return;
     }
 
-    var plotW = W - PADL - PADR, ptop = PADT, pbot = H - PADB, spp = TC.spp;
+    var plotW = W - PADL - PADR, ptop = PADT, pbot = H - PADB - SIG_RH * Math.max(1, (sg && Array.isArray(sg.alts) && sg.alts.length) ? sg.alts.length : 1), spp = TC.spp;
     var tkSB = (sg && sg.sess) ? _ssBounds(sg.sess) : _ssBounds(_ssSel);
     var tkA = Math.max(0, tkSB.a), tkB = Math.min(86400, tkSB.b);
     if (AUTO_FIT) {
@@ -2809,21 +2810,19 @@ document.addEventListener("keydown", function (e) {
           tcVL(gP[mi]);
           tcPaneDraw(mg, gP[mi], mw, mh, mx0, dpr, mpn, my0);
           tcVS(gP[mi]);
-          var mRows = (mg && Array.isArray(mg.alts) && mg.alts.length) ? mg.alts : (mg ? [mg] : []), mRi, mDy = PADT + 2, mRx;
+          var mRows = (mg && Array.isArray(mg.alts) && mg.alts.length) ? mg.alts : (mg ? [mg] : []), mRi, mRx, mNr = Math.max(1, mRows.length), mDy = mh - mNr * SIG_RH;
           ctx.font = "600 11px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+          ctx.fillStyle = PAL.k; ctx.fillRect(0, mDy, mw, mNr * SIG_RH);
           if (!mRows.length) {
             mt = getPairDisplayName(gP[mi]).replace(" 1s", "") + " NO SIGNAL";
-            mtw = ctx.measureText(mt).width + 12;
-            ctx.fillStyle = PAL.k; bxRR(ctx, PADL + 2, mDy, mtw, 14, 7); ctx.fill();
-            ctx.fillStyle = PAL.up; ctx.fillText(mt, PADL + 8, mDy + 7.5);
+            ctx.fillStyle = PAL.up; ctx.fillText(mt, PADL + 2, mDy + SIG_RH / 2 + 0.5);
           } else {
             for (mRi = 0; mRi < mRows.length; mRi++) {
               mRx = mRows[mRi];
-              mt = (mRi === 0 ? getPairDisplayName(gP[mi]).replace(" 1s", "") + " " : "") + (_isBuyDir(mRx) ? "BUY " : "SELL ") + mRx.type + " C" + mRx.c + " R" + mRx.r + " " + mRx.c1 + "/" + mRx.c2 + " " + mRx.pct + "%";
-              mtw = ctx.measureText(mt).width + 12;
-              ctx.fillStyle = PAL.k; bxRR(ctx, PADL + 2, mDy, mtw, 14, 7); ctx.fill();
-              ctx.fillStyle = _isBuyDir(mRx) ? PAL.up : PAL.dn; ctx.fillText(mt, PADL + 8, mDy + 7.5);
-              mDy += 16;
+              mt = getPairDisplayName(gP[mi]).replace(" 1s", "") + " " + (_isBuyDir(mRx) ? "BUY " : "SELL ") + mRx.type + " C" + mRx.c + " R" + mRx.r + " " + mRx.c1 + "/" + mRx.c2 + " " + mRx.pct + "%";
+              ctx.fillStyle = _isBuyDir(mRx) ? PAL.up : PAL.dn;
+              if (mRi > 0) { ctx.globalAlpha = 0.35; ctx.fillRect(0, mDy + mRi * SIG_RH, mw, 1); ctx.globalAlpha = 1; }
+              ctx.fillText(mt, PADL + 2, mDy + mRi * SIG_RH + SIG_RH / 2 + 0.5);
             }
           }
           ctx.restore();
