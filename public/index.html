@@ -890,7 +890,7 @@ function renderTables() {
   var mergedRows = mergedLocks.concat(buyRest.concat(sellRest)).sort(rankDisp);
   if (Array.isArray(sc.allSigs) && sc.allSigs.length) {
     var asRows = sc.allSigs.filter(function (x) {
-      return x && x.pair && (x.type === "MOM" || x.type === "REV") && +x.s1 === lvl;
+      return x && x.pair && (x.type === "MOM" || x.type === "REV") && +x.s1 === lvl && _is100Sig(x);
     });
     asRows.sort(function (a, b) {
       return ((+b.pct || 0) - (+a.pct || 0))
@@ -904,7 +904,7 @@ function renderTables() {
     });
     var dpSeen = {}, dpOut = [];
     asRows.forEach(function (x) {
-      var dpk = x.pair + "|" + x.type + "|" + x.col;
+      var dpk = x.pair;
       if (dpSeen[dpk]) return;
       dpSeen[dpk] = 1;
       dpOut.push(x);
