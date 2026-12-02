@@ -2908,7 +2908,7 @@ document.addEventListener("keydown", function (e) {
       }
       ctx.restore();
     }
-    var sbSrc = Array.isArray(sc.boxSigs) ? sc.boxSigs : [], sbSeen = {}, sbBySer = {}, sbI, sbX;
+    var sbSrc = Array.isArray(sc.boxSigs) ? sc.boxSigs.filter(function (bq) { return bq && bq.locked; }) : [], sbSeen = {}, sbBySer = {}, sbI, sbX;
     for (sbI = 0; sbI < ser.length; sbI++) sbBySer[ser[sbI].p] = ser[sbI];
     var sbK = function (idx) { return Math.max(0, Math.min(K - 1, (idx - a) / (end - a) * (K - 1))); };
     var sbDraw = function (sg, sr) {

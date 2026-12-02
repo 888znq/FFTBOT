@@ -1305,8 +1305,7 @@ function createScanner(ctx) {
       boxSigs: (function () {
         if (!cfg.enabled) return [];
         var bxSeen = {}, bxOut = [];
-        var bxPt = state.pairTop || {};
-        var bxSrc = (disableLock ? [] : (state.lock.topLocks || [])).concat(bxPt.REV || [], bxPt.MOM || []);
+        var bxSrc = disableLock ? [] : (state.lock.topLocks || []);
         for (var bxi = 0; bxi < bxSrc.length; bxi++) {
           var bxx = bxSrc[bxi];
           if (!bxx || !bxx.pair || bxSeen[bxx.pair]) continue;
