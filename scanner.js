@@ -304,6 +304,7 @@ const TOP_LIMIT = 16;
 const LOCK_SLOTS = 8;
 const LOCK_PER_TYPE = 3;
 const LOCK_HOLD_RANK = 6;
+const LOCK_TABLE_MODE = false;
 const LOCKED_LVL = 1;
 const MIN_SIG_PCT = 100;
 
@@ -977,7 +978,7 @@ function createScanner(ctx) {
         for (var lpi = 0; lpi < lockPool.length; lpi++) {
           var lpx = lockPool[lpi];
           var lpxk = lpx.pair + "|" + lpx.type;
-          if (!bestLockByPair[lpxk] || wsRankTbl(lpx, bestLockByPair[lpxk]) < 0) bestLockByPair[lpxk] = lpx;
+          if (!bestLockByPair[lpxk] || wsRank(lpx, bestLockByPair[lpxk]) < 0) bestLockByPair[lpxk] = lpx;
         }
         var lockPicks = [];
         for (var lpk in bestLockByPair) {
@@ -993,7 +994,7 @@ function createScanner(ctx) {
           lpCur.first = lpCur.fs ? lpCur.fs : ((lpCur === lpKeep && lpOld && lpOld.first) ? lpOld.first : (lpCur.first || now));
           lockPicks.push(copySig(lpCur));
         }
-        lockPicks.sort(wsRankTbl);
+        lockPicks.sort(wsRank);
         if (lockPicks.length > 1 && heldTopKey) {
           var htIdx = -1;
           for (var hti = 0; hti < lockPicks.length; hti++) {
@@ -1004,6 +1005,7 @@ function createScanner(ctx) {
             lockPicks.unshift(htSig);
           }
         }
+        if (LOCK_TABLE_MODE) {
         var tblTop = { REV: [], MOM: [] };
         var tblSeen = {};
         var tblSrc = allSigAcc.slice().sort(wsRankGlobal);
@@ -1067,6 +1069,13 @@ function createScanner(ctx) {
         var nextHeldMap = {};
         for (var nhi = 0; nhi < lockPicks.length; nhi++) nextHeldMap[rowKeyOf(lockPicks[nhi])] = lockPicks[nhi];
         heldLock = nextHeldMap;
+        } else {
+          lockPicks = lockPicks.slice(0, Math.max(1, Number(cfg.lockSlots) || LOCK_SLOTS));
+          heldTopKey = lockPicks.length ? sigKey(lockPicks[0]) : null;
+          var origHeldMap = {};
+          for (var ohi = 0; ohi < lockPicks.length; ohi++) origHeldMap[lockPicks[ohi].pair + "|" + lockPicks[ohi].type] = lockPicks[ohi];
+          heldLock = origHeldMap;
+        }
         heldBuy = null;
         heldSell = null;
         buyLocks = lockPicks.filter(function (x) { return wsIsBuy(x); });
