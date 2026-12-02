@@ -1020,7 +1020,14 @@ function createScanner(ctx) {
         pairLocks: pairLocks
       };
       allSigAcc.sort(wsRankGlobal);
-      state.allSigs = allSigAcc.slice(0, 4000).map(function (x) { x.first = x.fs || now; return x; });
+      var dedSeen = {}, dedOut = [], dedI, dedK;
+      for (dedI = 0; dedI < allSigAcc.length; dedI++) {
+        dedK = allSigAcc[dedI].pair + "|" + allSigAcc[dedI].type + "|" + allSigAcc[dedI].col;
+        if (dedSeen[dedK]) continue;
+        dedSeen[dedK] = 1;
+        dedOut.push(allSigAcc[dedI]);
+      }
+      state.allSigs = dedOut.map(function (x) { x.first = x.fs || now; return x; });
       state.scannedPairs = scanned;
       state.deth = { sess: sess, REV: dethRevAcc, MOM: dethMomAcc, REVTOP: dethTopRow(dethRevRowAcc), MOMTOP: dethTopRow(dethMomRowAcc), LREV: leftRevAcc, LMOM: leftMomAcc, LMOMP: leftMomPairAcc, PAIRS: dethPairAcc };
       state.lastScanAt = Date.now();

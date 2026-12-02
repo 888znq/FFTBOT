@@ -895,7 +895,14 @@ function renderTables() {
         || String(a.type).localeCompare(String(b.type))
         || String(a.col).localeCompare(String(b.col));
     });
-    mergedRows = asRows;
+    var dpSeen = {}, dpOut = [];
+    asRows.forEach(function (x) {
+      var dpk = x.pair + "|" + x.type + "|" + x.col;
+      if (dpSeen[dpk]) return;
+      dpSeen[dpk] = 1;
+      dpOut.push(x);
+    });
+    mergedRows = dpOut;
   }
   var cs = null;
   var topLk = null;
