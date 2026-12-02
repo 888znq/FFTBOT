@@ -1004,14 +1004,20 @@ function createScanner(ctx) {
         }
         var tblTop = { REV: [], MOM: [] };
         var tblSeen = {};
-        var tblSrc = allSigAcc.slice().sort(wsRankTbl);
-        for (var tti = 0; tti < tblSrc.length; tti++) {
-          var ttx = tblSrc[tti];
-          if (!ttx || (ttx.type !== "REV" && ttx.type !== "MOM")) continue;
+        var tblSrc = allSigAcc.slice().sort(wsRankGlobal);
+        var tblDed = [];
+        for (var tdi = 0; tdi < tblSrc.length; tdi++) {
+          var tdx = tblSrc[tdi];
+          if (!tdx || (tdx.type !== "REV" && tdx.type !== "MOM")) continue;
+          var tdk = tdx.pair + "|" + tdx.type + "|" + tdx.col;
+          if (tblSeen[tdk]) continue;
+          tblSeen[tdk] = 1;
+          tblDed.push(tdx);
+        }
+        tblDed.sort(wsRankTbl);
+        for (var tti = 0; tti < tblDed.length; tti++) {
+          var ttx = tblDed[tti];
           if ((+ttx.c1 || 0) <= 0 || wsPctOf(ttx) < cfg.lockMinPct) continue;
-          var ttk = ttx.pair + "|" + ttx.type + "|" + ttx.col;
-          if (tblSeen[ttk]) continue;
-          tblSeen[ttk] = 1;
           if (tblTop[ttx.type].length < 3) tblTop[ttx.type].push(ttx);
         }
         lockPicks = [];

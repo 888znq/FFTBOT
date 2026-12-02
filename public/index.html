@@ -657,7 +657,10 @@ function buildRowsHtml(list, lockSigs, isBuy, cap) {
   var lockArr = Array.isArray(lockSigs) ? lockSigs : (lockSigs ? [lockSigs] : []);
   var lockMap = {};
   for (var li = 0; li < lockArr.length; li++) {
-    if (lockArr[li]) lockMap[_sigKey(lockArr[li])] = 1;
+    if (lockArr[li]) {
+      lockMap[_sigKey(lockArr[li])] = 1;
+      lockMap["P|" + lockArr[li].pair + "|" + lockArr[li].type + "|" + lockArr[li].col] = 1;
+    }
   }
   var topLimit = +sc0.topLimit || (_viewMode === "ALL" ? 37 : 16);
   var pyMap = srvState.payouts || {};
@@ -665,7 +668,7 @@ function buildRowsHtml(list, lockSigs, isBuy, cap) {
   return rows.map(function (d) {
     var k = _sigKey(d);
     window._wpTmrMap[k] = d;
-    var isLocked = !!lockMap[k];
+    var isLocked = !!(lockMap[k] || lockMap["P|" + d.pair + "|" + d.type + "|" + d.col]);
     var rowBuy = (isBuy === null || isBuy === undefined) ? _isBuyDir(d) : !!isBuy;
     var py = pyMap[d.pair] ? ' <span class="pyP">' + _esc(pyMap[d.pair]) + '</span>' : "";
     return '<tr class="' + (rowBuy ? "row-green" : "row-red") + ' highlight-gem" data-k="' + k + '" data-sel="' + (isLocked ? "1" : "0") + '">' +
