@@ -2179,11 +2179,19 @@ document.addEventListener("keydown", function (e) {
   var PADL = 6, PADR = 60, PADT = 4, PADB = 24, MONO = "'Roboto Mono',monospace";
   TC.wrap = document.getElementById("tcWrap"); TC.cv = document.getElementById("tcCanvas"); TC.ctx = TC.cv.getContext("2d");
   TC.vw = [{ follow: true, spp: 3, left: 0, yZ: 1, yOff: 0 }, { follow: true, spp: 3, left: 0, yZ: 1, yOff: 0 }];
-  function tcVL(pn) { var s = TC.vw[pn]; TC.follow = s.follow; TC.spp = s.spp; TC.left = s.left; TC.yZ = s.yZ; TC.yOff = s.yOff; }
+  function tcVL(pn) { var s = TC.vw[pn] || (TC.vw[pn] = { follow: true, spp: 3, left: 0, yZ: 1, yOff: 0 }); TC.follow = s.follow; TC.spp = s.spp; TC.left = s.left; TC.yZ = s.yZ; TC.yOff = s.yOff; }
   function tcVS(pn) { var s = TC.vw[pn]; s.follow = TC.follow; s.spp = TC.spp; s.left = TC.left; s.yZ = TC.yZ; s.yOff = TC.yOff; }
   function tcPn(cx, cy) {
-    var rc = TC.cv.getBoundingClientRect(), x = cx - rc.left;
-    return { pn: 0, x: x, y: cy - rc.top, W: TC.W, ox: rc.left };
+    var rc = TC.cv.getBoundingClientRect(), x = cx - rc.left, y = cy - rc.top, pi, pp;
+    if (window._tcMulti && TC.panes) {
+      for (pi = 0; pi < TC.panes.length; pi++) {
+        pp = TC.panes[pi];
+        if (pp.pair && x >= pp.x && x <= pp.x + pp.w && y >= pp.y && y <= pp.y + pp.h) {
+          return { pn: pp.pair, x: x - pp.x, y: y - pp.y, W: pp.w, H: pp.h, ox: rc.left + pp.x };
+        }
+      }
+    }
+    return { pn: 0, x: x, y: y, W: TC.W, H: TC.H, ox: rc.left };
   }
   function tcOffset() { return (currentStartTsUtc % 86400) + 19800; }
   function tcFmt(idx, sec) {
@@ -2754,11 +2762,13 @@ document.addEventListener("keydown", function (e) {
           mh = Math.round((Math.floor(mi / mc) + 1) * H / mr) - my0;
           mg = mMap[gP[mi]] || null;
           mpn = (mg && !_isBuyDir(mg)) ? 1 : 0;
-          TC.panes.push({ x: mx0, y: my0, w: mw, h: mh, sg: mg });
+          TC.panes.push({ x: mx0, y: my0, w: mw, h: mh, sg: mg, pair: gP[mi] });
           ctx.save();
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           ctx.beginPath(); ctx.rect(mx0, my0, mw, mh); ctx.clip();
+          tcVL(gP[mi]);
           tcPaneDraw(mg, gP[mi], mw, mh, mx0, dpr, mpn, my0);
+          tcVS(gP[mi]);
           mt = getPairDisplayName(gP[mi]).replace(" 1s", "") + (mg ? " C" + mg.c + " R" + mg.r + " " + mg.type + " " + mg.c1 + "/" + mg.c2 + " " + mg.pct + "%" : " NO SIGNAL");
           ctx.font = "600 11px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "middle";
           mtw = ctx.measureText(mt).width + 12;
@@ -2767,6 +2777,7 @@ document.addEventListener("keydown", function (e) {
           ctx.restore();
         }
         ctx.strokeStyle = PAL.k; ctx.lineWidth = 1;
+        tcVL(0);
         for (mi = 0; mi < TC.panes.length; mi++) {
           mp = TC.panes[mi];
           ctx.strokeRect(mp.x + 0.5, mp.y + 0.5, mp.w - 1, mp.h - 1);
@@ -2834,7 +2845,7 @@ document.addEventListener("keydown", function (e) {
     try { TC.cv.setPointerCapture(e.pointerId); } catch (er) {}
     if (ptrCount() >= 2) { if (ptrCount() === 2) pinchBegin(); return; }
     pinch = null;
-    drag = { pn: pi.pn, W: pi.W, x: e.clientX, y: e.clientY, left: vs.left, yOff: vs.yOff, yZ: vs.yZ, spp: vs.spp, axis: pi.x > pi.W - PADR ? "y" : (pi.y > TC.H - PADB ? "x" : "pan"), moved: false };
+    drag = { pn: pi.pn, W: pi.W, x: e.clientX, y: e.clientY, left: vs.left, yOff: vs.yOff, yZ: vs.yZ, spp: vs.spp, H: pi.H || TC.H, axis: pi.x > pi.W - PADR ? "y" : (pi.y > (pi.H || TC.H) - PADB ? "x" : "pan"), moved: false };
   });
   TC.cv.addEventListener("pointermove", function (e) {
     if (ptrs[e.pointerId]) { ptrs[e.pointerId].x = e.clientX; ptrs[e.pointerId].y = e.clientY; }
@@ -2848,7 +2859,7 @@ document.addEventListener("keydown", function (e) {
     else if (drag.axis === "x") TC.spp = Math.max(0.1, Math.min(600, drag.spp * Math.exp(dx / 150)));
     else {
       TC.follow = false; TC.left = drag.left - dx * TC.spp; tcClamp(drag.W - PADL - PADR);
-      TC.yOff = Math.max(-3, Math.min(3, drag.yOff + dy / Math.max(40, TC.H - PADT - PADB) / (TC.yZ || 1)));
+      TC.yOff = Math.max(-3, Math.min(3, drag.yOff + dy / Math.max(40, drag.H - PADT - PADB) / (TC.yZ || 1)));
     }
     tcVS(drag.pn); tcDraw();
   });
