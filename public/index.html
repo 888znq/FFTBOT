@@ -3602,7 +3602,7 @@ var MERGE_BOTTOM_BARS = true;
   function tsRender() {
     var el = document.getElementById("tradeStrip");
     if (!el) return;
-    var L = (srvState && Array.isArray(srvState.trades)) ? srvState.trades.slice() : [];
+    var L = (srvState && Array.isArray(srvState.trades)) ? srvState.trades.filter(function (t) { return t && (t.status === "won" || t.status === "lost"); }) : [];
     L.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
     var max = Math.max(1, Math.floor((el.clientWidth - 20) / 17));
     if (L.length > max) L = L.slice(L.length - max);
