@@ -301,7 +301,7 @@ function wsCmp(a, b) {
 }
 
 const TOP_LIMIT = 16;
-const LOCK_SLOTS = 8;
+const LOCK_SLOTS = 32;
 const LOCK_PER_TYPE = 3;
 const LOCK_HOLD_RANK = 6;
 const LOCK_TABLE_MODE = false;
@@ -976,7 +976,7 @@ function createScanner(ctx) {
         var bestLockByPair = {};
         for (var lpi = 0; lpi < lockPool.length; lpi++) {
           var lpx = lockPool[lpi];
-          var lpxk = lpx.pair + "|" + lpx.type;
+          var lpxk = lpx.pair + "|" + lpx.type + "|" + lpx.col;
           if (!bestLockByPair[lpxk] || wsRank(lpx, bestLockByPair[lpxk]) < 0) bestLockByPair[lpxk] = lpx;
         }
         var lockPicks = [];
@@ -1072,7 +1072,7 @@ function createScanner(ctx) {
           lockPicks = lockPicks.slice(0, Math.max(1, Number(cfg.lockSlots) || LOCK_SLOTS));
           heldTopKey = lockPicks.length ? sigKey(lockPicks[0]) : null;
           var origHeldMap = {};
-          for (var ohi = 0; ohi < lockPicks.length; ohi++) origHeldMap[lockPicks[ohi].pair + "|" + lockPicks[ohi].type] = lockPicks[ohi];
+          for (var ohi = 0; ohi < lockPicks.length; ohi++) origHeldMap[lockPicks[ohi].pair + "|" + lockPicks[ohi].type + "|" + lockPicks[ohi].col] = lockPicks[ohi];
           heldLock = origHeldMap;
         }
         heldBuy = null;

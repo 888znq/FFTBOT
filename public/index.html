@@ -597,7 +597,7 @@ async function syncPair(pair) {
 function syncActiveChartPairs() {
   var sc = _curScan();
   var lk = sc.lock || {};
-  var lim = +sc.lockSlots || 8;
+  var lim = +sc.lockSlots || 32;
   var curP = _curPairs();
   var needed = [];
   var addP = function (p) { if (p && needed.indexOf(p) < 0) needed.push(p); };
@@ -776,7 +776,7 @@ function renderTables() {
   var lk = sc.lock || {};
   var lvl = 1;
   var topLimit = +sc.topLimit || (_viewMode === "ALL" ? 37 : 16);
-  var lockSlots = 8;
+  var lockSlots = 32;
   window._wpTmrMap = {};
   var sigFirst = function (x) { return (x && (x.first || x.fs)) ? (+(x.first || x.fs)) : Number.MAX_SAFE_INTEGER; };
   var winKey = function (x) {
@@ -2436,6 +2436,9 @@ document.addEventListener("keydown", function (e) {
     }
 
     // Signal markers + next trigger countdown
+    var sgAll = (sg && Array.isArray(sg.alts) && sg.alts.length) ? sg.alts : (sg ? [sg] : []), sgPrimary = sg, sgI;
+    for (sgI = 0; sgI < sgAll.length; sgI++) {
+    sg = sgAll[sgI];
     if (sg) {
       var lim = Math.min(nowSec - 1, ap.length - 1, 86399);
       var pl = tcPlan(sg, ap, lim, 86400, apLast);
@@ -2495,6 +2498,8 @@ document.addEventListener("keydown", function (e) {
         }
       }
     }
+    }
+    sg = sgPrimary;
 
     tcDrawTrades(ctx, pair, xOf, yOf, ptop, pbot, W, pn);
 
@@ -2778,6 +2783,12 @@ document.addEventListener("keydown", function (e) {
         for (mi = 0; mi < mSrc.length; mi++) {
           if (mSrc[mi] && +mSrc[mi].s1 === 1 && !mMap[mSrc[mi].pair]) mMap[mSrc[mi].pair] = mSrc[mi];
         }
+        var mLks = (mSc.lock && Array.isArray(mSc.lock.topLocks)) ? mSc.lock.topLocks : [], mAlt = {}, mAk;
+        for (mi = 0; mi < mLks.length; mi++) {
+          if (!mLks[mi] || !mLks[mi].pair || +mLks[mi].s1 !== 1) continue;
+          (mAlt[mLks[mi].pair] || (mAlt[mLks[mi].pair] = [])).push(mLks[mi]);
+        }
+        for (mAk in mAlt) mMap[mAk] = Object.assign({}, mAlt[mAk][0], { alts: mAlt[mAk] });
         mc = mn === 1 ? 1 : (W < 700 ? 2 : Math.min(mn, Math.ceil(mn / 2)));
         mr = Math.ceil(mn / mc);
         TC.panes = [];
@@ -2796,7 +2807,7 @@ document.addEventListener("keydown", function (e) {
           tcVL(gP[mi]);
           tcPaneDraw(mg, gP[mi], mw, mh, mx0, dpr, mpn, my0);
           tcVS(gP[mi]);
-          mt = getPairDisplayName(gP[mi]).replace(" 1s", "") + (mg ? " C" + mg.c + " R" + mg.r + " " + mg.type + " " + mg.c1 + "/" + mg.c2 + " " + mg.pct + "%" : " NO SIGNAL");
+          mt = getPairDisplayName(gP[mi]).replace(" 1s", "") + (mg ? " C" + mg.c + " R" + mg.r + " " + mg.type + " " + mg.c1 + "/" + mg.c2 + " " + mg.pct + "%" + ((mg.alts && mg.alts.length > 1) ? " +" + (mg.alts.length - 1) : "") : " NO SIGNAL");
           ctx.font = "600 11px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "middle";
           mtw = ctx.measureText(mt).width + 12;
           ctx.fillStyle = PAL.k; bxRR(ctx, PADL + 2, PADT + 2, mtw, 14, 7); ctx.fill();

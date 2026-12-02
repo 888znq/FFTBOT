@@ -637,11 +637,11 @@ function createTrader(ctx) {
       var lk = sc && sc.state && sc.state.lock;
       if (!lk) continue;
 
-      var lockLimit = Number(sc.cfg && sc.cfg.lockSlots) || 8;
+      var lockLimit = Number(sc.cfg && sc.cfg.lockSlots) || 32;
       var tableLocks = [];
       var lockPairSeen = {};
       var pushLock = function (lx) {
-        var lxk = lx && lx.pair ? (lx.pair + "|" + lx.type) : "";
+        var lxk = lx && lx.pair ? (lx.pair + "|" + lx.type + "|" + lx.col) : "";
         if (lxk && !lockPairSeen[lxk]) { lockPairSeen[lxk] = 1; tableLocks.push(lx); }
       };
       (Array.isArray(lk.buys) && lk.buys.length ? lk.buys : [lk.buy]).forEach(pushLock);
