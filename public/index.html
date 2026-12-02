@@ -883,9 +883,16 @@ function renderTables() {
   var mergedRows = mergedLocks.concat(buyRest.concat(sellRest)).sort(rankDisp);
   if (Array.isArray(sc.allSigs) && sc.allSigs.length) {
     var asRows = sc.allSigs.filter(function (x) {
-      return x && x.pair && (x.type === "MOM" || x.type === "REV") && +x.s1 === lvl && (+x.pct || 0) >= 100 && c2Key(x) === 0;
+      return x && x.pair && (x.type === "MOM" || x.type === "REV") && +x.s1 === lvl;
     });
-    asRows.sort(function (a, b) { return ((+b.c1 || 0) - (+a.c1 || 0)) || rankDisp(a, b) || String(a.pair).localeCompare(String(b.pair)); });
+    asRows.sort(function (a, b) {
+      return ((+b.pct || 0) - (+a.pct || 0))
+        || ((+b.c1 || 0) - (+a.c1 || 0))
+        || (c2Key(a) - c2Key(b))
+        || ((+a.c || 0) - (+b.c || 0))
+        || ((+a.r || 0) - (+b.r || 0))
+        || String(a.pair).localeCompare(String(b.pair));
+    });
     mergedRows = asRows;
   }
   var cs = null;
@@ -911,6 +918,7 @@ function renderTables() {
     if (!cs) _chartPick = null;
   }
   if (!cs) cs = topLk;
+  if (!cs && mergedRows.length) { cs = mergedRows[0]; syncPair(cs.pair); }
   _chartSig = cs;
   _chartLocked = !!cs && !!lockedPairMap[cs.pair];
   var selLocks = mergedLocks.length ? mergedLocks.slice() : (cs ? [cs] : []);

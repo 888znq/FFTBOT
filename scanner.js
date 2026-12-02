@@ -84,6 +84,7 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
   var dethMomRows = {};
   const revs = [];
   const moms = [];
+  const alls = [];
   var bestAny = null;
   var bestR0 = null;
 
@@ -186,6 +187,7 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
         if (pctMom >= MIN_SIG_PCT) moms.push({ pair, c, r, s1: 1, s2: 2, c1, c2, pct: pctMom, col: colColor, type: "MOM", sess, fs });
         var bT = pctRev >= pctMom ? "REV" : "MOM";
         var bP = bT === "REV" ? pctRev : pctMom;
+        if (alls.length < 20000) alls.push({ pair, c, r, s1: 1, s2: 2, c1, c2, pct: bP, col: colColor, type: bT, sess, fs });
         if (!bestAny || c1 > bestAny.c1 || (c1 === bestAny.c1 && bP > bestAny.pct)) {
           bestAny = { pair, c, r, s1: 1, s2: 2, c1, c2, pct: bP, col: colColor, type: bT, sess, fs };
         }
@@ -195,7 +197,7 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
       }
     }
   }
-  return { revs, moms, best: bestAny, bestR0: bestR0, dRev: dethRevHist, dMom: dethMomHist, dRevRows: dethRevRows, dMomRows: dethMomRows };
+  return { revs, moms, alls: alls, best: bestAny, bestR0: bestR0, dRev: dethRevHist, dMom: dethMomHist, dRevRows: dethRevRows, dMomRows: dethMomRows };
 }
 
 // REMEMBER: "USUAL DEATH POINT" = the C1 level where most 100% signals die first. Every 100% signal death in the session is counted, no filters.
@@ -319,6 +321,16 @@ function wsRank(a, b) {
 function wsRankC1(a, b) {
   return ((+b.c1 || 0) - (+a.c1 || 0))
     || (wsPctOf(b) - wsPctOf(a))
+    || (wsC2(a) - wsC2(b))
+    || (wsFirst(a) - wsFirst(b))
+    || ((+a.c || 0) - (+b.c || 0))
+    || ((+a.r || 0) - (+b.r || 0))
+    || String(a.pair || "").localeCompare(String(b.pair || ""));
+}
+
+function wsRankGlobal(a, b) {
+  return (wsPctOf(b) - wsPctOf(a))
+    || ((+b.c1 || 0) - (+a.c1 || 0))
     || (wsC2(a) - wsC2(b))
     || (wsFirst(a) - wsFirst(b))
     || ((+a.c || 0) - (+b.c || 0))
@@ -878,7 +890,6 @@ function createScanner(ctx) {
           var lrx = scanRes.revs[lri];
           if (+lrx.s1 === LOCKED_LVL && sig100(lrx)) {
             leftRevAcc[lrx.c1] = (leftRevAcc[lrx.c1] || 0) + 1;
-            if (!cfg.r0Only || lrx.r === 0) allSigAcc.push(Object.assign({}, lrx));
           }
         }
         for (var lmi = 0; lmi < scanRes.moms.length; lmi++) {
@@ -887,8 +898,14 @@ function createScanner(ctx) {
             leftMomAcc[lmx2.c1] = (leftMomAcc[lmx2.c1] || 0) + 1;
             var lmpm = leftMomPairAcc[pair] || (leftMomPairAcc[pair] = {});
             lmpm[lmx2.c1] = (lmpm[lmx2.c1] || 0) + 1;
-            if (!cfg.r0Only || lmx2.r === 0) allSigAcc.push(Object.assign({}, lmx2));
           }
+        }
+        var scAlls = scanRes.alls || [];
+        for (var asi = 0; asi < scAlls.length; asi++) {
+          var asx = scAlls[asi];
+          if (+asx.s1 !== LOCKED_LVL) continue;
+          if (cfg.r0Only && asx.r !== 0) continue;
+          allSigAcc.push(Object.assign({}, asx));
         }
         for (let i = 0; i < scanRes.revs.length; i++) {
           const x0 = scanRes.revs[i];
@@ -997,7 +1014,7 @@ function createScanner(ctx) {
         globalBest: globalBest,
         pairLocks: pairLocks
       };
-      allSigAcc.sort(wsRankC1);
+      allSigAcc.sort(wsRankGlobal);
       state.allSigs = allSigAcc.slice(0, DETH_SIG_CAP).map(function (x) { x.first = x.fs || now; return x; });
       state.scannedPairs = scanned;
       state.deth = { sess: sess, REV: dethRevAcc, MOM: dethMomAcc, REVTOP: dethTopRow(dethRevRowAcc), MOMTOP: dethTopRow(dethMomRowAcc), LREV: leftRevAcc, LMOM: leftMomAcc, LMOMP: leftMomPairAcc, PAIRS: dethPairAcc };
@@ -1115,7 +1132,7 @@ function createScanner(ctx) {
       lockSlots: disableLock ? 0 : cfg.lockSlots,
       deth: { sess: state.deth.sess, REV: state.deth.REV || {}, MOM: state.deth.MOM || {}, REVTOP: state.deth.REVTOP || {}, MOMTOP: state.deth.MOMTOP || {}, LREV: state.deth.LREV || {}, LMOM: state.deth.LMOM || {}, LMOMP: state.deth.LMOMP || {}, PAIRS: state.deth.PAIRS || {}, EVER: everView(), EVERAGG: everAgg() },
       deathSaved: state.lastSaved,
-      allSigs: cfg.enabled ? (state.allSigs || []).slice().sort(function (a, b) { return (selHit(b) ? 1 : 0) - (selHit(a) ? 1 : 0); }).map(function (x) { return withAge(x, nowS); }) : [],
+      allSigs: cfg.enabled ? (state.allSigs || []).map(function (x) { return withAge(x, nowS); }) : [],
       deathSigs: (opts && opts.type) ? buildDeathSigs(opts, nowS) : null,
       pending: state.pending,
       countdownSec: rem,
