@@ -2818,7 +2818,7 @@ document.addEventListener("keydown", function (e) {
         if (q < mn) mn = q;
         if (q > mx) mx = q;
       }
-      ser.push({ name: getPairDisplayName(p).replace(" 1s", ""), col: TC_CORR_COLS[ser.length % TC_CORR_COLS.length], v: vals, r: rets });
+      ser.push({ p: p, name: getPairDisplayName(p).replace(" 1s", ""), col: TC_CORR_COLS[ser.length % TC_CORR_COLS.length], v: vals, r: rets });
     }
     if (!ser.length) {
       ctx.fillStyle = TXT; ctx.fillText("COMBINED TICK CHART - SYNCING TICKS...", 12, 20);
@@ -2856,6 +2856,48 @@ document.addEventListener("keydown", function (e) {
       ctx.stroke();
       ctx.beginPath(); ctx.arc(xOf(K - 1), yOf(ser[i].v[K - 1]), 3, 0, 6.283); ctx.fillStyle = ser[i].col; ctx.fill();
     }
+    var trL = (srvState && Array.isArray(srvState.trades)) ? srvState.trades : [], trI, trT, trS, trE, trX, trK0, trK1, trLo, trHi, trC, trW, trY1, trY2, trXs, trXe, trLb, trRem, trN = 0, trSi, trKk, trVv, trLx, trLy;
+    var kOf = function (idx) { return Math.max(0, Math.min(K - 1, (idx - a) / (end - a) * (K - 1))); };
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x0, y0, plotW, y1 - y0); ctx.clip();
+    for (trI = trL.length - 1; trI >= 0; trI--) {
+      trT = trL[trI];
+      if (!trT) continue;
+      trS = null;
+      for (trSi = 0; trSi < ser.length; trSi++) { if (ser[trSi].p === trT.pair) { trS = ser[trSi]; break; } }
+      if (!trS) continue;
+      trE = (+trT.t0 || 0) - currentStartTsUtc;
+      trX = (+trT.exp || ((+trT.t0 || 0) + (+trT.dur || 0))) - currentStartTsUtc;
+      if (trX < a || trE > end || trE <= 0) continue;
+      trK0 = kOf(trE); trK1 = kOf(trX);
+      trLo = Infinity; trHi = -Infinity;
+      for (trKk = Math.floor(trK0); trKk <= Math.min(K - 1, Math.ceil(trK1)); trKk++) {
+        trVv = trS.v[trKk];
+        if (trVv < trLo) trLo = trVv;
+        if (trVv > trHi) trHi = trVv;
+      }
+      if (!(trHi >= trLo)) continue;
+      trXs = xOf(trK0); trXe = Math.max(trXs + 6, xOf(trK1));
+      trY1 = yOf(trHi) - 3; trY2 = yOf(trLo) + 3;
+      if (trY2 - trY1 < 8) { trY1 -= 4; trY2 += 4; }
+      trC = trT.status === "won" ? PAL.up : (trT.status === "lost" ? PAL.dn : trS.col);
+      ctx.strokeStyle = trC; ctx.lineWidth = 1;
+      bxRR(ctx, trXs, trY1, trXe - trXs, trY2 - trY1, 5); ctx.stroke();
+      ctx.beginPath(); ctx.arc(trXs, yOf(trS.v[Math.round(trK0)]), 3.5, 0, 6.283); ctx.fillStyle = PAL.k; ctx.fill(); ctx.stroke();
+      if (trN < 6) {
+        trN++;
+        trRem = Math.max(0, Math.ceil((+trT.exp || ((+trT.t0 || 0) + (+trT.dur || 0))) - Math.floor(Date.now() / 1000)));
+        trLb = (trT.dir === "BUY" ? "BUY " : "SELL ") + Number(trT.amt || 0).toFixed(2) + (trT.status === "open" ? " " + Math.floor(trRem / 60) + ":" + ("0" + (trRem % 60)).slice(-2) : ((trT.pnl !== null && trT.pnl !== undefined) ? " " + (trT.pnl >= 0 ? "+" : "") + Number(trT.pnl).toFixed(2) : ""));
+        ctx.font = "600 10px " + MONO; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        trW = ctx.measureText(trLb).width + 10;
+        trLx = Math.max(x0 + trW / 2, Math.min(x1 - trW / 2, (trXs + trXe) / 2));
+        trLy = trT.dir === "BUY" ? trY2 + 9 : trY1 - 9;
+        ctx.fillStyle = PAL.k; ctx.fillRect(trLx - trW / 2, trLy - 7, trW, 14);
+        ctx.strokeStyle = trC; ctx.strokeRect(trLx - trW / 2 + 0.5, trLy - 6.5, trW - 1, 13);
+        ctx.fillStyle = trC; ctx.fillText(trLb, trLx, trLy);
+      }
+    }
+    ctx.restore();
     ctx.font = "600 11px " + MONO; ctx.textAlign = "left"; ctx.fillStyle = TXT;
     ctx.fillText("COMBINED TICK CHART · ORIGIN " + tcFmt(a, true) + " · " + (mode ? "SIGMA UNITS" : "% CHANGE"), 12, 12);
     if (pw > 0) {
@@ -2872,6 +2914,7 @@ document.addEventListener("keydown", function (e) {
         ly += 16;
       }
       ly += 8;
+      if (window._tcShowCorr) {
       ctx.textAlign = "left"; ctx.fillStyle = TXT; ctx.fillText("CORRELATION (TICK MOVES)", px + 8, ly);
       ly += 12;
       cx0 = px + 40; cy0 = ly + 14;
@@ -2892,6 +2935,7 @@ document.addEventListener("keydown", function (e) {
           ctx.fillStyle = Math.abs(rv) > 0.6 ? PAL.k : TXT;
           ctx.fillText(rv.toFixed(2), cx0 + rj * cs + cs / 2, cy0 + ri * cs + cs / 2);
         }
+      }
       }
     }
     var tPt = sc.pairTop || {}, tHw = Math.round(W / 2), tI, tJ, tL, tS, tX, tR, tW, tT, tY;
