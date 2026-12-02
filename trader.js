@@ -517,7 +517,7 @@ function createTrader(ctx) {
     }
   }
 
-  async function placeTrade(dir, amt, dur, pair, group, sig) {
+  async function placeTrade(dir, amt, dur, pair, group, sig, fe) {
     var grp = "DRV";
     try {
       if (!dv.ready && !(await connect(dv.mode))) return false;
@@ -554,6 +554,7 @@ function createTrader(ctx) {
         tr.ssMin = trSsMin();
         tr.sess = trSessOf(tr.t0, tr.day, tr.ssMin);
         trades.push(tr);
+        if (fe) fe.tr = tr;
         if (trades.length > 50) trades.shift();
         trSave(tr);
         try {
@@ -606,11 +607,53 @@ function createTrader(ctx) {
     }
   }
 
+  const fireLog = [];
+
+  function feRes(fe) {
+    if (fe.res) return fe.res;
+    if (fe.real) {
+      if (!fe.tr) return null;
+      if (fe.tr.status === "won") fe.res = "W";
+      else if (fe.tr.status === "lost") fe.res = "L";
+      return fe.res;
+    }
+    const ap = ctx.dayTicks[fe.pair];
+    if (!ap || ctx.getDayEpoch() !== fe.day) return null;
+    const xi = fe.idx + fe.c;
+    if (ctx.nowSec() - fe.day <= xi + 2 || xi >= ap.length) return null;
+    const ei = ctx.scanner.tcLastReal(ap, fe.idx);
+    const rx = ctx.scanner.tcLastReal(ap, xi);
+    if (ei < 0 || rx <= ei) return null;
+    fe.res = (fe.up ? ap[rx] > ap[ei] : ap[rx] < ap[ei]) ? "W" : "L";
+    return fe.res;
+  }
+
+  function gateOpen(waitL) {
+    if (!(waitL > 0)) return true;
+    const done = [];
+    for (let i = 0; i < fireLog.length; i++) {
+      const f = fireLog[i];
+      const r = feRes(f);
+      if (r === null) {
+        if (f.real) return false;
+        continue;
+      }
+      done.push(f);
+    }
+    if (done.length < waitL) return false;
+    done.sort(function (a, b) { return (a.idx + a.c) - (b.idx + b.c); });
+    for (let j = done.length - waitL; j < done.length; j++) {
+      if (done[j].res !== "L") return false;
+    }
+    return true;
+  }
+
   function autoTick() {
     const dayEpoch = ctx.getDayEpoch();
     if (dayEpoch !== lastDayEpoch) {
       firedKeys.clear();
       inFlightKeys.clear();
+      fireLog.length = 0;
       lastDayEpoch = dayEpoch;
     }
     settleFallback();
@@ -703,15 +746,24 @@ function createTrader(ctx) {
         var key = grp + "|" + pair + "|" + x.type + "|" + x.c + "|" + x.r + "|" + x.s1 + "|" + x.col + "|" + pl.idx;
         if (firedKeys.has(key) || inFlightKeys.has(key)) continue;
 
-        inFlightKeys.add(key);
-        firedKeys.add(key);
         var up = x.type === "REV" ? x.col === "R" : x.col === "G";
+        var waitL = Math.max(0, Math.round(Number(gCfg.waitLoss) || 0));
+        var fe = { pair: pair, day: dayEpoch, idx: pl.idx, c: +x.c, up: up, real: false, tr: null, res: null };
+        var gateOk = gateOpen(waitL);
+        fe.real = gateOk;
+        fireLog.push(fe);
+        if (fireLog.length > 300) fireLog.shift();
+        firedKeys.add(key);
+        if (!gateOk) continue;
+        inFlightKeys.add(key);
         var sigMeta = { rng: Math.round(+sc.cfg.minC) + "-" + Math.round(+sc.cfg.maxC), type: x.type, col: x.col, c: x.c, r: x.r, c1: +x.c1 || 0, c2: +x.c2 || 0, pct: +x.pct || 0, slot: s + 1, fireAt: dayEpoch + pl.idx, first: +(x.first || x.fs) || 0 };
-        (function (k, stAmt, durSec, sym, gName, isUp, sm) {
-          placeTrade(isUp ? "BUY" : "SELL", stAmt, durSec, sym, gName, sm).finally(() => {
+        (function (k, stAmt, durSec, sym, gName, isUp, sm, f) {
+          placeTrade(isUp ? "BUY" : "SELL", stAmt, durSec, sym, gName, sm, f).then(function (ok) {
+            if (!ok) f.real = false;
+          }).finally(() => {
             inFlightKeys.delete(k);
           });
-        })(key, gStake, x.c, pair, grp, up, sigMeta);
+        })(key, gStake, x.c, pair, grp, up, sigMeta, fe);
       }
     }
   }

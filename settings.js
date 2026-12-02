@@ -46,7 +46,8 @@ const DRV_SCHEMA = [
   { key: "lockMinPct", label: "LOCK MIN %", scope: "scanner", type: "int", min: 0, max: 100, step: 1, unit: "%", default: 60, persist: true, editable: true, group: "extra" },
   { key: "lockMinC1", label: "LOCK MIN C1", scope: "scanner", type: "int", min: 1, max: 500, step: 1, default: 10, persist: true, editable: true, group: "extra" },
   { key: "r0Only", label: "R0 ONLY", scope: "scanner", type: "bool", default: false, persist: true, editable: true, group: "extra" },
-  { key: "topLimit", label: "TOP LIMIT", scope: "scanner", type: "int", min: 1, max: 50, step: 1, default: 16, persist: true, editable: true, group: "extra" }
+  { key: "topLimit", label: "TOP LIMIT", scope: "scanner", type: "int", min: 1, max: 50, step: 1, default: 16, persist: true, editable: true, group: "extra" },
+  { key: "waitLoss", label: "WAIT LOSSES", scope: "trader", type: "int", min: 0, max: 10, step: 1, default: 2, persist: true, editable: true, group: "extra" }
 ];
 
 const GROUP_SCHEMAS = { DRV: DRV_SCHEMA };

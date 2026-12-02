@@ -3458,17 +3458,17 @@ var MERGE_BOTTOM_BARS = true;
   var _ucSuppressClickUntil = 0;
   var _ucOrderKey = "wsUnifiedBarOrderV2";
   var _ucDefaultOrder = [
-    "vmode", "enabled", "auto", "minC", "maxC", "scanInt", "ssMin", "r0Only", "stake", "bal", "csv", "log"
+    "vmode", "enabled", "auto", "minC", "maxC", "scanInt", "ssMin", "r0Only", "stake", "waitLoss", "bal", "csv", "log"
   ];
   function _ucVisibleForMode() {
     if (_viewMode === "ALL") {
       return { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, log: 1 };
     }
-    return { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, stake: 1, bal: 1, rpt: 1, grid: 1, log: 1 };
+    return { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, stake: 1, waitLoss: 1, bal: 1, rpt: 1, grid: 1, log: 1 };
   }
   var _ucBuiltIn = {
     enabled: 1, mode: 1, auto: 1, stake: 1, minC: 1, maxC: 1, scanInt: 1,
-    ssMin: 1, lvl: 1, lockMinPct: 1, lockMinC1: 1, r0Only: 1, topLimit: 1
+    ssMin: 1, lvl: 1, lockMinPct: 1, lockMinC1: 1, r0Only: 1, topLimit: 1, waitLoss: 1
   };
   var _ucSessFallback = [
     { value: 10, label: "10m" }, { value: 20, label: "20m" }, { value: 30, label: "30m" },
@@ -3823,6 +3823,7 @@ var MERGE_BOTTOM_BARS = true;
       lockMinC1: '<button type="button" class="ucBtn' + (_ucErrKey === "lockMinC1" ? " ucErr" : "") + '" data-uc-id="lockMinC1" data-uc-key="lockMinC1" title="Click: Edit Lock Min C1 | Hold: Move">C1:' + c1Val + '</button>',
       r0Only: '<button type="button" class="ucBtn' + (r0On ? " on" : "") + '" data-uc-id="r0Only" data-uc-bool="r0Only" title="Click: Toggle R0 | Hold: Move">R0</button>',
       topLimit: '<button type="button" class="ucBtn' + (_ucErrKey === "topLimit" ? " ucErr" : "") + '" data-uc-id="topLimit" data-uc-key="topLimit" title="Click: Edit Top Limit | Hold: Move">T' + topVal + '</button>',
+      waitLoss: '<button type="button" class="ucBtn' + (_ucErrKey === "waitLoss" ? " ucErr" : "") + '" data-uc-id="waitLoss" data-uc-key="waitLoss" title="Click: Edit losses in a row to wait for before trading (0 = off) | Hold: Move">' + ((Number(_ucVal("waitLoss")) || 0) > 0 ? "WAIT " + (Number(_ucVal("waitLoss")) || 0) + "L" : "WAIT OFF") + '</button>',
       rescan: '<button type="button" id="ucScanBtn" class="ucBtn" data-uc-id="rescan" data-uc-act="rescan" title="' + _esc("Click: Rescan Now | Last scan " + (+sc.lastDurationMs || 0) + "ms | Hold: Move") + '">' + _esc(scanTxt) + '</button>',
       auto: '<button type="button" class="ucBtn' + (autoOn ? " on" : "") + '" data-uc-id="auto" data-uc-act="auto" title="Click: Enable/Disable ' + _esc(_viewMode) + ' Trading | Hold: Move">' + (autoOn ? "ON" : "OFF") + '</button>',
       enabled: '<button type="button" class="ucBtn' + (catOn ? " on" : "") + '" data-uc-id="enabled" data-uc-bool="enabled" title="Click: Turn ' + _esc(_viewMode) + ' scanning ' + (catOn ? "OFF" : "ON") + ' | Hold: Move">SCAN ' + (catOn ? "ON" : "OFF") + '</button>'
