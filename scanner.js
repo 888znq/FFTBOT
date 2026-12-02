@@ -1136,7 +1136,7 @@ function createScanner(ctx) {
       for (pbK = 0; pbK < allSigAcc.length; pbK++) {
         pbX = allSigAcc[pbK];
         if (!pbX || !pbX.pair || !pbRes[pbX.type] || (+pbX.c1 || 0) <= 0) continue;
-        var pbPcK = pbX.pair + "|" + pbX.type + "|" + pbX.col;
+        var pbPcK = pbX.pair + "|" + pbX.type;
         if (pbUsed[pbPcK]) continue;
         pbUsed[pbPcK] = 1;
         pbRes[pbX.type].push(pbX);
@@ -1324,15 +1324,7 @@ function createScanner(ctx) {
       allSigsRev: cfg.enabled ? (state.allSigs || []).filter(function (x) { return x.type === "REV"; }).map(function (x) { return withAge(x, nowS); }) : [],
       allSigsMom: cfg.enabled ? (state.allSigs || []).filter(function (x) { return x.type === "MOM"; }).map(function (x) { return withAge(x, nowS); }) : [],
       wideSigs: cfg.enabled ? (disableLock ? (state.allSigs || []) : (state.lock.topLocks || [])).map(function (x) { return withAge(x, nowS); }) : [],
-      pairTop: cfg.enabled ? (function () {
-        var ptOut = {};
-        ["REV", "MOM"].forEach(function (ptT) {
-          var ptL = (state.pairTop && state.pairTop[ptT]) || [];
-          if (!disableLock) ptL = ptL.filter(function (ptx) { return ptx && ptx.locked; }).slice(0, LOCK_TOP_N);
-          ptOut[ptT] = ptL.map(function (ptx) { return withAge(ptx, nowS); });
-        });
-        return ptOut;
-      })() : { REV: [], MOM: [] },
+      pairTop: cfg.enabled ? { REV: ((state.pairTop && state.pairTop.REV) || []).map(function (x) { return withAge(x, nowS); }), MOM: ((state.pairTop && state.pairTop.MOM) || []).map(function (x) { return withAge(x, nowS); }) } : { REV: [], MOM: [] },
       gridPairs: ctx.pairs.slice(),
       boxSigs: (function () {
         if (!cfg.enabled) return [];

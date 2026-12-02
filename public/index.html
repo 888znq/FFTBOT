@@ -2799,9 +2799,9 @@ document.addEventListener("keydown", function (e) {
       return;
     }
     var pw = (!HIDE_CORR_LEGEND && W >= 620) ? Math.min(340, Math.floor(W * 0.32)) : 0;
-    var tcLkCnt = function (arr) { return (Array.isArray(arr) ? arr : []).filter(function (zq) { return zq && zq.pair && zq.locked; }).slice(0, 4).length; };
-    var tcLkN = Math.max(1, tcLkCnt((sc.pairTop || {}).REV), tcLkCnt((sc.pairTop || {}).MOM));
-    var rowT = Math.max(10, Math.min(14, Math.floor(H * 0.25 / 16))), tblH = rowT * tcLkN, HC = Math.max(120, H - tblH);
+    var tcTbCnt = function (arr) { return (Array.isArray(arr) ? arr : []).filter(function (zq) { return zq && zq.pair; }).length; };
+    var tcTbN = Math.max(1, Math.min(8, Math.max(tcTbCnt((sc.pairTop || {}).REV), tcTbCnt((sc.pairTop || {}).MOM))));
+    var rowT = Math.max(10, Math.min(14, Math.floor(H * 0.25 / 16))), tblH = rowT * tcTbN, HC = Math.max(120, H - tblH);
     var lbRightW = HIDE_CORR_LEGEND ? Math.round(Math.max(70, Math.min(150, W * 0.1))) : 0;
     var x0 = 50, x1 = W - pw - 10 - lbRightW, y0 = 26, y1 = HC - 20, plotW = Math.max(40, x1 - x0);
     var st = Math.max(1, Math.floor((end - a + 1) / plotW)), K = Math.floor((end - a) / st) + 1;
@@ -3057,16 +3057,16 @@ document.addEventListener("keydown", function (e) {
     for (tI = 0; tI < 2; tI++) {
       tL = [];
       var tSrcL = (tI === 0 ? tPt.REV : tPt.MOM) || [], tSeenK = {}, tZi, tZk;
-      for (tZi = 0; tZi < tSrcL.length && tL.length < 4; tZi++) {
-        if (!tSrcL[tZi] || !tSrcL[tZi].pair || !tSrcL[tZi].locked || tSrcL[tZi].type !== (tI === 0 ? "REV" : "MOM")) continue;
-        tZk = tSrcL[tZi].pair + "|" + tSrcL[tZi].col;
+      for (tZi = 0; tZi < tSrcL.length && tL.length < 8; tZi++) {
+        if (!tSrcL[tZi] || !tSrcL[tZi].pair || tSrcL[tZi].type !== (tI === 0 ? "REV" : "MOM")) continue;
+        tZk = tSrcL[tZi].pair;
         if (tSeenK[tZk]) continue;
         tSeenK[tZk] = 1;
         tL.push(tSrcL[tZi]);
       }
       tX = tI === 0 ? 0 : tHw;
       tW = tI === 0 ? tHw : W - tHw;
-      for (tJ = 0; tJ < tcLkN; tJ++) {
+      for (tJ = 0; tJ < tcTbN; tJ++) {
         tS = tL[tJ] || null;
         tR = HC + tJ * rowT;
         if (tS && tS.pair) window._tcTblHit.push({ x: tX, y: tR, w: tW, h: rowT, pair: tS.pair });
