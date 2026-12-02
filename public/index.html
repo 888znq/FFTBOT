@@ -2809,11 +2809,23 @@ document.addEventListener("keydown", function (e) {
           tcVL(gP[mi]);
           tcPaneDraw(mg, gP[mi], mw, mh, mx0, dpr, mpn, my0);
           tcVS(gP[mi]);
-          mt = getPairDisplayName(gP[mi]).replace(" 1s", "") + (mg ? " C" + mg.c + " R" + mg.r + " " + mg.type + " " + mg.c1 + "/" + mg.c2 + " " + mg.pct + "%" + ((mg.alts && mg.alts.length > 1) ? " +" + (mg.alts.length - 1) : "") : " NO SIGNAL");
+          var mRows = (mg && Array.isArray(mg.alts) && mg.alts.length) ? mg.alts : (mg ? [mg] : []), mRi, mDy = PADT + 2, mRx;
           ctx.font = "600 11px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "middle";
-          mtw = ctx.measureText(mt).width + 12;
-          ctx.fillStyle = PAL.k; bxRR(ctx, PADL + 2, PADT + 2, mtw, 14, 7); ctx.fill();
-          ctx.fillStyle = mpn ? PAL.dn : PAL.up; ctx.fillText(mt, PADL + 8, PADT + 9.5);
+          if (!mRows.length) {
+            mt = getPairDisplayName(gP[mi]).replace(" 1s", "") + " NO SIGNAL";
+            mtw = ctx.measureText(mt).width + 12;
+            ctx.fillStyle = PAL.k; bxRR(ctx, PADL + 2, mDy, mtw, 14, 7); ctx.fill();
+            ctx.fillStyle = PAL.up; ctx.fillText(mt, PADL + 8, mDy + 7.5);
+          } else {
+            for (mRi = 0; mRi < mRows.length; mRi++) {
+              mRx = mRows[mRi];
+              mt = (mRi === 0 ? getPairDisplayName(gP[mi]).replace(" 1s", "") + " " : "") + (_isBuyDir(mRx) ? "BUY " : "SELL ") + mRx.type + " C" + mRx.c + " R" + mRx.r + " " + mRx.c1 + "/" + mRx.c2 + " " + mRx.pct + "%";
+              mtw = ctx.measureText(mt).width + 12;
+              ctx.fillStyle = PAL.k; bxRR(ctx, PADL + 2, mDy, mtw, 14, 7); ctx.fill();
+              ctx.fillStyle = _isBuyDir(mRx) ? PAL.up : PAL.dn; ctx.fillText(mt, PADL + 8, mDy + 7.5);
+              mDy += 16;
+            }
+          }
           ctx.restore();
         }
         ctx.strokeStyle = PAL.k; ctx.lineWidth = 1;
