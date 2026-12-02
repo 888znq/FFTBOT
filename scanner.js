@@ -1028,7 +1028,9 @@ function createScanner(ctx) {
         dedOut.push(allSigAcc[dedI]);
       }
       dedOut.sort(function (a, b) {
-        return ((+b.c1 || 0) - (+a.c1 || 0))
+        return (wsC2(a) - wsC2(b))
+          || ((+b.c1 || 0) - (+a.c1 || 0))
+          || ((+b.pct || 0) - (+a.pct || 0))
           || ((+a.c || 0) - (+b.c || 0))
           || ((+a.r || 0) - (+b.r || 0))
           || String(a.pair || "").localeCompare(String(b.pair || ""))
