@@ -640,10 +640,19 @@ function createTrader(ctx) {
       }
       done.push(f);
     }
-    if (done.length < waitL) return false;
     done.sort(function (a, b) { return (a.idx + a.c) - (b.idx + b.c); });
-    for (let j = done.length - waitL; j < done.length; j++) {
-      if (done[j].res !== "L") return false;
+    var lastTraded = null;
+    for (var k = 0; k < done.length; k++) {
+      if (done[k].real) lastTraded = done[k];
+    }
+    var fresh = done;
+    if (lastTraded && lastTraded.res === "L") {
+      var endIdx = lastTraded.idx + lastTraded.c;
+      fresh = done.filter(function (d) { return d !== lastTraded && d.idx >= endIdx; });
+    }
+    if (fresh.length < waitL) return false;
+    for (let j = fresh.length - waitL; j < fresh.length; j++) {
+      if (fresh[j].res !== "L") return false;
     }
     return true;
   }
