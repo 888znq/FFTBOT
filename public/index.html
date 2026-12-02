@@ -2766,10 +2766,20 @@ document.addEventListener("keydown", function (e) {
   var TC_CORR_COLS = ["#00e5ff", "#ffb300", "#ff4081", "#b388ff", "#69f0ae", "#ffee58", "#ff7043", "#40c4ff", "#e040fb", "#aeea00"];
   var HIDE_CORR_LEGEND = true;
   window._tcFocusPair = "";
+  window._tcTblHit = [];
   document.addEventListener("click", function (fe) {
+    var fp = "";
     var fRow = fe.target && fe.target.closest ? fe.target.closest("tr.highlight-gem[data-k]") : null;
     var fSig = (fRow && window._wpTmrMap) ? window._wpTmrMap[fRow.getAttribute("data-k")] : null;
-    window._tcFocusPair = (fSig && fSig.pair) ? String(fSig.pair) : "";
+    if (fSig && fSig.pair) fp = String(fSig.pair);
+    else if (TC.cv && TC.wrap && TC.wrap.contains(fe.target)) {
+      var fRc = TC.cv.getBoundingClientRect(), fx = fe.clientX - fRc.left, fy = fe.clientY - fRc.top;
+      var fHits = window._tcTblHit || [], fi;
+      for (fi = 0; fi < fHits.length; fi++) {
+        if (fx >= fHits[fi].x && fx <= fHits[fi].x + fHits[fi].w && fy >= fHits[fi].y && fy < fHits[fi].y + fHits[fi].h) { fp = String(fHits[fi].pair); break; }
+      }
+    }
+    window._tcFocusPair = fp;
     if (window.tcRedraw) window.tcRedraw();
   }, true);
   function tcCorrR(a, b) {
@@ -2789,6 +2799,7 @@ document.addEventListener("keydown", function (e) {
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = PAL.k; ctx.fillRect(0, 0, W, H);
+    window._tcTblHit = [];
     ctx.font = "600 11px " + MONO; ctx.textBaseline = "middle"; ctx.textAlign = "left";
     if (end - a < 60) a = Math.max(0, end - 300);
     if (end - a < 5) {
@@ -3044,6 +3055,7 @@ document.addEventListener("keydown", function (e) {
       for (tJ = 0; tJ < 16; tJ++) {
         tS = tL[tJ] || null;
         tR = HC + tJ * rowT;
+        if (tS && tS.pair) window._tcTblHit.push({ x: tX, y: tR, w: tW, h: rowT, pair: tS.pair });
         ctx.fillStyle = tS ? (_isBuyDir(tS) ? PAL.up : PAL.dn) : PAL.k;
         ctx.fillRect(tX, tR, tW, rowT);
         ctx.fillStyle = tS ? PAL.k : PAL.up;
