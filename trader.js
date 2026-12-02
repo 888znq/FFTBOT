@@ -399,7 +399,8 @@ function createTrader(ctx) {
       var tableLocks = [];
       var lockPairSeen = {};
       var pushLock = function (lx) {
-        if (lx && lx.pair && !lockPairSeen[lx.pair]) { lockPairSeen[lx.pair] = 1; tableLocks.push(lx); }
+        var lxk = lx && lx.pair ? (lx.pair + "|" + lx.type) : "";
+        if (lxk && !lockPairSeen[lxk]) { lockPairSeen[lxk] = 1; tableLocks.push(lx); }
       };
       (Array.isArray(lk.buys) && lk.buys.length ? lk.buys : [lk.buy]).forEach(pushLock);
       (Array.isArray(lk.sells) && lk.sells.length ? lk.sells : [lk.sell]).forEach(pushLock);
@@ -424,7 +425,7 @@ function createTrader(ctx) {
       for (var s = 0; s < sides.length; s++) {
         var x = sides[s];
         if (!x) continue;
-        if (x.type !== "MOM") continue;
+        if (x.type !== "MOM" && x.type !== "REV") continue;
         var pair = x.pair;
         if (openPairs[pair]) continue;
         if (ctx.bfPending[pair] > 0) continue;

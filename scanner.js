@@ -663,7 +663,7 @@ function createScanner(ctx) {
   }
 
   function lockOk(x) {
-    return !!x && x.type === "MOM" && (+x.s1 === LOCKED_LVL) &&
+    return !!x && (x.type === "MOM" || x.type === "REV") && (+x.s1 === LOCKED_LVL) &&
       sig100(x) &&
       wsWins(x) > 0 && wsNet(x) >= 0 &&
       (+x.c1 || 0) > 0 && (+x.pct || 0) >= Math.max(MIN_SIG_PCT, cfg.lockMinPct);
@@ -963,7 +963,8 @@ function createScanner(ctx) {
         var bestLockByPair = {};
         for (var lpi = 0; lpi < lockPool.length; lpi++) {
           var lpx = lockPool[lpi];
-          if (!bestLockByPair[lpx.pair] || wsRank(lpx, bestLockByPair[lpx.pair]) < 0) bestLockByPair[lpx.pair] = lpx;
+          var lpxk = lpx.pair + "|" + lpx.type;
+          if (!bestLockByPair[lpxk] || wsRank(lpx, bestLockByPair[lpxk]) < 0) bestLockByPair[lpxk] = lpx;
         }
         var lockPicks = [];
         for (var lpk in bestLockByPair) {
@@ -972,7 +973,7 @@ function createScanner(ctx) {
           var lpKeep = null;
           if (lpOld) {
             for (var lhi = 0; lhi < lockPool.length; lhi++) {
-              if (lockPool[lhi].pair === lpk && sigKey(lockPool[lhi]) === sigKey(lpOld)) { lpKeep = lockPool[lhi]; break; }
+              if (lockPool[lhi].pair === lpBest.pair && lockPool[lhi].type === lpBest.type && sigKey(lockPool[lhi]) === sigKey(lpOld)) { lpKeep = lockPool[lhi]; break; }
             }
           }
           var lpCur = (lpKeep && !wsBeats(lpBest, lpKeep)) ? lpKeep : lpBest;
@@ -993,7 +994,7 @@ function createScanner(ctx) {
         lockPicks = lockPicks.slice(0, Math.max(1, Number(cfg.lockSlots) || LOCK_SLOTS));
         heldTopKey = lockPicks.length ? sigKey(lockPicks[0]) : null;
         var nextHeldMap = {};
-        for (var nhi = 0; nhi < lockPicks.length; nhi++) nextHeldMap[lockPicks[nhi].pair] = lockPicks[nhi];
+        for (var nhi = 0; nhi < lockPicks.length; nhi++) nextHeldMap[lockPicks[nhi].pair + "|" + lockPicks[nhi].type] = lockPicks[nhi];
         heldLock = nextHeldMap;
         heldBuy = null;
         heldSell = null;
