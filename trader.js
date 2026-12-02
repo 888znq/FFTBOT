@@ -649,6 +649,15 @@ function createTrader(ctx) {
       var sides = tableLocks.length
         ? tableLocks.slice(0, lockLimit)
         : (Array.isArray(lk.topLocks) ? lk.topLocks.filter(Boolean).slice(0, lockLimit) : []);
+      var sidePairs = {};
+      sides.forEach(function (sx) { if (sx && sx.pair) sidePairs[sx.pair] = 1; });
+      if (sc.cfg && sc.cfg.enabled !== false && Array.isArray(sc.state.allSigs)) {
+        sc.state.allSigs.forEach(function (ax) {
+          if (!ax || !ax.pair || !ax.locked || sidePairs[ax.pair]) return;
+          sidePairs[ax.pair] = 1;
+          sides.push(ax);
+        });
+      }
 
       var tkOf = function (z) {
         var c1 = +z.c1 || 0, c2 = +z.c2 || 0;
