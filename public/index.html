@@ -779,7 +779,7 @@ function renderTables() {
   var lk = sc.lock || {};
   var lvl = 1;
   var topLimit = +sc.topLimit || (_viewMode === "ALL" ? 37 : 16);
-  var lockSlots = +sc.lockSlots || 2;
+  var lockSlots = +sc.lockSlots || 8;
   window._wpTmrMap = {};
   window._lockBadge = {};
   var sigFirst = function (x) { return (x && (x.first || x.fs)) ? (+(x.first || x.fs)) : Number.MAX_SAFE_INTEGER; };
