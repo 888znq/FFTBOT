@@ -3235,7 +3235,7 @@ document.addEventListener("keydown", function (e) {
   function tcDraw() { if (!TC._rq) TC._rq = requestAnimationFrame(function () { TC._rq = 0; tcDrawNow(); }); }
   window.tcRedraw = tcDraw;
   window._tcCorr = true;
-  window._tcCorrMode = 0;
+  window._tcCorrMode = 1;
   (function () {
     var host = TC.wrap;
     if (!host) return;
@@ -3249,12 +3249,7 @@ document.addEventListener("keydown", function (e) {
       return b;
     };
     var bM = mkBtn("%", 6);
-    bM.onclick = function (e) {
-      e.stopPropagation();
-      window._tcCorrMode = window._tcCorrMode ? 0 : 1;
-      bM.textContent = window._tcCorrMode ? "SIGMA" : "%";
-      tcDraw();
-    };
+    if (bM.parentNode) bM.parentNode.removeChild(bM);
   })();
   window.tcFocusPane = function () {
     if (TC.vw[0]) { TC.vw[0].follow = true; TC.vw[0].yZ = 1; TC.vw[0].yOff = 0; }
