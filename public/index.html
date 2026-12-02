@@ -2997,6 +2997,13 @@ document.addEventListener("keydown", function (e) {
       ctx.strokeStyle = trC; ctx.lineWidth = 1;
       bxRR(ctx, trXs, trY1, trXe - trXs, trY2 - trY1, 5); ctx.stroke();
       ctx.beginPath(); ctx.arc(trXs, yOf(trS.v[Math.round(trK0)]), 3.5, 0, 6.283); ctx.fillStyle = PAL.k; ctx.fill(); ctx.stroke();
+      var trEy = yOf(trS.v[Math.round(trK0)]), trMr = 6, trMy;
+      if (isFinite(trEy)) { ctx.beginPath(); ctx.moveTo(trXs, trEy); ctx.lineTo(trXe, trEy); ctx.stroke(); }
+      if (trT.status === "won" || trT.status === "lost") {
+        trMy = trT.dir === "BUY" ? trY1 - trMr - 3 : trY2 + trMr + 3;
+        trMy = Math.max(y0 + trMr + 1, Math.min(y1 - trMr - 1, trMy));
+        tkMark(ctx, (trXs + trXe) / 2, trMy, trT.status === "won", trMr, trC);
+      }
       if (trN < 6) {
         trN++;
         trRem = Math.max(0, Math.ceil((+trT.exp || ((+trT.t0 || 0) + (+trT.dur || 0))) - Math.floor(Date.now() / 1000)));
