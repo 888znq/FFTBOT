@@ -2786,7 +2786,8 @@ document.addEventListener("keydown", function (e) {
       return;
     }
     var pw = W >= 620 ? Math.min(340, Math.floor(W * 0.32)) : 0;
-    var x0 = 50, x1 = W - pw - 10, y0 = 26, y1 = H - 20, plotW = Math.max(40, x1 - x0);
+    var rowT = Math.max(10, Math.min(14, Math.floor(H * 0.25 / 16))), tblH = rowT * 16, HC = Math.max(120, H - tblH);
+    var x0 = 50, x1 = W - pw - 10, y0 = 26, y1 = HC - 20, plotW = Math.max(40, x1 - x0);
     var st = Math.max(1, Math.floor((end - a + 1) / plotW)), K = Math.floor((end - a) / st) + 1;
     for (i = 0; i < pl.length; i++) {
       p = pl[i];
@@ -2858,9 +2859,9 @@ document.addEventListener("keydown", function (e) {
     ctx.font = "600 11px " + MONO; ctx.textAlign = "left"; ctx.fillStyle = TXT;
     ctx.fillText("COMBINED TICK CHART · ORIGIN " + tcFmt(a, true) + " · " + (mode ? "SIGMA UNITS" : "% CHANGE"), 12, 12);
     if (pw > 0) {
-      var px = W - pw, ly = 18, n = ser.length, cs, cx0, cy0, ri, rj, rv;
+      var px = W - pw, ly = 36, n = ser.length, cs, cx0, cy0, ri, rj, rv;
       ctx.strokeStyle = TXT; ctx.lineWidth = 1; ctx.globalAlpha = 0.25;
-      ctx.beginPath(); ctx.moveTo(px - 0.5, 8); ctx.lineTo(px - 0.5, H - 8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(px - 0.5, 8); ctx.lineTo(px - 0.5, HC - 8); ctx.stroke();
       ctx.globalAlpha = 1;
       ctx.font = "600 11px " + MONO;
       for (i = 0; i < n; i++) {
@@ -2874,7 +2875,7 @@ document.addEventListener("keydown", function (e) {
       ctx.textAlign = "left"; ctx.fillStyle = TXT; ctx.fillText("CORRELATION (TICK MOVES)", px + 8, ly);
       ly += 12;
       cx0 = px + 40; cy0 = ly + 14;
-      cs = Math.max(14, Math.min(40, Math.floor((pw - 48) / Math.max(1, n)), Math.floor((H - cy0 - 6) / Math.max(1, n))));
+      cs = Math.max(14, Math.min(40, Math.floor((pw - 48) / Math.max(1, n)), Math.floor((HC - cy0 - 6) / Math.max(1, n))));
       ctx.font = "600 9px " + MONO;
       for (i = 0; i < n; i++) {
         ctx.fillStyle = ser[i].col;
@@ -2892,6 +2893,31 @@ document.addEventListener("keydown", function (e) {
           ctx.fillText(rv.toFixed(2), cx0 + rj * cs + cs / 2, cy0 + ri * cs + cs / 2);
         }
       }
+    }
+    var tPt = sc.pairTop || {}, tHw = Math.round(W / 2), tI, tJ, tL, tS, tX, tR, tW, tT;
+    ctx.globalAlpha = 1;
+    ctx.font = "600 11px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    for (tI = 0; tI < 2; tI++) {
+      tL = (tI === 0 ? tPt.REV : tPt.MOM) || [];
+      tX = tI === 0 ? 0 : tHw;
+      tW = tI === 0 ? tHw : W - tHw;
+      for (tJ = 0; tJ < 16; tJ++) {
+        tS = tL[tJ] || null;
+        tR = HC + tJ * rowT;
+        ctx.fillStyle = tS ? (_isBuyDir(tS) ? PAL.up : PAL.dn) : PAL.k;
+        ctx.fillRect(tX, tR, tW, rowT);
+        ctx.fillStyle = tS ? PAL.k : PAL.up;
+        tT = tS ? ((tJ + 1) + " " + getPairDisplayName(tS.pair).replace(" 1s", "") + " " + (_isBuyDir(tS) ? "BUY " : "SELL ") + tS.type + " C" + tS.c + " R" + tS.r + " " + tS.c1 + "/" + tS.c2 + " " + tS.pct + "%") : "--";
+        ctx.fillText(tT, tX + 6, tR + rowT / 2 + 1);
+        if (tS && tS.locked) {
+          ctx.beginPath();
+          ctx.arc(tX + 6 + ctx.measureText(tT).width + 9, tR + rowT / 2 + 1, 3.5, 0, 6.283);
+          ctx.fillStyle = PAL.k; ctx.fill();
+        }
+        ctx.fillStyle = PAL.k; ctx.fillRect(tX, tR, tW, 1);
+      }
+      ctx.strokeStyle = PAL.k; ctx.lineWidth = 1;
+      ctx.strokeRect(tX + 0.5, HC + 0.5, tW - 1, tblH - 1);
     }
     ctx.restore();
   }
@@ -3023,7 +3049,7 @@ document.addEventListener("keydown", function (e) {
 
   function tcDraw() { if (!TC._rq) TC._rq = requestAnimationFrame(function () { TC._rq = 0; tcDrawNow(); }); }
   window.tcRedraw = tcDraw;
-  window._tcCorr = false;
+  window._tcCorr = true;
   window._tcCorrMode = 0;
   (function () {
     var host = TC.wrap;
@@ -3037,16 +3063,7 @@ document.addEventListener("keydown", function (e) {
       host.appendChild(b);
       return b;
     };
-    var bC = mkBtn("CORR", 6), bM = mkBtn("%", 64);
-    bM.style.display = "none";
-    bC.onclick = function (e) {
-      e.stopPropagation();
-      window._tcCorr = !window._tcCorr;
-      bC.style.background = window._tcCorr ? PAL.up : PAL.k;
-      bC.style.color = window._tcCorr ? PAL.k : PAL.up;
-      bM.style.display = window._tcCorr ? "" : "none";
-      tcDraw();
-    };
+    var bM = mkBtn("%", 6);
     bM.onclick = function (e) {
       e.stopPropagation();
       window._tcCorrMode = window._tcCorrMode ? 0 : 1;
