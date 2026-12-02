@@ -723,40 +723,7 @@ function createTrader(ctx) {
       var lk = sc && sc.state && sc.state.lock;
       if (!lk) continue;
 
-      var lockLimit = Number(sc.cfg && sc.cfg.lockSlots) || 32;
-      var tableLocks = [];
-      var lockPairSeen = {};
-      var pushLock = function (lx) {
-        var lxk = lx && lx.pair ? (lx.pair + "|" + lx.type + "|" + lx.col) : "";
-        if (lxk && !lockPairSeen[lxk]) { lockPairSeen[lxk] = 1; tableLocks.push(lx); }
-      };
-      (Array.isArray(lk.buys) && lk.buys.length ? lk.buys : [lk.buy]).forEach(pushLock);
-      (Array.isArray(lk.sells) && lk.sells.length ? lk.sells : [lk.sell]).forEach(pushLock);
-      var sides = tableLocks.length
-        ? tableLocks.slice(0, lockLimit)
-        : (Array.isArray(lk.topLocks) ? lk.topLocks.filter(Boolean).slice(0, lockLimit) : []);
-      var sidePairs = {};
-      sides.forEach(function (sx) { if (sx && sx.pair) sidePairs[sx.pair] = 1; });
-      if (sc.cfg && sc.cfg.enabled !== false && Array.isArray(sc.state.allSigs)) {
-        sc.state.allSigs.forEach(function (ax) {
-          if (!ax || !ax.pair || !ax.locked || sidePairs[ax.pair]) return;
-          sidePairs[ax.pair] = 1;
-          sides.push(ax);
-        });
-      }
-      if (sc.cfg && sc.cfg.enabled !== false && sc.state.pairTop) {
-        var ptKeyOf = function (q) { return q.pair + "|" + q.type + "|" + q.c + "|" + q.r + "|" + q.s1 + "|" + q.col; };
-        ["REV", "MOM"].forEach(function (ptT) {
-          var ptL = sc.state.pairTop[ptT];
-          var ptX = (Array.isArray(ptL) && ptL.length) ? ptL[0] : null;
-          if (!ptX || !ptX.pair || !ptX.locked) return;
-          var ptK = ptKeyOf(ptX);
-          for (var pti = 0; pti < sides.length; pti++) {
-            if (sides[pti] && ptKeyOf(sides[pti]) === ptK) return;
-          }
-          sides.push(ptX);
-        });
-      }
+      var sides = Array.isArray(lk.topLocks) ? lk.topLocks.filter(Boolean) : [];
 
       var tkOf = function (z) {
         var c1 = +z.c1 || 0, c2 = +z.c2 || 0;

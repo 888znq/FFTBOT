@@ -950,156 +950,55 @@ function createScanner(ctx) {
         }
       }
 
-      const allCand = allSigAcc.filter(function (x) { return x && (+x.c1 || 0) > 0 && (+x.pct || 0) >= (Number(cfg.lockMinPct) || 0); }).map(function (x) { return Object.assign({}, x); });
-      const bestPerPair = wsBuild(tableCand, LOCKED_LVL, Math.max(cfg.topLimit * 4, ctx.pairs.length * 2)).sort(wsRankC2);
-      let buyTop = bestPerPair.filter(wsIsBuy).slice(0, cfg.topLimit);
-      let sellTop = bestPerPair.filter(x => !wsIsBuy(x)).slice(0, cfg.topLimit);
-      stampAndSort(buyTop, sellTop, now);
+      heldBuy = null;
+      heldSell = null;
+      heldLock = null;
+      heldTopKey = null;
+      heldPairTop = {};
+
+      allSigAcc.sort(wsRankGlobal);
+      var pbRes = { REV: [], MOM: [] }, pbUsed = {}, pbX, pbK;
+      for (pbK = 0; pbK < allSigAcc.length; pbK++) {
+        pbX = allSigAcc[pbK];
+        if (!pbX || !pbX.pair || !pbRes[pbX.type] || (pbX.col !== "R" && pbX.col !== "G")) continue;
+        var pbPcK = pbX.pair + "|" + pbX.type + "|" + pbX.col;
+        if (pbUsed[pbPcK]) continue;
+        pbUsed[pbPcK] = 1;
+        pbRes[pbX.type].push(Object.assign({}, pbX, { first: pbX.fs || now, locked: false }));
+      }
+      state.pairTop = {
+        REV: pbRes.REV.sort(wsRankGlobal),
+        MOM: pbRes.MOM.sort(wsRankGlobal)
+      };
 
       var buyLocks = [];
       var sellLocks = [];
       var topLocks = [];
       var pairLocks = [];
       var globalBest = null;
+      var tlKeys = {};
 
-      if (disableLock) {
-        heldBuy = null;
-        heldSell = null;
-        heldLock = null;
-        state.buyTop = buyTop.slice(0, cfg.topLimit).map(copySig);
-        state.sellTop = sellTop.slice(0, cfg.topLimit).map(copySig);
-      } else {
-        var buyPairSet = {};
-        var sellPairSet = {};
-        for (var bi = 0; bi < buyTop.length; bi++) buyPairSet[buyTop[bi].pair] = 1;
-        for (var si = 0; si < sellTop.length; si++) sellPairSet[sellTop[si].pair] = 1;
-        var buyPool = allCand.filter(function (x) { return x.type === "REV"; });
-        var sellPool = allCand.filter(function (x) { return x.type === "MOM"; });
-
-        var lockPool = allCand.filter(lockOk);
-        var heldMap = (heldLock && typeof heldLock === "object") ? heldLock : {};
-        var bestLockByPair = {};
-        for (var lpi = 0; lpi < lockPool.length; lpi++) {
-          var lpx = lockPool[lpi];
-          var lpxk = lpx.pair + "|" + lpx.type + "|" + lpx.col;
-          if (!bestLockByPair[lpxk] || wsRank(lpx, bestLockByPair[lpxk]) < 0) bestLockByPair[lpxk] = lpx;
-        }
-        var lockPicks = [];
-        for (var lpk in bestLockByPair) {
-          var lpBest = bestLockByPair[lpk];
-          var lpOld = heldMap[lpk] || null;
-          var lpKeep = null;
-          if (lpOld) {
-            for (var lhi = 0; lhi < lockPool.length; lhi++) {
-              if (lockPool[lhi].pair === lpBest.pair && lockPool[lhi].type === lpBest.type && sigKey(lockPool[lhi]) === sigKey(lpOld)) { lpKeep = lockPool[lhi]; break; }
-            }
-          }
-          var lpCur = (lpKeep && !wsBeats(lpBest, lpKeep)) ? lpKeep : lpBest;
-          lpCur.first = lpCur.fs ? lpCur.fs : ((lpCur === lpKeep && lpOld && lpOld.first) ? lpOld.first : (lpCur.first || now));
-          lockPicks.push(copySig(lpCur));
-        }
-        lockPicks.sort(wsRank);
-        var lockTypeCnt = { REV: 0, MOM: 0 };
-        lockPicks = lockPicks.filter(function (lpf) {
-          if (!lpf || lockTypeCnt[lpf.type] === undefined || lockTypeCnt[lpf.type] >= LOCK_PER_TYPE) return false;
-          lockTypeCnt[lpf.type]++;
-          return true;
+      if (!disableLock) {
+        ["REV", "MOM"].forEach(function (tlT) {
+          var top0 = state.pairTop[tlT] && state.pairTop[tlT][0];
+          if (!top0) return;
+          top0.locked = true;
+          var cp = copySig(top0);
+          topLocks.push(cp);
+          tlKeys[sigKey(cp)] = 1;
         });
-        if (lockPicks.length > 1 && heldTopKey) {
-          var htIdx = -1;
-          for (var hti = 0; hti < lockPicks.length; hti++) {
-            if (sigKey(lockPicks[hti]) === heldTopKey) { htIdx = hti; break; }
-          }
-          if (htIdx > 0 && !wsBeats(lockPicks[0], lockPicks[htIdx])) {
-            var htSig = lockPicks.splice(htIdx, 1)[0];
-            lockPicks.unshift(htSig);
-          }
-        }
-        if (LOCK_TABLE_MODE) {
-        var tblTop = { REV: [], MOM: [] };
-        var tblSeen = {};
-        var tblSrc = allSigAcc.slice().sort(wsRankGlobal);
-        var tblDed = [];
-        for (var tdi = 0; tdi < tblSrc.length; tdi++) {
-          var tdx = tblSrc[tdi];
-          if (!tdx || (tdx.type !== "REV" && tdx.type !== "MOM")) continue;
-          var tdk = tdx.pair + "|" + tdx.type + "|" + tdx.col;
-          if (tblSeen[tdk]) continue;
-          tblSeen[tdk] = 1;
-          tblDed.push(tdx);
-        }
-        tblDed.sort(wsRankTbl);
-        var rowKeyOf = function (x) { return x.pair + "|" + x.type + "|" + x.col; };
-        var tblPos = {};
-        var tblN = { REV: 0, MOM: 0 };
-        for (var tri = 0; tri < tblDed.length; tri++) {
-          var trx = tblDed[tri];
-          tblN[trx.type]++;
-          tblPos[rowKeyOf(trx)] = { n: tblN[trx.type], sig: trx };
-        }
-        var heldRows = (heldLock && typeof heldLock === "object") ? heldLock : {};
-        var lockTop = Math.min(LOCK_HOLD_RANK, Math.max(LOCK_PER_TYPE, Number(cfg.topLimit) || TOP_LIMIT));
-        var lockNext = { REV: [], MOM: [] };
-        var lockKeyed = {};
-        for (var hdKey in heldRows) {
-          var hdPos = tblPos[hdKey];
-          if (!hdPos || hdPos.n > lockTop || (+hdPos.sig.c1 || 0) <= 0 || wsPctOf(hdPos.sig) < cfg.lockMinPct) continue;
-          if (lockNext[hdPos.sig.type].length >= LOCK_PER_TYPE) continue;
-          lockNext[hdPos.sig.type].push(hdPos.sig);
-          lockKeyed[hdKey] = 1;
-        }
-        for (var tti = 0; tti < tblDed.length; tti++) {
-          var ttx = tblDed[tti];
-          var ttk = rowKeyOf(ttx);
-          if (lockKeyed[ttk] || lockNext[ttx.type].length >= LOCK_PER_TYPE) continue;
-          if ((+ttx.c1 || 0) <= 0 || wsPctOf(ttx) < cfg.lockMinPct) continue;
-          lockNext[ttx.type].push(ttx);
-          lockKeyed[ttk] = 1;
-        }
-        lockPicks = [];
-        ["REV", "MOM"].forEach(function (tt) {
-          lockNext[tt].forEach(function (tsx) {
-            var tcp = copySig(tsx);
-            tcp.first = tcp.fs ? tcp.fs : (tcp.first || now);
-            lockPicks.push(tcp);
-          });
+        topLocks.sort(wsRankGlobal);
+        Object.keys(lockSince).forEach(function (lsk) { if (!tlKeys[lsk]) delete lockSince[lsk]; });
+        topLocks.forEach(function (lsx) {
+          var lsk2 = sigKey(lsx);
+          if (lockSince[lsk2] === undefined) lockSince[lsk2] = now;
         });
-        lockPicks.sort(wsRankTbl);
-        if (lockPicks.length > 1 && heldTopKey) {
-          var hdIdx = -1;
-          for (var hdi = 0; hdi < lockPicks.length; hdi++) {
-            if (rowKeyOf(lockPicks[hdi]) === heldTopKey) { hdIdx = hdi; break; }
-          }
-          if (hdIdx > 0 && !wsBeats(lockPicks[0], lockPicks[hdIdx])) {
-            lockPicks.unshift(lockPicks.splice(hdIdx, 1)[0]);
-          }
-        }
-        lockPicks = lockPicks.slice(0, Math.max(1, Number(cfg.lockSlots) || LOCK_SLOTS));
-        heldTopKey = lockPicks.length ? rowKeyOf(lockPicks[0]) : null;
-        var nextHeldMap = {};
-        for (var nhi = 0; nhi < lockPicks.length; nhi++) nextHeldMap[rowKeyOf(lockPicks[nhi])] = lockPicks[nhi];
-        heldLock = nextHeldMap;
-        } else {
-          lockPicks = lockPicks.slice(0, Math.max(1, Number(cfg.lockSlots) || LOCK_SLOTS));
-          heldTopKey = lockPicks.length ? sigKey(lockPicks[0]) : null;
-          var origHeldMap = {};
-          for (var ohi = 0; ohi < lockPicks.length; ohi++) origHeldMap[lockPicks[ohi].pair + "|" + lockPicks[ohi].type + "|" + lockPicks[ohi].col] = lockPicks[ohi];
-          heldLock = origHeldMap;
-        }
-        heldBuy = null;
-        heldSell = null;
-        lockPicks.forEach(function (lkx) { lkx.locked = true; });
-        buyLocks = lockPicks.filter(function (x) { return wsIsBuy(x); });
-        sellLocks = lockPicks.filter(function (x) { return !wsIsBuy(x); });
-        topLocks = lockPicks.slice();
-        var lockBuyDir = topLocks.filter(function (x) { return wsIsBuy(x); });
-        var lockSellDir = topLocks.filter(function (x) { return !wsIsBuy(x); });
-        sellTop = sellTop.filter(function (x) { return !lockBuyDir.some(function (l) { return l.pair === x.pair; }); });
-        buyTop = buyTop.filter(function (x) { return !lockSellDir.some(function (l) { return l.pair === x.pair; }); });
+        buyLocks = topLocks.filter(function (tlb) { return wsIsBuy(tlb); });
+        sellLocks = topLocks.filter(function (tls) { return !wsIsBuy(tls); });
         pairLocks = topLocks.slice();
         globalBest = topLocks.length ? topLocks[0] : null;
-        state.buyTop = wsPinLocksTop(buyTop, lockBuyDir, cfg.topLimit).map(copySig);
-        state.sellTop = wsPinLocksTop(sellTop, lockSellDir, cfg.topLimit).map(copySig);
+      } else {
+        lockSince = {};
       }
 
       state.lock = {
@@ -1111,99 +1010,9 @@ function createScanner(ctx) {
         globalBest: globalBest,
         pairLocks: pairLocks
       };
-      allSigAcc.sort(wsRankGlobal);
-      var dedSeen = {}, dedOut = [], dedI, dedK;
-      for (dedI = 0; dedI < allSigAcc.length; dedI++) {
-        dedK = allSigAcc[dedI].pair;
-        if (dedSeen[dedK]) continue;
-        dedSeen[dedK] = 1;
-        dedOut.push(allSigAcc[dedI]);
-      }
-      dedOut.sort(function (a, b) {
-        return ((+b.pct || 0) - (+a.pct || 0))
-          || ((+b.c1 || 0) - (+a.c1 || 0))
-          || (wsC2(a) - wsC2(b))
-          || ((+a.c || 0) - (+b.c || 0))
-          || ((+a.r || 0) - (+b.r || 0))
-          || String(a.pair || "").localeCompare(String(b.pair || ""))
-          || String(a.type || "").localeCompare(String(b.type || ""))
-          || String(a.col || "").localeCompare(String(b.col || ""));
-      });
-      state.allSigs = dedOut.map(function (x) { x.first = x.fs || now; x.locked = false; return x; });
-      var pbRes = { REV: [], MOM: [] }, pbCnt = { REV: {}, MOM: {} }, pbUsed = {}, pbTrade = {}, pbX, pbK, pbMin = Number(cfg.lockMinPct) || 0;
-      (state.lock.topLocks || []).forEach(function (tlx) { if (tlx) pbTrade[sigKey(tlx)] = 1; });
-      state.allSigs.forEach(function (tax) { if (tax && tax.locked) pbTrade[sigKey(tax)] = 1; });
-      for (pbK = 0; pbK < allSigAcc.length; pbK++) {
-        pbX = allSigAcc[pbK];
-        if (!pbX || !pbX.pair || !pbRes[pbX.type] || (+pbX.c1 || 0) <= 0) continue;
-        var pbPcK = pbX.pair + "|" + pbX.type;
-        if (pbUsed[pbPcK]) continue;
-        pbUsed[pbPcK] = 1;
-        pbRes[pbX.type].push(pbX);
-      }
-      state.pairTop = {};
-      ["REV", "MOM"].forEach(function (pbT) {
-        pbRes[pbT].sort(wsRankGlobal);
-        var pbList = pbRes[pbT].slice(0, 8);
-        var pbHk = heldPairTop[pbT] || "";
-        if (pbList.length > 1 && pbHk) {
-          var pbHi = -1;
-          for (var pbJ = 0; pbJ < pbList.length; pbJ++) {
-            if (sigKey(pbList[pbJ]) === pbHk) { pbHi = pbJ; break; }
-          }
-          if (pbHi > 0 && !wsBeats(pbList[0], pbList[pbHi])) pbList.unshift(pbList.splice(pbHi, 1)[0]);
-        }
-        heldPairTop[pbT] = pbList.length ? sigKey(pbList[0]) : "";
-        state.pairTop[pbT] = pbList.map(function (px) { return Object.assign({}, px, { first: px.fs || now, locked: false }); });
-      });
-      if (!disableLock) {
-        var lkBy = {}, lkWin = [], lkCnt = { REV: 0, MOM: 0 };
-        ["REV", "MOM"].forEach(function (lkT) {
-          (state.pairTop[lkT] || []).forEach(function (lkx) {
-            if (!lkx || !lkx.pair || !lockOk(lkx)) return;
-            var lko = lkBy[lkx.pair];
-            if (!lko || wsRank(lkx, lko) < 0) lkBy[lkx.pair] = lkx;
-          });
-        });
-        for (var lkP in lkBy) lkWin.push(lkBy[lkP]);
-        lkWin.sort(wsRankGlobal);
-        lkWin.forEach(function (lkSel) {
-          if (lkCnt[lkSel.type] >= LOCK_TOP_N) return;
-          lkCnt[lkSel.type]++;
-          lkSel.locked = true;
-        });
-      }
-      var tlKeys = {};
-      if (!disableLock) {
-        var tlPicks = [];
-        ["REV", "MOM"].forEach(function (tlT) {
-          (state.pairTop[tlT] || []).forEach(function (tl0) {
-            if (tl0 && tl0.locked) tlPicks.push(copySig(tl0));
-          });
-        });
-        tlPicks.sort(wsRank);
-        tlPicks.forEach(function (tlx) { tlx.locked = true; tlKeys[sigKey(tlx)] = 1; });
-        Object.keys(lockSince).forEach(function (lsk) { if (!tlKeys[lsk]) delete lockSince[lsk]; });
-        tlPicks.forEach(function (lsx) {
-          var lsk2 = sigKey(lsx);
-          if (lockSince[lsk2] === undefined) lockSince[lsk2] = now;
-        });
-        buyLocks = tlPicks.filter(function (tlb) { return wsIsBuy(tlb); });
-        sellLocks = tlPicks.filter(function (tls) { return !wsIsBuy(tls); });
-        topLocks = tlPicks.slice();
-        pairLocks = tlPicks.slice();
-        globalBest = tlPicks.length ? tlPicks[0] : null;
-        state.lock = {
-          buy: buyLocks[0] || null,
-          sell: sellLocks[0] || null,
-          buys: buyLocks,
-          sells: sellLocks,
-          topLocks: topLocks,
-          globalBest: globalBest,
-          pairLocks: pairLocks
-        };
-      }
-      state.allSigs.forEach(function (tax2) { tax2.locked = !!tlKeys[sigKey(tax2)]; });
+      state.allSigs = state.pairTop.REV.concat(state.pairTop.MOM).map(copySig);
+      state.buyTop = state.allSigs.filter(wsIsBuy).map(copySig);
+      state.sellTop = state.allSigs.filter(function (x) { return !wsIsBuy(x); }).map(copySig);
       state.scannedPairs = scanned;
       state.deth = { sess: sess, REV: dethRevAcc, MOM: dethMomAcc, REVTOP: dethTopRow(dethRevRowAcc), MOMTOP: dethTopRow(dethMomRowAcc), LREV: leftRevAcc, LMOM: leftMomAcc, LMOMP: leftMomPairAcc, PAIRS: dethPairAcc };
       state.lastScanAt = Date.now();

@@ -886,71 +886,20 @@ function renderTables() {
     document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(allRows, _chartSig ? [_chartSig] : [], null, dsSigs ? Math.max(1, allRows.length) : topLimit * 2);
     return;
   }
-  var buyLocks = ((Array.isArray(lk.buys) && lk.buys.length) ? lk.buys : [lk.buy]).filter(function (x) { return x && +x.s1 === lvl && (x.type === "MOM" || x.type === "REV") && (+x.pct || 0) >= (+sc.lockMinPct || 0); }).slice(0, lockSlots);
-  var sellLocks = ((Array.isArray(lk.sells) && lk.sells.length) ? lk.sells : [lk.sell]).filter(function (x) { return x && +x.s1 === lvl && (x.type === "MOM" || x.type === "REV") && (+x.pct || 0) >= (+sc.lockMinPct || 0); }).slice(0, lockSlots);
-  var allLocks = buyLocks.concat(sellLocks);
-  var buyDir = allLocks.filter(function (x) { return isBuySig(x); });
-  var sellDir = allLocks.filter(function (x) { return !isBuySig(x); });
-  var buyDirPairs = {}, sellDirPairs = {};
-  buyDir.forEach(function (x) { buyDirPairs[x.pair] = 1; });
-  sellDir.forEach(function (x) { sellDirPairs[x.pair] = 1; });
-  sellRows = sellRows.filter(function (x) { return !buyDirPairs[x.pair]; });
-  buyRows = buyRows.filter(function (x) { return !sellDirPairs[x.pair]; });
-  var mergedLocks = buyDir.concat(sellDir);
-  var lockedPairMap = {};
-  mergedLocks.forEach(function (x) { lockedPairMap[x.pair] = 1; });
-  mergedLocks.forEach(function (x) { window._lockBadge["P|" + x.pair + "|" + x.type + "|" + x.col] = 1; });
-  var notLocked = function (x) { return !lockedPairMap[x.pair]; };
-  var buyRest = buyRows.filter(notLocked).slice(0, Math.max(0, topLimit - buyDir.length));
-  var sellRest = sellRows.filter(notLocked).slice(0, Math.max(0, topLimit - sellDir.length));
-  var mergedRows = mergedLocks.concat(buyRest.concat(sellRest)).sort(rankDisp);
-  if (Array.isArray(sc.allSigs) && sc.allSigs.length) {
-    var asRows = sc.allSigs.filter(function (x) {
-      return x && x.pair && (x.type === "MOM" || x.type === "REV") && +x.s1 === lvl;
-    });
-    asRows.sort(function (a, b) {
-      return ((+b.pct || 0) - (+a.pct || 0))
-        || ((+b.c1 || 0) - (+a.c1 || 0))
-        || (c2Key(a) - c2Key(b))
-        || ((+a.c || 0) - (+b.c || 0))
-        || ((+a.r || 0) - (+b.r || 0))
-        || String(a.pair).localeCompare(String(b.pair))
-        || String(a.type).localeCompare(String(b.type))
-        || String(a.col).localeCompare(String(b.col));
-    });
-    var dpSeen = {}, dpOut = [];
-    mergedLocks.forEach(function (x) {
-      if (!x || !x.pair || dpSeen[x.pair]) return;
-      dpSeen[x.pair] = 1;
-      dpOut.push(x);
-    });
-    asRows.forEach(function (x) {
-      var dpk = x.pair;
-      if (dpSeen[dpk]) return;
-      dpSeen[dpk] = 1;
-      dpOut.push(x);
-    });
-    dpOut.sort(function (a, b) {
-      return ((+b.pct || 0) - (+a.pct || 0))
-        || ((+b.c1 || 0) - (+a.c1 || 0))
-        || (c2Key(a) - c2Key(b))
-        || ((+a.c || 0) - (+b.c || 0))
-        || ((+a.r || 0) - (+b.r || 0))
-        || String(a.pair).localeCompare(String(b.pair))
-        || String(a.type).localeCompare(String(b.type))
-        || String(a.col).localeCompare(String(b.col));
-    });
-    mergedRows = dpOut;
-  }
+  var pt = sc.pairTop || {};
+  var revRows = Array.isArray(pt.REV) ? pt.REV : [];
+  var momRows = Array.isArray(pt.MOM) ? pt.MOM : [];
+  var revLock = (revRows.length && revRows[0].locked) ? revRows[0] : null;
+  var momLock = (momRows.length && momRows[0].locked) ? momRows[0] : null;
+  var mergedLocks = [revLock, momLock].filter(Boolean);
+  var lockedKeyMap = {};
+  mergedLocks.forEach(function (x) {
+    lockedKeyMap[_sigKey(x)] = 1;
+    window._lockBadge["P|" + x.pair + "|" + x.type + "|" + x.col] = 1;
+  });
+  var mergedRows = revRows.concat(momRows);
   var cs = null;
-  var topLk = null;
-  if (lk.globalBest) {
-    var gk = _sigKey(lk.globalBest);
-    for (var gi = 0; gi < mergedLocks.length; gi++) {
-      if (_sigKey(mergedLocks[gi]) === gk) { topLk = mergedLocks[gi]; break; }
-    }
-  }
-  if (!topLk && mergedLocks.length) topLk = mergedLocks.slice().sort(rankSig)[0];
+  var topLk = lk.globalBest || mergedLocks[0] || null;
   var topKey = topLk ? _sigKey(topLk) : "";
   if (topKey !== window._chartTopKey) {
     window._chartTopKey = topKey;
@@ -967,20 +916,13 @@ function renderTables() {
   if (!cs) cs = topLk;
   if (!cs && mergedRows.length) { cs = mergedRows[0]; syncPair(cs.pair); }
   _chartSig = cs;
-  _chartLocked = !!cs && !!lockedPairMap[cs.pair];
-  var selLocks = mergedLocks.length ? mergedLocks.slice() : (cs ? [cs] : []);
-  var wideRows = (Array.isArray(sc.wideSigs) ? sc.wideSigs : []).filter(function (x) { return x && x.pair && x.locked && +x.s1 === lvl; }).sort(function (a, b) {
-    return ((+b.pct || 0) - (+a.pct || 0))
-      || ((+b.c1 || 0) - (+a.c1 || 0))
-      || (c2Key(a) - c2Key(b))
-      || String(a.pair).localeCompare(String(b.pair));
-  });
-  document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(wideRows, selLocks, null, Math.max(1, wideRows.length));
+  _chartLocked = !!cs && !!lockedKeyMap[_sigKey(cs)];
+  document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(revRows, revLock ? [revLock] : [], null, Math.max(1, revRows.length));
   var momBodyEl = document.getElementById("peaksTableBodyMom");
   if (momBodyEl) {
-    momBodyEl.innerHTML = "";
     var momColEl = momBodyEl.closest ? momBodyEl.closest(".table-col") : null;
-    if (momColEl) momColEl.style.display = "none";
+    if (momColEl) momColEl.style.display = "";
+    momBodyEl.innerHTML = buildRowsHtml(momRows, momLock ? [momLock] : [], null, Math.max(1, momRows.length));
   }
 }
 
