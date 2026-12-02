@@ -525,7 +525,7 @@ async function go() {
     lg.innerHTML = '<h6>STATUS</h6>' +
       ln('UI', '<a href="/" style="color:#4ade80">OPEN WALLSPECTRUM DASHBOARD</a>') +
       ln('FEED', '<span class=' + sc + '>' + st + '</span> WS ' + (j.wsConnected ? 'up' : 'DOWN') + ' subs ' + j.subscribedCount + '/' + j.totalPairs) +
-      ln('TRADER', (tr.ready ? '<span class=ok>ONLINE</span>' : '<span class=bad>WAIT</span>') + ' ' + String(tr.mode || 'demo').toUpperCase() + ' DRV:' + (drvG.auto ? 'ON' : 'OFF') + '($' + Number(drvG.stake || 0).toFixed(2) + ') MTL:' + (mtlG.auto ? 'ON' : 'OFF') + '($' + Number(mtlG.stake || 0).toFixed(2) + ')') +
+      ln('TRADER', (tr.ready ? '<span class=ok>ONLINE</span>' : '<span class=bad>WAIT</span>') + ' ' + String(tr.mode || 'demo').toUpperCase() + ' DRV:' + (drvG.auto ? 'ON' : 'OFF') + '($' + Number(drvG.stake || 0).toFixed(2) + ')') +
       ln('DRV PARAMS', 'CYCLE:' + esc(cycTxt) + ' SCAN:' + esc(cfg.scanInt) + 's SESS:' + (cfg.ssMin ? esc(cfg.ssMin) + 'm' : 'DAY') + ' LVL:' + (cfg.lvl ? 'X' + esc(cfg.lvl) : 'ALL') + ' PCT>=' + esc(cfg.lockMinPct) + '% C1>=' + esc(cfg.lockMinC1)) +
       ln('DRV REV', fmtLk(lkBuys)) +
       ln('DRV MOM', fmtLk(lkSells)) +
@@ -605,9 +605,7 @@ const server = http.createServer(async (req, res) => {
     const dsOpt = ((dsType === "REV" || dsType === "MOM") && Number.isFinite(dsLvl) && dsLvl >= 1)
       ? { type: dsType, lvl: dsLvl, plus: u.searchParams.get("dp") === "1" }
       : null;
-    const mtlSnap = scanners.MTL.getSnapshot(dsOpt && dsGrp === "MTL" ? dsOpt : undefined);
-    const drvSnap = scanners.DRV.getSnapshot(dsOpt && dsGrp === "DRV" ? dsOpt : undefined);
-    const allSnap = scanners.ALL.getSnapshot(dsOpt && dsGrp !== "MTL" && dsGrp !== "DRV" ? dsOpt : undefined);
+    const drvSnap = scanners.DRV.getSnapshot(dsOpt || undefined);
     var syncNow = nowSec();
     var syncFxClosed = fxClosedAt(syncNow);
     var syncedCount = 0;
@@ -633,16 +631,14 @@ const server = http.createServer(async (req, res) => {
       pairGroups: PAIR_GROUPS,
       readyPairs: ALL_PAIRS.filter(p => bfPending[p] === 0 && filled[p] > 0),
       trader: trader.getSnapshot(),
-      scan: allSnap,
+      scan: drvSnap,
       scans: {
-        MTL: mtlSnap,
-        DRV: drvSnap,
-        ALL: allSnap
+        DRV: drvSnap
       },
-      settings: settings.getGroupValues("ALL"),
-      settingsByGroup: settings.getAllGroupValues(),
-      settingsSchema: settings.getGroupSchema("ALL"),
-      settingsSchemas: settings.getAllGroupSchemas(),
+      settings: settings.getGroupValues("DRV"),
+      settingsByGroup: { DRV: settings.getGroupValues("DRV") },
+      settingsSchema: settings.getGroupSchema("DRV"),
+      settingsSchemas: { DRV: settings.getGroupSchema("DRV") },
       settingsVersion: settings.getVersion(),
       sync: {
         nowSec: syncNow,
@@ -679,13 +675,11 @@ const server = http.createServer(async (req, res) => {
       lastTickTime, recentEvents, filled, liveN, bfN, bfPending, totalLive, totalBf,
       elapsed: Math.min(DAY_SECS, nowSec() - activeDayEpoch + 1), cpuPct: Math.round(cpuPct * 10) / 10, lagMs,
       trader: trader.getSnapshot(),
-      settings: settings.getGroupValues("ALL"),
-      settingsByGroup: settings.getAllGroupValues(),
-      lock: scanners.MTL.state.lock,
+      settings: settings.getGroupValues("DRV"),
+      settingsByGroup: { DRV: settings.getGroupValues("DRV") },
+      lock: scanners.DRV.state.lock,
       locks: {
-        MTL: scanners.MTL.state.lock,
-        DRV: scanners.DRV.state.lock,
-        ALL: scanners.ALL.state.lock
+        DRV: scanners.DRV.state.lock
       }
     });
     return;
@@ -693,14 +687,13 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === "/scan") {
     checkRollover();
-    const grpParam = String(u.searchParams.get("group") || "ALL").toUpperCase();
-    const targetSc = scanners[grpParam] || scanners.ALL;
+    const targetSc = scanners.DRV;
     sendJson(res, 200, Object.assign({ ok: true, dayEpoch: activeDayEpoch }, targetSc.getSnapshot()));
     return;
   }
 
   if (pathname === "/csvbest") {
-    const bestGrp = (g => (g === "MTL" || g === "DRV") ? g : "ALL")(String(u.searchParams.get("group") || "ALL").toUpperCase());
+    const bestGrp = "DRV";
     try {
       if (!DETH_FB_BASE) throw new Error("storage url unavailable");
       const bestRes = await fetch(DETH_FB_BASE + "/" + bestGrp + ".json", { signal: AbortSignal.timeout(15000) });
@@ -735,7 +728,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === "/csvlist" || pathname === "/csv") {
-    const csvGrp = (g => (g === "MTL" || g === "DRV") ? g : "ALL")(String(u.searchParams.get("group") || "ALL").toUpperCase());
+    const csvGrp = "DRV";
     try {
       if (!DETH_FB_BASE) throw new Error("storage url unavailable");
       if (pathname === "/csvlist") {

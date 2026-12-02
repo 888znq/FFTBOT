@@ -459,7 +459,7 @@ function createTrader(ctx) {
 
   function fetchPayouts() {
     const mtlSc = (ctx.scanners && ctx.scanners.MTL) || null;
-    const allSc = (ctx.scanners && ctx.scanners.ALL) || ctx.scanner;
+    const allSc = (ctx.scanners && ctx.scanners.DRV) || ctx.scanner;
     const mtlSet = new Set((ctx.pairGroups && ctx.pairGroups.MTL) || []);
     const mtlDur = Math.max(300, Math.round(mtlSc && mtlSc.cfg ? mtlSc.cfg.minC : 300) || 300);
     const allDur = Math.round(allSc && allSc.cfg ? allSc.cfg.minC : 60) || 60;
@@ -589,8 +589,8 @@ function createTrader(ctx) {
       ready: dv.ready,
       mode: dv.mode,
       autoEnabled: AUTO_TRADE_ENABLED,
-      auto: AUTO_TRADE_ENABLED && !!mtlCfg.auto,
-      stake: Number(mtlCfg.stake || dv.stake || 0.50),
+      auto: AUTO_TRADE_ENABLED && !!drvCfg.auto,
+      stake: Number(drvCfg.stake || 0.35),
       groups: {
         MTL: { canTrade: true, auto: AUTO_TRADE_ENABLED && !!mtlCfg.auto, stake: Number(mtlCfg.stake || 0.50) },
         DRV: { canTrade: true, auto: AUTO_TRADE_ENABLED && !!drvCfg.auto, stake: Number(drvCfg.stake || 0.35) },

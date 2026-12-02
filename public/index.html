@@ -324,7 +324,7 @@ var srvState = {
     },
     bal: { demo: null, real: null }, cur: { demo: "USD", real: "USD" }
   },
-  scan: { group: "ALL", cycle: 30, minC: 30, maxC: 30, scanInt: 30, ssMin: 60, ssSel: 1, lvl: 1, lockMinPct: 60, lockMinC1: 10, topLimit: 37, lockSlots: 0, countdownSec: 30, pending: false, buyTop: [], sellTop: [], lock: { buy: null, sell: null, buys: [], sells: [] } },
+  scan: { group: "DRV", cycle: 120, minC: 120, maxC: 120, scanInt: 30, ssMin: 60, ssSel: 1, lvl: 1, lockMinPct: 60, lockMinC1: 10, topLimit: 16, lockSlots: 8, countdownSec: 30, pending: false, buyTop: [], sellTop: [], lock: { buy: null, sell: null, buys: [], sells: [] } },
   scans: {},
   settings: {},
   settingsByGroup: {},
@@ -352,24 +352,20 @@ function _curPairs() {
 }
 function _curScan() {
   var scs = srvState.scans || {};
-  return scs[_viewMode] || srvState.scan || {};
+  return scs.DRV || srvState.scan || {};
 }
 function _curSettings() {
   var sbg = srvState.settingsByGroup || {};
-  return sbg[_viewMode] || srvState.settings || {};
+  return sbg.DRV || srvState.settings || {};
 }
 function _curSchema() {
   var schs = srvState.settingsSchemas || {};
-  return schs[_viewMode] || srvState.settingsSchema || [];
+  return schs.DRV || srvState.settingsSchema || [];
 }
 function _curTraderGroup() {
   var tg = srvState.trader && srvState.trader.groups;
-  if (tg && tg[_viewMode]) return tg[_viewMode];
-  if (_viewMode === "ALL") return { canTrade: false, auto: false, stake: 0 };
-  if (_viewMode === "MTL") return { canTrade: true, auto: false, stake: 0.50 };
-  if (_viewMode === "DRV") return { canTrade: true, auto: true, stake: 0.35 };
-  var tr = srvState.trader || {};
-  return { canTrade: true, auto: !!tr.auto, stake: Number(tr.stake || 0.35) };
+  if (tg && tg.DRV) return tg.DRV;
+  return { canTrade: true, auto: true, stake: 0.35 };
 }
 function _syncViewParams() {
   var sc = _curScan();
@@ -378,7 +374,7 @@ function _syncViewParams() {
   _ssSel = (sc.ssSel !== undefined && sc.ssSel !== null) ? +sc.ssSel : 1;
 }
 function _setViewMode(m) {
-  var next = (m === "MTL" || m === "DRV") ? m : "ALL";
+  var next = "DRV";
   if (next === _viewMode) return;
   _viewMode = next;
   _chartPick = null;
