@@ -2751,7 +2751,7 @@ document.addEventListener("keydown", function (e) {
     }
     var pw = (!HIDE_CORR_LEGEND && W >= 620) ? Math.min(340, Math.floor(W * 0.32)) : 0;
     var tcTbCnt = function (arr) { return (Array.isArray(arr) ? arr : []).filter(function (zq) { return zq && zq.pair; }).length; };
-    var tcTbN = Math.max(1, Math.min(8, Math.max(tcTbCnt((sc.pairTop || {}).REV), tcTbCnt((sc.pairTop || {}).MOM))));
+    var tcTbN = Math.max(1, Math.min(16, Math.max(tcTbCnt((sc.pairTop || {}).REV), tcTbCnt((sc.pairTop || {}).MOM))));
     var rowT = Math.max(10, Math.min(14, Math.floor(H * 0.25 / 16))), tblH = rowT * tcTbN, HC = Math.max(120, H - tblH);
     var lbRightW = HIDE_CORR_LEGEND ? Math.round(Math.max(70, Math.min(150, W * 0.1))) : 0;
     var x0 = 50, x1 = W - pw - 10 - lbRightW, y0 = 26, y1 = HC - 20, plotW = Math.max(40, x1 - x0);
@@ -3015,9 +3015,9 @@ document.addEventListener("keydown", function (e) {
     for (tI = 0; tI < 2; tI++) {
       tL = [];
       var tSrcL = (tI === 0 ? tPt.REV : tPt.MOM) || [], tSeenK = {}, tZi, tZk;
-      for (tZi = 0; tZi < tSrcL.length && tL.length < 8; tZi++) {
+      for (tZi = 0; tZi < tSrcL.length && tL.length < 16; tZi++) {
         if (!tSrcL[tZi] || !tSrcL[tZi].pair || tSrcL[tZi].type !== (tI === 0 ? "REV" : "MOM")) continue;
-        tZk = tSrcL[tZi].pair;
+        tZk = tSrcL[tZi].pair + "|" + tSrcL[tZi].col;
         if (tSeenK[tZk]) continue;
         tSeenK[tZk] = 1;
         tL.push(tSrcL[tZi]);
@@ -3101,7 +3101,7 @@ document.addEventListener("keydown", function (e) {
         for (mAk in mAlt) mMap[mAk] = Object.assign({}, mAlt[mAk][0], { alts: mAlt[mAk] });
         mc = mn === 1 ? 1 : (W < 700 ? 2 : Math.min(mn, Math.ceil(mn / 2)));
         mr = Math.ceil(mn / mc);
-        var mRowT = Math.max(10, Math.min(14, Math.floor(H * 0.25 / 16))), mTblH = mRowT * 8, mHp = Math.max(80, H - mTblH);
+        var mRowT = Math.max(10, Math.min(14, Math.floor(H * 0.25 / 16))), mTblH = mRowT * 16, mHp = Math.max(80, H - mTblH);
         TC.panes = [];
         TC.dethHit = [];
         for (mi = 0; mi < gP.length; mi++) {
@@ -3154,7 +3154,7 @@ document.addEventListener("keydown", function (e) {
           mTl = (mTi === 0 ? mPt.REV : mPt.MOM) || [];
           mTx = mTi === 0 ? 0 : mHw;
           mTw2 = mTi === 0 ? mHw : W - mHw;
-          for (mTj = 0; mTj < 8; mTj++) {
+          for (mTj = 0; mTj < 16; mTj++) {
             mTs = mTl[mTj] || null;
             mTr = mTy + mTj * mRowT;
             ctx.fillStyle = mTs ? (_isBuyDir(mTs) ? PAL.up : PAL.dn) : PAL.k;
