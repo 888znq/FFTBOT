@@ -187,7 +187,10 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
         if (pctMom >= MIN_SIG_PCT) moms.push({ pair, c, r, s1: 1, s2: 2, c1, c2, pct: pctMom, col: colColor, type: "MOM", sess, fs });
         var bT = pctRev >= pctMom ? "REV" : "MOM";
         var bP = bT === "REV" ? pctRev : pctMom;
-        if (alls.length < 20000) alls.push({ pair, c, r, s1: 1, s2: 2, c1, c2, pct: bP, col: colColor, type: bT, sess, fs });
+        if (alls.length < 40000) {
+          alls.push({ pair, c, r, s1: 1, s2: 2, c1, c2, pct: pctRev, col: colColor, type: "REV", sess, fs });
+          alls.push({ pair, c, r, s1: 1, s2: 2, c1, c2, pct: pctMom, col: colColor, type: "MOM", sess, fs });
+        }
         if (!bestAny || c1 > bestAny.c1 || (c1 === bestAny.c1 && bP > bestAny.pct)) {
           bestAny = { pair, c, r, s1: 1, s2: 2, c1, c2, pct: bP, col: colColor, type: bT, sess, fs };
         }
@@ -335,7 +338,9 @@ function wsRankGlobal(a, b) {
     || (wsFirst(a) - wsFirst(b))
     || ((+a.c || 0) - (+b.c || 0))
     || ((+a.r || 0) - (+b.r || 0))
-    || String(a.pair || "").localeCompare(String(b.pair || ""));
+    || String(a.pair || "").localeCompare(String(b.pair || ""))
+    || String(a.type || "").localeCompare(String(b.type || ""))
+    || String(a.col || "").localeCompare(String(b.col || ""));
 }
 
 function wsRankC2(a, b) {
@@ -1015,7 +1020,7 @@ function createScanner(ctx) {
         pairLocks: pairLocks
       };
       allSigAcc.sort(wsRankGlobal);
-      state.allSigs = allSigAcc.slice(0, DETH_SIG_CAP).map(function (x) { x.first = x.fs || now; return x; });
+      state.allSigs = allSigAcc.slice(0, 4000).map(function (x) { x.first = x.fs || now; return x; });
       state.scannedPairs = scanned;
       state.deth = { sess: sess, REV: dethRevAcc, MOM: dethMomAcc, REVTOP: dethTopRow(dethRevRowAcc), MOMTOP: dethTopRow(dethMomRowAcc), LREV: leftRevAcc, LMOM: leftMomAcc, LMOMP: leftMomPairAcc, PAIRS: dethPairAcc };
       state.lastScanAt = Date.now();

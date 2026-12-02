@@ -891,7 +891,9 @@ function renderTables() {
         || (c2Key(a) - c2Key(b))
         || ((+a.c || 0) - (+b.c || 0))
         || ((+a.r || 0) - (+b.r || 0))
-        || String(a.pair).localeCompare(String(b.pair));
+        || String(a.pair).localeCompare(String(b.pair))
+        || String(a.type).localeCompare(String(b.type))
+        || String(a.col).localeCompare(String(b.col));
     });
     mergedRows = asRows;
   }
