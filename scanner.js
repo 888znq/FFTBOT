@@ -1103,7 +1103,6 @@ function createScanner(ctx) {
       allSigAcc.sort(wsRankGlobal);
       var dedSeen = {}, dedOut = [], dedI, dedK;
       for (dedI = 0; dedI < allSigAcc.length; dedI++) {
-        if (!sig100(allSigAcc[dedI])) continue;
         dedK = allSigAcc[dedI].pair;
         if (dedSeen[dedK]) continue;
         dedSeen[dedK] = 1;

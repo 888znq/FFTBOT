@@ -890,7 +890,7 @@ function renderTables() {
   var mergedRows = mergedLocks.concat(buyRest.concat(sellRest)).sort(rankDisp);
   if (Array.isArray(sc.allSigs) && sc.allSigs.length) {
     var asRows = sc.allSigs.filter(function (x) {
-      return x && x.pair && (x.type === "MOM" || x.type === "REV") && +x.s1 === lvl && _is100Sig(x);
+      return x && x.pair && (x.type === "MOM" || x.type === "REV") && +x.s1 === lvl;
     });
     asRows.sort(function (a, b) {
       return ((+b.pct || 0) - (+a.pct || 0))
