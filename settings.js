@@ -5,6 +5,9 @@ const SCHEMA_VER = 6;
 const GROUP_KEYS = ["DRV"];
 
 const SESSION_OPTIONS = [
+  { value: 10, label: "10m" },
+  { value: 20, label: "20m" },
+  { value: 30, label: "30m" },
   { value: 60, label: "1h" },
   { value: 120, label: "2h" },
   { value: 180, label: "3h" },
