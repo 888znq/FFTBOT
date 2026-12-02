@@ -1401,15 +1401,24 @@ function _rptStreak(q) {
   return { best: best, bs: bs, aw: aw, al: al, n: q.length };
 }
 function _rptDotsX(q, st, big) {
-  var i, d = "", ch, hot, col, sz;
+  var i, k = 0, d = "", ch, hot, col, sz, faded;
   for (i = 0; i < q.length; i++) {
     ch = q.charAt(i);
-    hot = st.best > 0 && i >= st.bs && i < st.bs + st.best;
+    if ("wlab".indexOf(ch) >= 0) {
+      col = (ch === "w" || ch === "a") ? PAL.up : PAL.dn;
+      faded = ch === "a" || ch === "b";
+      sz = big ? 16 : 12;
+      d += '<span title="' + (faded ? "SKIPPED, NOT COUNTED" : "SKIPPED") + '" style="display:inline-block;box-sizing:border-box;width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;border:3px solid ' + col + ';opacity:' + (faded ? '.35' : '1') + '"></span>';
+      continue;
+    }
+    hot = ch !== "O" && st.best > 0 && k >= st.bs && k < st.bs + st.best;
+    if (ch !== "O") k++;
     col = ch === "W" ? PAL.up : (ch === "L" ? PAL.dn : "#888");
     sz = hot ? (big ? 28 : 22) : (big ? 16 : 12);
-    d += '<span style="display:inline-block;width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;background:' + col + (hot ? ';outline:3px solid #fff;outline-offset:2px;margin:0 3px' : '') + '"></span>';
+    d += '<span title="TRADED" style="display:inline-block;width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;background:' + col + (hot ? ';outline:3px solid #fff;outline-offset:2px;margin:0 3px' : '') + '"></span>';
   }
-  return '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px 12px">' + d + '</div>';
+  var key = '<div style="padding:0 10px 8px;font-size:10px;font-weight:700;opacity:.75">FILLED = TRADED · RING = SKIPPED · FADED RING = FIRED DURING A LOST TRADE (NOT COUNTED)</div>';
+  return '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px 12px">' + d + '</div>' + key;
 }
 function _rptStreakLine(st, big) {
   var lc = st.best >= 3 ? PAL.dn : PAL.up;
@@ -1420,7 +1429,7 @@ function _rptStreakLine(st, big) {
 function _rptSesBlock(s, big) {
   var q = String(s.seq || "").replace(/O/g, ""), st = _rptStreak(q);
   var head = '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border-bottom:1px solid currentColor;font-weight:700;white-space:nowrap;overflow:hidden;color:' + _rptCol(s.net) + '"><span>' + _esc(s.date) + ' · S' + s.sess + (s.rng ? ' · C' + _esc(s.rng) + 's' : '') + ' · ' + _istT(s.a).slice(0, 5) + '-' + _istT(s.b).slice(0, 5) + '</span><span>' + s.n + ' TR · W' + s.w + ' L' + s.l + ' · WR ' + _rptWr(s.w, s.l) + '</span><span>' + (s.firstT ? _istT(s.firstT) : "--") + ' → ' + (s.lastT ? _istT(s.lastT) : "--") + '</span><span>' + _tpSgn(s.net) + '</span></div>';
-  return '<div style="margin-bottom:10px;border:1px solid rgba(128,128,128,.35);border-radius:8px;overflow:hidden">' + head + _rptStreakLine(st, big) + _rptDotsX(q, st, big) + '</div>';
+  return '<div style="margin-bottom:10px;border:1px solid rgba(128,128,128,.35);border-radius:8px;overflow:hidden">' + head + _rptStreakLine(st, big) + _rptDotsX(s.dots || q, st, big) + '</div>';
 }
 function _rptBar() {
   var b = function (v, lbl) {

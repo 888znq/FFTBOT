@@ -244,6 +244,20 @@ function createTrader(ctx) {
       seq: rows.map(function (rw) { return rw.res; }).join(""),
       rng: rng || ""
     };
+    const skips = (rec.skips && typeof rec.skips === "object") ? rec.skips : {};
+    const firedAt = function (rw) { return +(rw.sig.fireAt || rw.t0) || 0; };
+    const marks = rows.map(function (rw) { return { t: firedAt(rw), o: 0, ch: rw.res }; });
+    Object.keys(skips).forEach(function (k) {
+      const x = skips[k];
+      if (!x || (x.res !== "W" && x.res !== "L") || (rng && x.rng !== rng)) return;
+      const ignored = rows.some(function (rw) {
+        return rw.res === "L" && +x.t0 >= firedAt(rw) && +x.t0 < firedAt(rw) + (+rw.dur || 0);
+      });
+      const ch = ignored ? (x.res === "W" ? "a" : "b") : (x.res === "W" ? "w" : "l");
+      marks.push({ t: +x.t0 || 0, o: 1, ch: ch });
+    });
+    marks.sort(function (p, q) { return (p.t - q.t) || (p.o - q.o); });
+    head.dots = marks.map(function (m) { return m.ch; }).join("");
     return { key: key, head: head, meta: meta, trades: rows, by: { type: arr(gm.type), dir: arr(gm.dir), cyc: arr(gm.cyc), pair: arr(gm.pair), slot: arr(gm.slot) } };
   }
 
@@ -258,7 +272,7 @@ function createTrader(ctx) {
     const rngNow = curRng();
     for (let i = 0; i < top.length; i++) {
       const b = rptBuild(recs[i], top[i], rngNow);
-      if (b && b.head.n > 0) out.push(b.head);
+      if (b && (b.head.n > 0 || b.head.dots)) out.push(b.head);
     }
     out.sort(function (x, y) { return (y.a - x.a) || (y.lastT - x.lastT); });
     return out;
@@ -419,6 +433,10 @@ function createTrader(ctx) {
             tr.status === "won" ? "TRADE" : "ERR"
           );
           trFinal(tr);
+        } else if (tr._fb) {
+          tr._fb = 0;
+          addLog(pairDisp(tr.pair) + " " + tr.dir + " result confirmed by Deriv: " + tr.status.toUpperCase(), "SYS");
+          trFinal(tr);
         }
       }
     }
@@ -501,7 +519,7 @@ function createTrader(ctx) {
 
       // Resubscribe any currently open contracts after reconnect
       for (const tr of trades) {
-        if (tr.status === "open") {
+        if (tr.status === "open" || tr._fb) {
           try { ws.send(JSON.stringify({ proposal_open_contract: 1, contract_id: Number(tr.id), subscribe: 1 })); } catch {}
         }
       }
@@ -596,6 +614,7 @@ function createTrader(ctx) {
         tr.pnl = won ? (tr.payout - tr.amt) : -tr.amt;
         if (!tr._lg) {
           tr._lg = 1;
+          tr._fb = 1;
           addLog(
             pairDisp(tr.pair) + " " + tr.dir + " " + tr.amt.toFixed(2) + " " + tr.status.toUpperCase() +
             " " + (tr.pnl >= 0 ? "+" : "") + tr.pnl.toFixed(2),
@@ -609,14 +628,28 @@ function createTrader(ctx) {
 
   const fireLog = [];
 
+  function skipSave() {
+    for (let i = 0; i < fireLog.length; i++) {
+      const f = fireLog[i];
+      if (!f.skip || f.saved) continue;
+      const r = feRes(f);
+      if (r === null) continue;
+      f.saved = true;
+      const t0 = f.day + f.idx;
+      const ssMin = trSsMin();
+      const key = f.day + "_S" + trSessOf(t0, f.day, ssMin) + "_M" + ssMin;
+      trFbPut(key + "/skips/" + f.id, { id: f.id, pair: f.pair, t0: t0, dur: f.c, res: r, rng: f.rng });
+    }
+  }
+
   function feRes(fe) {
-    if (fe.res) return fe.res;
     if (fe.real) {
       if (!fe.tr) return null;
       if (fe.tr.status === "won") fe.res = "W";
       else if (fe.tr.status === "lost") fe.res = "L";
       return fe.res;
     }
+    if (fe.res) return fe.res;
     const ap = ctx.dayTicks[fe.pair];
     if (!ap || ctx.getDayEpoch() !== fe.day) return null;
     const xi = fe.idx + fe.c;
@@ -666,6 +699,7 @@ function createTrader(ctx) {
       lastDayEpoch = dayEpoch;
     }
     settleFallback();
+    skipSave();
 
     if (!AUTO_TRADE_ENABLED) return;
     if (!dv.ready) return;
@@ -760,6 +794,9 @@ function createTrader(ctx) {
         var fe = { pair: pair, day: dayEpoch, idx: pl.idx, c: +x.c, up: up, real: false, tr: null, res: null };
         var gateOk = gateOpen(waitL);
         fe.real = gateOk;
+        fe.skip = !gateOk;
+        fe.id = pl.idx + "_" + pair + "_" + x.type + "_" + x.c + "_" + x.r + "_" + x.col;
+        fe.rng = Math.round(+sc.cfg.minC) + "-" + Math.round(+sc.cfg.maxC);
         fireLog.push(fe);
         if (fireLog.length > 300) fireLog.shift();
         firedKeys.add(key);
