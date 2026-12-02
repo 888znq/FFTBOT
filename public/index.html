@@ -2177,6 +2177,7 @@ document.addEventListener("keydown", function (e) {
   var TC = { follow: true, spp: 3, left: 0, yZ: 1, yOff: 0, W: 0, H: 0, dpr: 1 };
   window._tcMulti = true;
   var HIDE_AXES = true;
+  var AUTO_FIT = true, AUTO_FIT_MAX = 900;
   var PADL = 6, PADR = HIDE_AXES ? 0 : 60, PADT = 4, PADB = HIDE_AXES ? 0 : 24, MONO = "'Roboto Mono',monospace";
   TC.wrap = document.getElementById("tcWrap"); TC.cv = document.getElementById("tcCanvas"); TC.ctx = TC.cv.getContext("2d");
   TC.vw = [{ follow: true, spp: 3, left: 0, yZ: 1, yOff: 0 }, { follow: true, spp: 3, left: 0, yZ: 1, yOff: 0 }];
@@ -2352,14 +2353,28 @@ document.addEventListener("keydown", function (e) {
     var plotW = W - PADL - PADR, ptop = PADT, pbot = H - PADB, spp = TC.spp;
     var tkSB = (sg && sg.sess) ? _ssBounds(sg.sess) : _ssBounds(_ssSel);
     var tkA = Math.max(0, tkSB.a), tkB = Math.min(86400, tkSB.b);
-    if (TC.follow) TC.left = Math.max(tkA, Math.min(tkB, nowSec)) - plotW * spp * 0.4; else tcClamp(plotW);
+    if (AUTO_FIT) {
+      var afNow = Math.max(tkA, Math.min(tkB - 1, nowSec)), afStart = Math.max(tkA, afNow - AUTO_FIT_MAX), afEnd = afNow, afPl = null, afLen, afSp;
+      if (sg) {
+        afPl = tcPlan(sg, ap, Math.min(nowSec - 1, ap.length - 1, 86399), 86400, apLast);
+        if (afPl.kind === "FUT") afEnd = Math.max(afEnd, Math.min(afPl.idx, afNow + AUTO_FIT_MAX));
+        afPl.hist.forEach(function (hh0) {
+          if (hh0.i >= afStart && hh0.i + sg.c > afEnd) afEnd = Math.min(hh0.i + sg.c, afNow + AUTO_FIT_MAX);
+        });
+      }
+      afLen = Math.max(30, afEnd - afStart) / 0.7;
+      afSp = Math.max(0.05, afLen / Math.max(40, plotW));
+      spp = TC.spp = afSp;
+      TC.left = afStart - afLen * 0.05;
+      TC.follow = true; TC.yZ = 1; TC.yOff = 0;
+    } else if (TC.follow) TC.left = Math.max(tkA, Math.min(tkB, nowSec)) - plotW * spp * 0.4; else tcClamp(plotW);
 
     var left = TC.left, right = left + plotW * spp, i0 = Math.max(tkA, Math.floor(left)), st = Math.max(1, Math.floor(spp / 2));
     var i1 = Math.min(ap.length - 1, tkB - 1, Math.ceil(right)), lo = Infinity, hi = -Infinity;
     for (var i = i0; i <= i1; i += st) { var pv = ap[i]; if (pv !== -1) { if (pv < lo) lo = pv; if (pv > hi) hi = pv; } }
     if (!(hi > lo)) { var v0 = ap[apLast]; lo = v0 - 1; hi = v0 + 1; }
-    var pad0 = (hi - lo) * 0.06; lo -= pad0; hi += pad0;
-    if (TC.yZ !== 1 || TC.yOff !== 0) { var a = hi - lo, c = (hi + lo) / 2 + TC.yOff * a, r = a / TC.yZ; lo = c - r / 2; hi = c + r / 2; }
+    var pad0 = (hi - lo) * (AUTO_FIT ? 0.15 : 0.06); lo -= pad0; hi += pad0;
+    if (!AUTO_FIT && (TC.yZ !== 1 || TC.yOff !== 0)) { var a = hi - lo, c = (hi + lo) / 2 + TC.yOff * a, r = a / TC.yZ; lo = c - r / 2; hi = c + r / 2; }
 
     var xOf = function (ix) { return PADL + (ix - left) / spp; };
     var yOf = function (v) { return ptop + (1 - (v - lo) / (hi - lo)) * (pbot - ptop); };
