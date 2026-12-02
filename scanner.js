@@ -1144,7 +1144,7 @@ function createScanner(ctx) {
       state.pairTop = {};
       ["REV", "MOM"].forEach(function (pbT) {
         pbRes[pbT].sort(wsRankGlobal);
-        var pbList = pbRes[pbT].slice(0, 16);
+        var pbList = pbRes[pbT].slice(0, 8);
         var pbHk = heldPairTop[pbT] || "";
         if (pbList.length > 1 && pbHk) {
           var pbHi = -1;
@@ -1157,17 +1157,21 @@ function createScanner(ctx) {
         state.pairTop[pbT] = pbList.map(function (px) { return Object.assign({}, px, { first: px.fs || now, locked: false }); });
       });
       if (!disableLock) {
-        var lkUsed = {}, lkCnt = { REV: 0, MOM: 0 }, lkI;
-        var lkMax = Math.max((state.pairTop.REV || []).length, (state.pairTop.MOM || []).length);
-        for (lkI = 0; lkI < lkMax; lkI++) {
-          var lkCand = [(state.pairTop.REV || [])[lkI], (state.pairTop.MOM || [])[lkI]].filter(function (lkc) { return lkc && lockOk(lkc); }).sort(wsRankGlobal);
-          lkCand.forEach(function (lkSel) {
-            if (lkCnt[lkSel.type] >= LOCK_TOP_N || lkUsed[lkSel.pair]) return;
-            lkUsed[lkSel.pair] = 1;
-            lkCnt[lkSel.type]++;
-            lkSel.locked = true;
+        var lkBy = {}, lkWin = [], lkCnt = { REV: 0, MOM: 0 };
+        ["REV", "MOM"].forEach(function (lkT) {
+          (state.pairTop[lkT] || []).forEach(function (lkx) {
+            if (!lkx || !lkx.pair || !lockOk(lkx)) return;
+            var lko = lkBy[lkx.pair];
+            if (!lko || wsRank(lkx, lko) < 0) lkBy[lkx.pair] = lkx;
           });
-        }
+        });
+        for (var lkP in lkBy) lkWin.push(lkBy[lkP]);
+        lkWin.sort(wsRankGlobal);
+        lkWin.forEach(function (lkSel) {
+          if (lkCnt[lkSel.type] >= LOCK_TOP_N) return;
+          lkCnt[lkSel.type]++;
+          lkSel.locked = true;
+        });
       }
       var tlKeys = {};
       if (!disableLock) {
