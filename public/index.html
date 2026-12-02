@@ -525,6 +525,7 @@ function _dropClosedSigs(j) {
     s.buyTop = clean(s.buyTop);
     s.sellTop = clean(s.sellTop);
     s.mergedTop = clean(s.mergedTop);
+    s.allSigs = clean(s.allSigs);
     var lk = s.lock;
     if (!lk || typeof lk !== "object") return;
     lk.buys = clean(lk.buys);
@@ -880,6 +881,18 @@ function renderTables() {
   var buyRest = buyRows.filter(notLocked).slice(0, Math.max(0, topLimit - buyDir.length));
   var sellRest = sellRows.filter(notLocked).slice(0, Math.max(0, topLimit - sellDir.length));
   var mergedRows = mergedLocks.concat(buyRest.concat(sellRest)).sort(rankDisp);
+  if (Array.isArray(sc.allSigs) && sc.allSigs.length) {
+    var asRows = sc.allSigs.filter(function (x) {
+      return x && x.pair && x.type === "MOM" && +x.s1 === lvl && (+x.pct || 0) >= 100 && c2Key(x) === 0;
+    });
+    if (_dethSel && _dethSel.t === "MOM" && +_dethSel.l >= 1) {
+      asRows = asRows.filter(function (x) {
+        return _dethSel.plus ? (+x.c1 >= +_dethSel.l) : (+x.c1 === +_dethSel.l);
+      });
+    }
+    asRows.sort(rankDisp);
+    mergedRows = asRows;
+  }
   var cs = null;
   var topLk = null;
   if (lk.globalBest) {
@@ -906,7 +919,7 @@ function renderTables() {
   _chartSig = cs;
   _chartLocked = !!cs && !!lockedPairMap[cs.pair];
   var selLocks = mergedLocks.length ? mergedLocks.slice() : (cs ? [cs] : []);
-  document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(mergedRows, selLocks, null, topLimit * 2);
+  document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(mergedRows, selLocks, null, Math.max(topLimit * 2, mergedRows.length));
 }
 
 (function () {

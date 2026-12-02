@@ -848,6 +848,7 @@ function createScanner(ctx) {
       var leftRevAcc = {};
       var leftMomAcc = {};
       var leftMomPairAcc = {};
+      var allSigAcc = [];
       var dethPairAcc = {};
       let scanned = 0;
 
@@ -883,6 +884,7 @@ function createScanner(ctx) {
             leftMomAcc[lmx2.c1] = (leftMomAcc[lmx2.c1] || 0) + 1;
             var lmpm = leftMomPairAcc[pair] || (leftMomPairAcc[pair] = {});
             lmpm[lmx2.c1] = (lmpm[lmx2.c1] || 0) + 1;
+            if (!cfg.r0Only || lmx2.r === 0) allSigAcc.push(Object.assign({}, lmx2));
           }
         }
         for (let i = 0; i < scanRes.revs.length; i++) {
@@ -992,6 +994,8 @@ function createScanner(ctx) {
         globalBest: globalBest,
         pairLocks: pairLocks
       };
+      allSigAcc.sort(wsRankC1);
+      state.allSigs = allSigAcc.slice(0, 300).map(function (x) { x.first = x.fs || now; return x; });
       state.scannedPairs = scanned;
       state.deth = { sess: sess, REV: dethRevAcc, MOM: dethMomAcc, REVTOP: dethTopRow(dethRevRowAcc), MOMTOP: dethTopRow(dethMomRowAcc), LREV: leftRevAcc, LMOM: leftMomAcc, LMOMP: leftMomPairAcc, PAIRS: dethPairAcc };
       state.lastScanAt = Date.now();
@@ -1104,6 +1108,7 @@ function createScanner(ctx) {
       lockSlots: disableLock ? 0 : cfg.lockSlots,
       deth: { sess: state.deth.sess, REV: state.deth.REV || {}, MOM: state.deth.MOM || {}, REVTOP: state.deth.REVTOP || {}, MOMTOP: state.deth.MOMTOP || {}, LREV: state.deth.LREV || {}, LMOM: state.deth.LMOM || {}, LMOMP: state.deth.LMOMP || {}, PAIRS: state.deth.PAIRS || {}, EVER: everView(), EVERAGG: everAgg() },
       deathSaved: state.lastSaved,
+      allSigs: cfg.enabled ? (state.allSigs || []).map(function (x) { return withAge(x, nowS); }) : [],
       deathSigs: (opts && opts.type) ? buildDeathSigs(opts, nowS) : null,
       pending: state.pending,
       countdownSec: rem,
