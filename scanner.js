@@ -244,6 +244,18 @@ function dethCsv(deth) {
   return lines.join("\n");
 }
 
+function dethPairCsv(pairs) {
+  var lines = ["pair,type,level,deaths"];
+  for (var pk in pairs) {
+    ["MOM", "REV"].forEach(function (tp) {
+      var h = (pairs[pk] && pairs[pk][tp]) || {};
+      var ks = Object.keys(h).map(Number).sort(function (a, b) { return a - b; });
+      for (var i = 0; i < ks.length; i++) lines.push(pk + "," + tp + ",C1-" + ks[i] + "," + h[ks[i]]);
+    });
+  }
+  return lines.join("\n");
+}
+
 function wsWins(x) {
   return x.type === "MOM" ? (+x.c2 || 0) : Math.max(0, (+x.c1 || 0) - (+x.c2 || 0));
 }
@@ -648,7 +660,7 @@ function createScanner(ctx) {
       for (k in d.MOM) tot += d.MOM[k];
       if (!tot) return;
       var key = lastDayEpoch + "_S" + d.sess;
-      var rec = { group: groupName, dayEpoch: lastDayEpoch, sess: d.sess, ssMin: cfg.ssMin, minC: cfg.minC, maxC: cfg.maxC, reason: reason, savedAt: Date.now(), csv: dethCsv(d) };
+      var rec = { group: groupName, dayEpoch: lastDayEpoch, sess: d.sess, ssMin: cfg.ssMin, minC: cfg.minC, maxC: cfg.maxC, reason: reason, savedAt: Date.now(), csv: dethCsv(d), pairCsv: dethPairCsv(d.PAIRS || {}) };
       var ref = { sess: d.sess, at: rec.savedAt, ok: null };
       state.lastSaved = ref;
       fetch(DETH_FB_BASE + "/" + groupName + "/" + key + ".json", {
@@ -722,6 +734,7 @@ function createScanner(ctx) {
       var dethMomRowAcc = {};
       var leftRevAcc = {};
       var leftMomAcc = {};
+      var dethPairAcc = {};
       let scanned = 0;
 
       for (const pair of ctx.pairs) {
@@ -737,6 +750,7 @@ function createScanner(ctx) {
         dethMerge(dethMomAcc, scanRes.dMom);
         dethMergeRows(dethRevRowAcc, scanRes.dRevRows);
         dethMergeRows(dethMomRowAcc, scanRes.dMomRows);
+        dethPairAcc[pair] = { MOM: Object.assign({}, scanRes.dMom || {}), REV: Object.assign({}, scanRes.dRev || {}) };
         var tcPick = cfg.r0Only ? scanRes.bestR0 : scanRes.best;
         if (tcPick) tableCand.push(Object.assign({}, tcPick));
         for (var lri = 0; lri < scanRes.revs.length; lri++) {
@@ -855,7 +869,7 @@ function createScanner(ctx) {
         pairLocks: pairLocks
       };
       state.scannedPairs = scanned;
-      state.deth = { sess: sess, REV: dethRevAcc, MOM: dethMomAcc, REVTOP: dethTopRow(dethRevRowAcc), MOMTOP: dethTopRow(dethMomRowAcc), LREV: leftRevAcc, LMOM: leftMomAcc };
+      state.deth = { sess: sess, REV: dethRevAcc, MOM: dethMomAcc, REVTOP: dethTopRow(dethRevRowAcc), MOMTOP: dethTopRow(dethMomRowAcc), LREV: leftRevAcc, LMOM: leftMomAcc, PAIRS: dethPairAcc };
       state.lastScanAt = Date.now();
       state.lastDurationMs = state.lastScanAt - t0;
       state.nextScanAt = state.lastScanAt + cfg.scanInt * 1000;
@@ -964,7 +978,7 @@ function createScanner(ctx) {
       enabled: cfg.enabled,
       lockEnabled: !disableLock,
       lockSlots: disableLock ? 0 : cfg.lockSlots,
-      deth: { sess: state.deth.sess, REV: state.deth.REV || {}, MOM: state.deth.MOM || {}, REVTOP: state.deth.REVTOP || {}, MOMTOP: state.deth.MOMTOP || {}, LREV: state.deth.LREV || {}, LMOM: state.deth.LMOM || {} },
+      deth: { sess: state.deth.sess, REV: state.deth.REV || {}, MOM: state.deth.MOM || {}, REVTOP: state.deth.REVTOP || {}, MOMTOP: state.deth.MOMTOP || {}, LREV: state.deth.LREV || {}, LMOM: state.deth.LMOM || {}, PAIRS: state.deth.PAIRS || {} },
       deathSaved: state.lastSaved,
       deathSigs: (opts && opts.type) ? buildDeathSigs(opts, nowS) : null,
       pending: state.pending,

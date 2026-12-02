@@ -2134,9 +2134,46 @@ document.addEventListener("keydown", function (e) {
         ctx.fillText(String(lf), x0 + labW + cntW + lftW / 2, y);
       }
     }
+    function pairTbl(x0) {
+      var pp = (dz.PAIRS && okSess) ? dz.PAIRS : {};
+      var pl = _curPairs(), rows = [], i, l, hm, bl, bn, tt, ry, ty;
+      for (i = 0; i < pl.length; i++) {
+        hm = (pp[pl[i]] && pp[pl[i]].MOM) || {};
+        bl = 0; bn = 0; tt = 0;
+        for (l in hm) {
+          tt += hm[l];
+          if (hm[l] > bn || (hm[l] === bn && +l < bl)) { bn = hm[l]; bl = +l; }
+        }
+        rows.push({ p: pl[i], l: bl, n: bn, t: tt });
+      }
+      rows = rows.slice(0, Math.max(1, maxRows));
+      var ph = (rows.length + 1) * rowH;
+      ctx.fillStyle = pn ? PAL.dn : PAL.up;
+      ctx.fillRect(x0, top, pairW, ph);
+      ctx.strokeStyle = PAL.k; ctx.lineWidth = 1; ctx.beginPath();
+      ctx.rect(x0 + 0.5, top + 0.5, pairW, ph);
+      ctx.moveTo(x0 + labW + 0.5, top + rowH); ctx.lineTo(x0 + labW + 0.5, top + ph);
+      ctx.moveTo(x0 + labW + 46 + 0.5, top + rowH); ctx.lineTo(x0 + labW + 46 + 0.5, top + ph);
+      for (i = 1; i <= rows.length; i++) { ry = Math.round(top + i * rowH) + 0.5; ctx.moveTo(x0, ry); ctx.lineTo(x0 + pairW, ry); }
+      ctx.stroke();
+      ctx.fillStyle = PAL.k; ctx.font = "600 11px " + MONO; ctx.textBaseline = "middle";
+      ctx.textAlign = "left"; ctx.fillText("MOM", x0 + 8, top + rowH / 2 + 0.5);
+      ctx.textAlign = "center";
+      ctx.fillText("TOP", x0 + labW + 23, top + rowH / 2 + 0.5);
+      ctx.fillText("DEAD", x0 + labW + 46 + 22, top + rowH / 2 + 0.5);
+      for (i = 0; i < rows.length; i++) {
+        ty = top + (i + 1.5) * rowH + 0.5;
+        ctx.textAlign = "left"; ctx.fillText(getPairDisplayName(rows[i].p), x0 + 8, ty);
+        ctx.textAlign = "center";
+        ctx.fillText(rows[i].l ? "C1-" + rows[i].l : "--", x0 + labW + 23, ty);
+        ctx.fillText(rows[i].l ? rows[i].n + "/" + rows[i].t : "--", x0 + labW + 46 + 22, ty);
+      }
+    }
+    var pairW = labW + 46 + 44, xPair = xMom - pairW - gap;
     ctx.save();
     one(xMom, "MOM", hMom, tMom, lMom);
     one(xRev, "REV", hRev, tRev, lRev);
+    if (xPair >= PADL + 2) pairTbl(xPair);
     var dsv = sc.deathSaved;
     if (dsv && dsv.sess !== undefined) {
       ctx.fillStyle = PAL.k; ctx.font = "600 11px " + MONO; ctx.textBaseline = "middle"; ctx.textAlign = "right";
