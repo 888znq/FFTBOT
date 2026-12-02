@@ -233,6 +233,11 @@ tr.highlight-gem>td+td{box-shadow:inset var(--bw) 0 0 var(--k);}
 .tables-split{display:none!important;}
 #main-container{grid-template-rows:minmax(0,1fr) auto!important;}
 #wall-finder-pane{flex-direction:column;justify-content:flex-end;}
+#tradeStrip{flex:0 0 auto;height:28px;display:flex;align-items:center;gap:5px;padding:0 8px;background:var(--k);border:var(--bw) solid var(--up);border-radius:10px;overflow:hidden;}
+#tradeStrip i{flex:0 0 auto;width:12px;height:12px;border-radius:50%;background:var(--up);}
+#tradeStrip i.l{background:var(--dn);}
+#tradeStrip i.o{background:transparent;border:var(--bw) solid var(--up);}
+#tradeStrip:empty::after{content:"NO TRADES YET";color:var(--up);font:600 10px 'Roboto Mono',monospace;letter-spacing:.12em;opacity:.7;}
 </style>
 </head>
 <body>
@@ -253,6 +258,7 @@ tr.highlight-gem>td+td{box-shadow:inset var(--bw) 0 0 var(--k);}
           <div class="table-wrapper"><table><tbody id="peaksTableBodyMom"></tbody></table></div>
         </div>
       </div>
+      <div id="tradeStrip"></div>
       <div id="rangePill">
         <div id="tradePill">
           <button type="button" id="tpBal" title="Click to toggle server Demo / Real">D 0.00</button>
@@ -3563,6 +3569,26 @@ var MERGE_BOTTOM_BARS = true;
 
   window._ucRender = _ucRender;
   _ucRender();
+})();
+
+// ── Trade history strip (oldest to newest, green = win, red = loss, hollow = open) ──
+(function () {
+  var tsSig = "";
+  function tsRender() {
+    var el = document.getElementById("tradeStrip");
+    if (!el) return;
+    var L = (srvState && Array.isArray(srvState.trades)) ? srvState.trades.slice() : [];
+    L.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
+    var max = Math.max(1, Math.floor((el.clientWidth - 20) / 17));
+    if (L.length > max) L = L.slice(L.length - max);
+    var h = L.map(function (t) {
+      var c = t.status === "won" ? "w" : (t.status === "lost" ? "l" : "o");
+      return '<i class="' + c + '"></i>';
+    }).join("");
+    if (h !== tsSig) { tsSig = h; el.innerHTML = h; }
+  }
+  setInterval(tsRender, 1000);
+  tsRender();
 })();
 
 // ── Boot ──
