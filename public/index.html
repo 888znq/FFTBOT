@@ -1343,7 +1343,7 @@ function _rptLayout() {
   for (i = 0; i < eb && i < 40; i++) ed += '<span style="display:inline-block;width:16px;height:16px;border-radius:50%;background:' + PAL.dn + ';outline:2px solid #fff;outline-offset:1px;margin:0 3px"></span>';
   var wb = 0, ws = null, wr = 0, wd = "", wq, wi;
   for (i = 0; i < L.length; i++) {
-    wq = String(L[i].seq || "");
+    wq = String(L[i].seq || "").replace(/O/g, "");
     wr = 0;
     for (wi = 0; wi < wq.length; wi++) {
       if (wq.charAt(wi) === "W") { wr++; if (wr > wb) { wb = wr; ws = L[i]; } } else { wr = 0; }
@@ -1357,6 +1357,7 @@ function _rptLayout() {
   return h + '<div style="min-height:60vh">' + _rptSesBlock(sel, true) + '</div>';
 }
 function _rptStreak(q) {
+  q = String(q || "").replace(/O/g, "");
   var i, best = 0, bs = 0, run = 0, rs = 0, aw = 0, al = 0, ch;
   for (i = 0; i < q.length; i++) {
     if (q.charAt(i) === "L") {
@@ -1394,7 +1395,7 @@ function _rptStreakLine(st, big) {
   return '<div style="display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;padding:8px 10px 0;font-weight:800;letter-spacing:.08em"><span style="font-size:' + (big ? 26 : 15) + 'px;color:' + lc + '">' + t + '</span><span style="font-size:' + (big ? 15 : 12) + 'px">' + a + '</span></div>';
 }
 function _rptSesBlock(s, big) {
-  var q = String(s.seq || ""), st = _rptStreak(q);
+  var q = String(s.seq || "").replace(/O/g, ""), st = _rptStreak(q);
   var head = '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border-bottom:1px solid currentColor;font-weight:700;white-space:nowrap;overflow:hidden;color:' + _rptCol(s.net) + '"><span>' + _esc(s.date) + ' · S' + s.sess + ' · ' + _istT(s.a).slice(0, 5) + '-' + _istT(s.b).slice(0, 5) + '</span><span>' + s.n + ' TR · W' + s.w + ' L' + s.l + ' · WR ' + _rptWr(s.w, s.l) + '</span><span>' + (s.firstT ? _istT(s.firstT) : "--") + ' → ' + (s.lastT ? _istT(s.lastT) : "--") + '</span><span>' + _tpSgn(s.net) + '</span></div>';
   return '<div style="margin-bottom:10px;border:1px solid rgba(128,128,128,.35);border-radius:8px;overflow:hidden">' + head + _rptStreakLine(st, big) + _rptDotsX(q, st, big) + '</div>';
 }
