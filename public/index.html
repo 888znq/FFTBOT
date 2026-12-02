@@ -2950,6 +2950,11 @@ document.addEventListener("keydown", function (e) {
           ctx.fillStyle = PAL.k; ctx.fillRect(tx - tw / 2, ty - 6, tw, 12);
           ctx.strokeStyle = col; ctx.strokeRect(tx - tw / 2 + 0.5, ty - 5.5, tw - 1, 11);
           ctx.fillStyle = col; ctx.fillText(txt, tx, ty);
+          if (win === "win" || win === "loss") {
+            var mkR = 6, mkY = up ? y1b - mkR - 3 : y2b + mkR + 3;
+            mkY = Math.max(y0 + mkR + 1, Math.min(y1 - mkR - 1, mkY));
+            tkMark(ctx, (xs + xe) / 2, mkY, win === "win", mkR, col);
+          }
         }
       }
     };
