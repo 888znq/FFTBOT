@@ -646,7 +646,7 @@ function createScanner(ctx) {
   }
 
   function lockOk(x) {
-    return !!x && (x.type === "REV" || x.type === "MOM") && (+x.s1 === LOCKED_LVL) &&
+    return !!x && x.type === "MOM" && (+x.s1 === LOCKED_LVL) &&
       sig100(x) &&
       wsWins(x) > 0 && wsNet(x) >= 0 &&
       (+x.c1 || 0) > 0 && (+x.pct || 0) >= Math.max(MIN_SIG_PCT, cfg.lockMinPct);
@@ -856,7 +856,13 @@ function createScanner(ctx) {
         dethMergeRows(dethRevRowAcc, scanRes.dRevRows);
         dethMergeRows(dethMomRowAcc, scanRes.dMomRows);
         dethPairAcc[pair] = { MOM: Object.assign({}, scanRes.dMom || {}), REV: Object.assign({}, scanRes.dRev || {}) };
-        var tcPick = cfg.r0Only ? scanRes.bestR0 : scanRes.best;
+        var tcPick = null;
+        for (var tmi = 0; tmi < scanRes.moms.length; tmi++) {
+          var tmx = scanRes.moms[tmi];
+          if (+tmx.s1 !== LOCKED_LVL || !sig100(tmx)) continue;
+          if (cfg.r0Only && tmx.r !== 0) continue;
+          if (!tcPick || wsRankC1(tmx, tcPick) < 0) tcPick = tmx;
+        }
         if (tcPick) tableCand.push(Object.assign({}, tcPick));
         for (var lri = 0; lri < scanRes.revs.length; lri++) {
           var lrx = scanRes.revs[lri];
@@ -951,8 +957,8 @@ function createScanner(ctx) {
         heldLock = nextHeldMap;
         heldBuy = null;
         heldSell = null;
-        buyLocks = lockPicks.filter(function (x) { return x.type === "REV"; });
-        sellLocks = lockPicks.filter(function (x) { return x.type === "MOM"; });
+        buyLocks = lockPicks.filter(function (x) { return wsIsBuy(x); });
+        sellLocks = lockPicks.filter(function (x) { return !wsIsBuy(x); });
         topLocks = lockPicks.slice();
         var lockBuyDir = topLocks.filter(function (x) { return wsIsBuy(x); });
         var lockSellDir = topLocks.filter(function (x) { return !wsIsBuy(x); });

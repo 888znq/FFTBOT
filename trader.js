@@ -429,6 +429,7 @@ function createTrader(ctx) {
         var x = sides[s];
         if (!x) continue;
         if (grp === "MTL" && (+x.c || 0) < 300) continue;
+        if (x.type !== "MOM") continue;
         var pair = x.pair;
         if (openPairs[pair]) continue;
         if (ctx.bfPending[pair] > 0) continue;
