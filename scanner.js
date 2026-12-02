@@ -303,6 +303,7 @@ function wsCmp(a, b) {
 const TOP_LIMIT = 16;
 const LOCK_SLOTS = 8;
 const LOCK_PER_TYPE = 3;
+const LOCK_HOLD_RANK = 6;
 const LOCKED_LVL = 1;
 const MIN_SIG_PCT = 100;
 
@@ -1025,12 +1026,12 @@ function createScanner(ctx) {
           tblPos[rowKeyOf(trx)] = { n: tblN[trx.type], sig: trx };
         }
         var heldRows = (heldLock && typeof heldLock === "object") ? heldLock : {};
-        var lockTop = Math.max(1, Number(cfg.topLimit) || TOP_LIMIT);
+        var lockTop = Math.min(LOCK_HOLD_RANK, Math.max(LOCK_PER_TYPE, Number(cfg.topLimit) || TOP_LIMIT));
         var lockNext = { REV: [], MOM: [] };
         var lockKeyed = {};
         for (var hdKey in heldRows) {
           var hdPos = tblPos[hdKey];
-          if (!hdPos || hdPos.n > lockTop || (+hdPos.sig.c1 || 0) <= 0) continue;
+          if (!hdPos || hdPos.n > lockTop || (+hdPos.sig.c1 || 0) <= 0 || wsPctOf(hdPos.sig) < cfg.lockMinPct) continue;
           if (lockNext[hdPos.sig.type].length >= LOCK_PER_TYPE) continue;
           lockNext[hdPos.sig.type].push(hdPos.sig);
           lockKeyed[hdKey] = 1;
