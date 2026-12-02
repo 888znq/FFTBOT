@@ -2907,7 +2907,7 @@ document.addEventListener("keydown", function (e) {
         ctx.fillStyle = tS ? (_isBuyDir(tS) ? PAL.up : PAL.dn) : PAL.k;
         ctx.fillRect(tX, tR, tW, rowT);
         ctx.fillStyle = tS ? PAL.k : PAL.up;
-        tT = tS ? ((tJ + 1) + " " + getPairDisplayName(tS.pair).replace(" 1s", "") + " " + (_isBuyDir(tS) ? "BUY " : "SELL ") + tS.type + " C" + tS.c + " R" + tS.r + " " + tS.c1 + "/" + tS.c2 + " " + tS.pct + "%") : "--";
+        tT = tS ? (getPairDisplayName(tS.pair).replace(" 1s", "") + " " + (_isBuyDir(tS) ? "BUY " : "SELL ") + "C" + tS.c + " R" + tS.r + " " + tS.c1 + "/" + tS.c2 + " " + tS.pct + "%") : "--";
         ctx.fillText(tT, tX + 6, tR + rowT / 2 + 1);
         if (tS && tS.locked) {
           ctx.beginPath();
