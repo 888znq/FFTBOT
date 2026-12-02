@@ -1029,9 +1029,6 @@ function createScanner(ctx) {
       }
       dedOut.sort(function (a, b) {
         return ((+b.c1 || 0) - (+a.c1 || 0))
-          || (wsPctOf(b) - wsPctOf(a))
-          || (wsC2(a) - wsC2(b))
-          || (wsFirst(a) - wsFirst(b))
           || ((+a.c || 0) - (+b.c || 0))
           || ((+a.r || 0) - (+b.r || 0))
           || String(a.pair || "").localeCompare(String(b.pair || ""))
