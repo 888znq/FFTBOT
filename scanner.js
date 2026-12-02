@@ -1125,6 +1125,28 @@ function createScanner(ctx) {
           || String(a.col || "").localeCompare(String(b.col || ""));
       });
       state.allSigs = dedOut.map(function (x) { x.first = x.fs || now; x.locked = !disableLock && sig100(x); return x; });
+      var pbRes = { REV: [], MOM: [] }, pbCnt = { REV: {}, MOM: {} }, pbUsed = {}, pbTrade = {}, pbX, pbK, pbMin = Number(cfg.lockMinPct) || 0;
+      (state.lock.topLocks || []).forEach(function (tlx) { if (tlx) pbTrade[sigKey(tlx)] = 1; });
+      state.allSigs.forEach(function (tax) { if (tax && tax.locked) pbTrade[sigKey(tax)] = 1; });
+      for (pbK = 0; pbK < allSigAcc.length; pbK++) {
+        pbX = allSigAcc[pbK];
+        if (!pbX || !pbX.pair || !pbCnt[pbX.type] || (+pbX.c1 || 0) <= 0 || (+pbX.pct || 0) < pbMin) continue;
+        if ((pbCnt[pbX.type][pbX.pair] || 0) >= 2 || pbRes[pbX.type].length >= 16) continue;
+        pbCnt[pbX.type][pbX.pair] = (pbCnt[pbX.type][pbX.pair] || 0) + 1;
+        pbUsed[sigKey(pbX)] = 1;
+        pbRes[pbX.type].push(pbX);
+      }
+      for (pbK = 0; pbK < allSigAcc.length; pbK++) {
+        pbX = allSigAcc[pbK];
+        if (!pbX || !pbX.pair || !pbRes[pbX.type] || (+pbX.c1 || 0) <= 0 || (+pbX.pct || 0) < pbMin || pbRes[pbX.type].length >= 16 || pbUsed[sigKey(pbX)]) continue;
+        pbUsed[sigKey(pbX)] = 1;
+        pbRes[pbX.type].push(pbX);
+      }
+      state.pairTop = {};
+      ["REV", "MOM"].forEach(function (pbT) {
+        pbRes[pbT].sort(wsRankGlobal);
+        state.pairTop[pbT] = pbRes[pbT].map(function (px) { return Object.assign({}, px, { first: px.fs || now, locked: !!pbTrade[sigKey(px)] }); });
+      });
       state.scannedPairs = scanned;
       state.deth = { sess: sess, REV: dethRevAcc, MOM: dethMomAcc, REVTOP: dethTopRow(dethRevRowAcc), MOMTOP: dethTopRow(dethMomRowAcc), LREV: leftRevAcc, LMOM: leftMomAcc, LMOMP: leftMomPairAcc, PAIRS: dethPairAcc };
       state.lastScanAt = Date.now();
@@ -1248,6 +1270,7 @@ function createScanner(ctx) {
       allSigsRev: cfg.enabled ? (state.allSigs || []).filter(function (x) { return x.type === "REV"; }).map(function (x) { return withAge(x, nowS); }) : [],
       allSigsMom: cfg.enabled ? (state.allSigs || []).filter(function (x) { return x.type === "MOM"; }).map(function (x) { return withAge(x, nowS); }) : [],
       wideSigs: cfg.enabled ? (state.allSigs || []).map(function (x) { return withAge(x, nowS); }) : [],
+      pairTop: cfg.enabled ? { REV: ((state.pairTop && state.pairTop.REV) || []).map(function (x) { return withAge(x, nowS); }), MOM: ((state.pairTop && state.pairTop.MOM) || []).map(function (x) { return withAge(x, nowS); }) } : { REV: [], MOM: [] },
       gridPairs: ctx.pairs.slice(),
       deathSigs: (opts && opts.type) ? buildDeathSigs(opts, nowS) : null,
       pending: state.pending,
