@@ -882,9 +882,10 @@ function renderTables() {
       || String(a.pair).localeCompare(String(b.pair));
   });
   var lkTypeCnt = {};
+  var lkPerType = +sc.lockPerType || 3;
   allLocks = allLocks.filter(function (x) {
     lkTypeCnt[x.type] = (lkTypeCnt[x.type] || 0) + 1;
-    return lkTypeCnt[x.type] <= 3;
+    return lkTypeCnt[x.type] <= lkPerType;
   });
   var buyDir = allLocks.filter(function (x) { return isBuySig(x); });
   var sellDir = allLocks.filter(function (x) { return !isBuySig(x); });
