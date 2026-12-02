@@ -2788,7 +2788,7 @@ document.addEventListener("keydown", function (e) {
     }
     var pw = (!HIDE_CORR_LEGEND && W >= 620) ? Math.min(340, Math.floor(W * 0.32)) : 0;
     var rowT = Math.max(10, Math.min(14, Math.floor(H * 0.25 / 16))), tblH = rowT * 16, HC = Math.max(120, H - tblH);
-    var x0 = 50, x1 = W - pw - 10, y0 = 26, y1 = HC - 20, plotW = Math.max(40, x1 - x0);
+    var x0 = 50, x1 = W - pw - 10 - (HIDE_CORR_LEGEND ? 46 : 0), y0 = 26, y1 = HC - 20, plotW = Math.max(40, x1 - x0);
     var st = Math.max(1, Math.floor((end - a + 1) / plotW)), K = Math.floor((end - a) / st) + 1;
     for (i = 0; i < pl.length; i++) {
       p = pl[i];
@@ -2856,6 +2856,19 @@ document.addEventListener("keydown", function (e) {
       }
       ctx.stroke();
       ctx.beginPath(); ctx.arc(xOf(K - 1), yOf(ser[i].v[K - 1]), 3, 0, 6.283); ctx.fillStyle = ser[i].col; ctx.fill();
+    }
+    if (HIDE_CORR_LEGEND) {
+      var lbA = [], lbI, lbMin = 11;
+      for (lbI = 0; lbI < ser.length; lbI++) lbA.push({ i: lbI, y: yOf(ser[lbI].v[K - 1]) });
+      lbA.sort(function (m, n2) { return m.y - n2.y; });
+      for (lbI = 1; lbI < lbA.length; lbI++) {
+        if (lbA[lbI].y - lbA[lbI - 1].y < lbMin) lbA[lbI].y = lbA[lbI - 1].y + lbMin;
+      }
+      ctx.font = "600 10px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      for (lbI = 0; lbI < lbA.length; lbI++) {
+        ctx.fillStyle = ser[lbA[lbI].i].col;
+        ctx.fillText(ser[lbA[lbI].i].name, x1 + 8, Math.min(y1, lbA[lbI].y));
+      }
     }
     var trL = (srvState && Array.isArray(srvState.trades)) ? srvState.trades : [], trI, trT, trS, trE, trX, trK0, trK1, trLo, trHi, trC, trW, trY1, trY2, trXs, trXe, trLb, trRem, trN = 0, trSi, trKk, trVv, trLx, trLy;
     var kOf = function (idx) { return Math.max(0, Math.min(K - 1, (idx - a) / (end - a) * (K - 1))); };
