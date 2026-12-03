@@ -307,6 +307,7 @@ const LOCK_PER_TYPE = 1;
 const LOCK_HOLD_RANK = 6;
 const LOCK_TABLE_MODE = false;
 const LOCKED_LVL = 1;
+const LOCK_FLOOR_C1 = 3;
 const MIN_SIG_PCT = 100;
 
 function wsPctOf(x) {
@@ -973,6 +974,7 @@ function createScanner(ctx) {
       for (pbK = 0; pbK < allSigAcc.length; pbK++) {
         pbX = allSigAcc[pbK];
         if (!pbX || !pbX.pair || !pbRes[pbX.type] || (pbX.col !== "R" && pbX.col !== "G")) continue;
+        if (!sig100(pbX)) continue;
         var pbPcK = pbX.pair + "|" + pbX.type + "|" + pbX.col;
         if (pbUsed[pbPcK]) continue;
         pbUsed[pbPcK] = 1;
@@ -996,7 +998,7 @@ function createScanner(ctx) {
         for (var tlI = 0; tlI < tlAll.length; tlI++) {
           var tlX = tlAll[tlI];
           if (!tlX || !tlX.pair || tlPairs[tlX.pair] || tlCnt[tlX.type] >= LOCK_TOP_N) continue;
-          if (!sig100(tlX)) continue;
+          if (!sig100(tlX) || (+tlX.c1 || 0) < LOCK_FLOOR_C1) continue;
           tlPairs[tlX.pair] = 1;
           tlCnt[tlX.type]++;
           tlX.locked = true;
@@ -1147,6 +1149,7 @@ function createScanner(ctx) {
       enabled: cfg.enabled,
       lockEnabled: !disableLock,
       lockSlots: disableLock ? 0 : cfg.lockSlots,
+      lockFloorC1: LOCK_FLOOR_C1,
       lockPerType: LOCK_PER_TYPE,
       deth: { sess: state.deth.sess, REV: state.deth.REV || {}, MOM: state.deth.MOM || {}, REVTOP: state.deth.REVTOP || {}, MOMTOP: state.deth.MOMTOP || {}, LREV: state.deth.LREV || {}, LMOM: state.deth.LMOM || {}, LMOMP: state.deth.LMOMP || {}, PAIRS: state.deth.PAIRS || {}, EVER: everView(), EVERAGG: everAgg() },
       deathSaved: state.lastSaved,

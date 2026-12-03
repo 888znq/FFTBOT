@@ -898,9 +898,10 @@ function renderTables() {
       || String(a.type || "").localeCompare(String(b.type || ""))
       || String(a.col || "").localeCompare(String(b.col || ""));
   };
-  var revRows = (Array.isArray(pt.REV) ? pt.REV.slice() : []).sort(rankLim);
-  var momRows = (Array.isArray(pt.MOM) ? pt.MOM.slice() : []).sort(rankLim);
-  var lockPass = function (x) { return !!x && !!x.locked && _is100Sig(x); };
+  var lkFloor = +sc.lockFloorC1 || 3;
+  var revRows = (Array.isArray(pt.REV) ? pt.REV.slice() : []).filter(function (x) { return _is100Sig(x); }).sort(rankLim);
+  var momRows = (Array.isArray(pt.MOM) ? pt.MOM.slice() : []).filter(function (x) { return _is100Sig(x); }).sort(rankLim);
+  var lockPass = function (x) { return !!x && !!x.locked && _is100Sig(x) && (+x.c1 || 0) >= lkFloor; };
   var revLocks = revRows.filter(lockPass);
   var momLocks = momRows.filter(lockPass);
   var mergedLocks = revLocks.concat(momLocks);
