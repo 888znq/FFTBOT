@@ -889,11 +889,11 @@ function renderTables() {
       || String(a.type || "").localeCompare(String(b.type || ""))
       || String(a.col || "").localeCompare(String(b.col || ""));
   };
-  var revRows = (Array.isArray(pt.REV) ? pt.REV.slice() : []).sort(rankLim);
-  var momRows = (Array.isArray(pt.MOM) ? pt.MOM.slice() : []).sort(rankLim);
   var lockPass = function (x) { return !!x && !!x.locked; };
-  var revLocks = revRows.filter(lockPass).slice(0, 1);
-  var momLocks = momRows.filter(lockPass).slice(0, 1);
+  var revRows = (Array.isArray(pt.REV) ? pt.REV.filter(lockPass) : []).sort(rankLim).slice(0, 1);
+  var momRows = (Array.isArray(pt.MOM) ? pt.MOM.filter(lockPass) : []).sort(rankLim).slice(0, 1);
+  var revLocks = revRows;
+  var momLocks = momRows;
   var mergedLocks = revLocks.concat(momLocks);
   var lockedKeyMap = {};
   mergedLocks.forEach(function (x) {

@@ -1131,7 +1131,7 @@ function createScanner(ctx) {
       allSigsRev: cfg.enabled ? (state.allSigs || []).filter(function (x) { return x.type === "REV"; }).map(function (x) { return withAge(x, nowS); }) : [],
       allSigsMom: cfg.enabled ? (state.allSigs || []).filter(function (x) { return x.type === "MOM"; }).map(function (x) { return withAge(x, nowS); }) : [],
       wideSigs: cfg.enabled ? (disableLock ? (state.allSigs || []) : (state.lock.topLocks || [])).map(function (x) { return withAge(x, nowS); }) : [],
-      pairTop: cfg.enabled ? { REV: ((state.pairTop && state.pairTop.REV) || []).map(function (x) { return withAge(x, nowS); }), MOM: ((state.pairTop && state.pairTop.MOM) || []).map(function (x) { return withAge(x, nowS); }) } : { REV: [], MOM: [] },
+      pairTop: cfg.enabled ? { REV: ((state.pairTop && state.pairTop.REV) || []).filter(function (x) { return disableLock || x.locked; }).map(function (x) { return withAge(x, nowS); }), MOM: ((state.pairTop && state.pairTop.MOM) || []).filter(function (x) { return disableLock || x.locked; }).map(function (x) { return withAge(x, nowS); }) } : { REV: [], MOM: [] },
       gridPairs: ctx.pairs.slice(),
       boxSigs: (function () {
         if (!cfg.enabled) return [];
