@@ -188,8 +188,8 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
         var bT = pctRev >= pctMom ? "REV" : "MOM";
         var bP = bT === "REV" ? pctRev : pctMom;
         if (alls.length < 40000) {
-          if (c2 === 0) alls.push({ pair, c, r, s1: 1, s2: 2, c1, c2, pct: pctRev, col: colColor, type: "REV", sess, fs });
-          if (c2 === c1) alls.push({ pair, c, r, s1: 1, s2: 2, c1, c2, pct: pctMom, col: colColor, type: "MOM", sess, fs });
+          alls.push({ pair, c, r, s1: 1, s2: 2, c1, c2, pct: pctRev, col: colColor, type: "REV", sess, fs });
+          alls.push({ pair, c, r, s1: 1, s2: 2, c1, c2, pct: pctMom, col: colColor, type: "MOM", sess, fs });
         }
         if (!bestAny || c1 > bestAny.c1 || (c1 === bestAny.c1 && bP > bestAny.pct)) {
           bestAny = { pair, c, r, s1: 1, s2: 2, c1, c2, pct: bP, col: colColor, type: bT, sess, fs };
@@ -928,7 +928,7 @@ function createScanner(ctx) {
         var scAlls = scanRes.alls || [];
         for (var asi = 0; asi < scAlls.length; asi++) {
           var asx = scAlls[asi];
-          if (+asx.s1 !== LOCKED_LVL || !sig100(asx)) continue;
+          if (+asx.s1 !== LOCKED_LVL) continue;
           if (cfg.r0Only && asx.r !== 0) continue;
           allSigAcc.push(asx);
         }
@@ -945,7 +945,6 @@ function createScanner(ctx) {
       for (pbK = 0; pbK < allSigAcc.length; pbK++) {
         pbX = allSigAcc[pbK];
         if (!pbX || !pbX.pair || !pbRes[pbX.type] || (pbX.col !== "R" && pbX.col !== "G")) continue;
-        if (!sig100(pbX)) continue;
         var pbPcK = pbX.pair + "|" + pbX.type + "|" + pbX.col;
         if (pbUsed[pbPcK]) continue;
         pbUsed[pbPcK] = 1;
