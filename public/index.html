@@ -2860,10 +2860,10 @@ document.addEventListener("keydown", function (e) {
     var sbK = function (idx) { return Math.max(0, Math.min(K - 1, (idx - a) / (end - a) * (K - 1))); };
     var sbDraw = function (sg, sr) {
       var apx = allPairData[sg.pair] ? allPairData[sg.pair].prices : null;
-      if (!apx || !(+sg.c > 0) || !(+sg.lockSince > 0)) return;
+      if (!apx || !(+sg.c > 0)) return;
       var lm = Math.min(nowS - 1, apx.length - 1, 86399), lr = tcLastReal(apx, Math.min(nowS, apx.length - 1));
       var pl = tcPlan(sg, apx, lm, 86400, lr);
-      var hs = pl.hist.filter(function (hz) { return hz.i + sg.c >= a && hz.i <= end && (currentStartTsUtc + hz.i) >= sg.lockSince - 2; }).slice(-8);
+      var hs = pl.hist.filter(function (hz) { return hz.i + sg.c >= a && hz.i <= end; }).slice(-12);
       var hn, hh, k0, k1, kk, vv, lo2, hi3, xs, xe, y1b, y2b, win, col, up, tx, ty, tw, txt;
       for (hn = 0; hn < hs.length; hn++) {
         hh = hs[hn];
