@@ -574,6 +574,7 @@ function createScanner(ctx) {
     scannedPairs: 0,
     lastDurationMs: 0,
     lastSaved: null,
+    chartPairs: [],
     deth: { sess: 0, REV: {}, MOM: {} }
   };
 
@@ -852,6 +853,7 @@ function createScanner(ctx) {
     state.sellTop = [];
     state.lock = { buy: null, sell: null, buys: [], sells: [] };
     state.scannedPairs = 0;
+    state.chartPairs = [];
     state.deth = { sess: 0, REV: {}, MOM: {} };
     state.ssSel = ssDefSel(ctx.nowSec(), cfg.ssMin);
     lastSession = state.ssSel;
@@ -880,6 +882,7 @@ function createScanner(ctx) {
         state.sellTop = [];
         state.lock = { buy: null, sell: null, buys: [], sells: [] };
         state.scannedPairs = 0;
+        state.chartPairs = [];
         state.deth = { sess: sess, REV: {}, MOM: {} };
         state.lastScanAt = Date.now();
         state.lastDurationMs = 0;
@@ -998,6 +1001,7 @@ function createScanner(ctx) {
         globalBest: globalBest,
         pairLocks: pairLocks
       };
+      if (topLocks.length) state.chartPairs = topLocks.map(function (cpx) { return cpx.pair; });
       state.allSigs = state.pairTop.REV.concat(state.pairTop.MOM).map(copySig);
       state.buyTop = state.allSigs.filter(wsIsBuy).map(copySig);
       state.sellTop = state.allSigs.filter(function (x) { return !wsIsBuy(x); }).map(copySig);
@@ -1116,6 +1120,7 @@ function createScanner(ctx) {
       lockMinC1: cfg.lockMinC1,
       topLimit: cfg.topLimit,
       enabled: cfg.enabled,
+      chartPairs: cfg.enabled ? (state.chartPairs || []).slice() : [],
       lockEnabled: !disableLock,
       lockSlots: disableLock ? 0 : cfg.lockSlots,
       lockFloorC1: LOCK_FLOOR_C1,

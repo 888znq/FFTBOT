@@ -2741,6 +2741,10 @@ document.addEventListener("keydown", function (e) {
     var sc = _curScan(), pl = (Array.isArray(sc.gridPairs) && sc.gridPairs.length) ? sc.gridPairs : _curPairs();
     var plAll = pl, fcP = window._tcFocusPair || "";
     if (fcP && plAll.indexOf(fcP) >= 0) pl = [fcP];
+    else {
+      var lkCl = (srvState.sync && srvState.sync.closedPairs) || {}, lkUse = (Array.isArray(sc.chartPairs) ? sc.chartPairs : []).filter(function (lp) { return plAll.indexOf(lp) >= 0 && !lkCl[lp]; });
+      if (lkUse.length) pl = pl.filter(function (lp2) { return lkUse.indexOf(lp2) >= 0; });
+    }
     var nowS = Math.floor(Date.now() / 1000) - currentStartTsUtc, SB = _ssBounds(_ssSel);
     var a = Math.max(0, SB.a), end = Math.min(nowS, Math.min(86400, SB.b) - 1), mode = window._tcCorrMode ? 1 : 0;
     var TXT = "#dfe6ff", i, j, k, q, p, ap, i0, p0, last, arr, vals, rets, sd, dm, dd, mn = 0, mx = 0, ser = [];
