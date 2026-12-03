@@ -658,9 +658,6 @@ function _fmtAge(s) {
 function _isBuyDir(x) {
   return !!x && ((x.type === "REV" && x.col === "R") || (x.type === "MOM" && x.col === "G"));
 }
-function _is100Sig(x) {
-  return !!x && (+x.pct || 0) >= 100 && (x.type === "MOM" ? (+x.c2 === +x.c1) : (+x.c2 === 0));
-}
 function buildRowsHtml(list, lockSigs, isBuy, cap) {
   var sc0 = _curScan();
   if (!list || !list.length) {
@@ -705,7 +702,6 @@ function buildRowsHtml(list, lockSigs, isBuy, cap) {
   }).join("");
 }
 
-var _AUTO_SW_SECS = 10;
 var _autoSwOn = true;
 var _autoSwHoldUntil = 0;
 function _sigEta(x) {
@@ -788,7 +784,6 @@ function renderTables() {
   var lk = sc.lock || {};
   var lvl = 1;
   var topLimit = +sc.topLimit || (_viewMode === "ALL" ? 37 : 16);
-  var lockSlots = +sc.lockSlots || 8;
   window._wpTmrMap = {};
   window._lockBadge = {};
   var sigFirst = function (x) { return (x && (x.first || x.fs)) ? (+(x.first || x.fs)) : Number.MAX_SAFE_INTEGER; };
@@ -834,18 +829,6 @@ function renderTables() {
       out.push(src[i]);
     }
     return out;
-  };
-  var pinLocksTop = function (list, locks) {
-    if (!locks || !locks.length) return list.slice(0, topLimit);
-    var lockedKeys = {};
-    for (var i = 0; i < locks.length; i++) {
-      if (locks[i]) lockedKeys[locks[i].pair] = 1;
-    }
-    var head = locks.slice(), rest = [];
-    for (var j = 0; j < list.length; j++) {
-      if (!lockedKeys[list[j].pair]) rest.push(list[j]);
-    }
-    return head.concat(rest).slice(0, topLimit);
   };
   var bestPerPair = pickBestPerPair((sc.buyTop || []).concat(sc.sellTop || []));
   var buyRows = bestPerPair.filter(isBuySig).slice(0, topLimit);
@@ -1212,98 +1195,9 @@ var _rptSt = { list: [], key: "", rep: null };
 function _rptFetch(path) {
   return fetch(TICK_SERVER + path, { cache: "no-store" }).then(function (r) { return r.json(); });
 }
-function _rptPx(v, pair) {
-  return (v === null || v === undefined || !isFinite(+v)) ? "--" : Number(v).toFixed(_pxDec(pair));
-}
-function _rptMv(v, pair) {
-  if (v === null || v === undefined || !isFinite(+v)) return "--";
-  return (v > 0 ? "+" : "") + Number(v).toFixed(_pxDec(pair));
-}
 function _rptWr(w, l) { return (w + l) > 0 ? Math.round(w / (w + l) * 100) + "%" : "--"; }
 function _rptCol(n) { return n < 0 ? PAL.dn : PAL.up; }
 function _rptMsg(t) { var m = document.getElementById("rptMsg"); if (m) m.textContent = t || ""; }
-function _rptBy(title, arr) {
-  var h = '<div class="rpTbl"><div class="rpTh">' + _esc(title) + '</div>';
-  (arr || []).forEach(function (x) {
-    h += '<div class="rpTr" style="color:' + _rptCol(x.net) + '"><span>' + _esc(x.k) + '</span><span>' + x.n + '</span><span>W' + x.w + ' L' + x.l + '</span><span>' + _rptWr(x.w, x.l) + '</span><span>' + _tpSgn(x.net) + '</span></div>';
-  });
-  if (!arr || !arr.length) h += '<div class="rpTr"><span>--</span></div>';
-  return h + '</div>';
-}
-function _rptRowH(t) {
-  var c = t.res === "L" ? PAL.dn : PAL.up, sg = t.sig || {};
-  return '<div class="rpR" style="color:' + c + '">' +
-    '<span>' + t.n + '</span>' +
-    '<span>' + _istT(t.t0) + '</span>' +
-    '<span>' + _esc(getPairDisplayName(t.pair).replace(" 1s", "")) + '</span>' +
-    '<span>' + _esc(t.dir) + '</span>' +
-    '<span>' + _esc(sg.type || "--") + '</span>' +
-    '<span>C' + (sg.c != null ? sg.c : t.dur) + '/' + (sg.r != null ? "R" + sg.r : "--") + '</span>' +
-    '<span>' + (sg.c1 != null ? sg.c1 + "/" + sg.c2 + " " + sg.pct + "%" : "--") + '</span>' +
-    '<span>' + (sg.slot || "--") + '</span>' +
-    '<span>' + (t.delay === null || t.delay === undefined ? "--" : t.delay + "s") + '</span>' +
-    '<span>' + _rptPx(t.entry, t.pair) + '</span>' +
-    '<span>' + _rptPx(t.exit, t.pair) + '</span>' +
-    '<span>' + _rptMv(t.mv, t.pair) + '</span>' +
-    '<span>' + _esc(t.res) + '</span>' +
-    '<span>' + (t.p === null || t.p === undefined ? "--" : _tpSgn(t.p)) + '</span>' +
-    '<span>' + (t.run === null || t.run === undefined ? "--" : _tpSgn(t.run)) + '</span></div>';
-}
-function _rptDetail(r) {
-  var hd = r.head, h = "";
-  h += '<div class="rpGrid">' +
-    _tpBox("TRADES", _esc(hd.n + (hd.o ? " (" + hd.o + " OPEN)" : "")), PAL.up) +
-    _tpBox("WIN / LOSS", _esc("W" + hd.w + " L" + hd.l), PAL.up) +
-    _tpBox("WIN RATE", _esc(_rptWr(hd.w, hd.l)), ((hd.w + hd.l) > 0 && hd.w < hd.l) ? PAL.dn : PAL.up) +
-    _tpBox("NET P/L", _tpSgn(hd.net), _rptCol(hd.net)) +
-    _tpBox("MAX DRAWDOWN", _tpSgn(-hd.dd), hd.dd > 0 ? PAL.dn : PAL.up) +
-    _tpBox("LONGEST LOSS RUN", _esc(String(hd.ls)), hd.ls >= 3 ? PAL.dn : PAL.up) +
-    _tpBox("FIRST TRADE", _esc(hd.firstT ? _istT(hd.firstT) : "--"), PAL.up) +
-    _tpBox("LAST TRADE", _esc(hd.lastT ? _istT(hd.lastT) : "--"), PAL.up) +
-    _tpBox("AVG ENTRY DELAY", _esc(hd.avgDly === null || hd.avgDly === undefined ? "--" : hd.avgDly + "s"), PAL.up) +
-    '</div>';
-  h += '<div class="rpBy">' + _rptBy("BY TYPE", r.by.type) + _rptBy("BY DIRECTION", r.by.dir) + _rptBy("BY CYCLE", r.by.cyc) + _rptBy("BY PAIR", r.by.pair) + _rptBy("BY LOCK SLOT", r.by.slot) + '</div>';
-  h += '<div class="rpScroll"><div class="rpR h"><span>#</span><span>TIME</span><span>PAIR</span><span>DIR</span><span>TYPE</span><span>C/R</span><span>C1/C2 %</span><span>SLT</span><span>DLY</span><span>ENTRY</span><span>EXIT</span><span>MOVE</span><span>RS</span><span>P/L</span><span>RUN</span></div>';
-  r.trades.forEach(function (t) { h += _rptRowH(t); });
-  if (!r.trades.length) h += '<div style="padding:8px;opacity:.7">NO TRADES IN THIS SESSION</div>';
-  return h + '</div>';
-}
-function _rptDots(s) {
-  var q = String(s.seq || ""), i, best = 0, bs = -1, run = 0, rs = 0, d = "";
-  for (i = 0; i < q.length; i++) {
-    if (q.charAt(i) === "L") {
-      if (run === 0) rs = i;
-      run++;
-      if (run > best) { best = run; bs = rs; }
-    } else {
-      run = 0;
-    }
-  }
-  for (i = 0; i < q.length; i++) {
-    var ch = q.charAt(i), hot = best > 0 && i >= bs && i < bs + best;
-    var col = ch === "W" ? PAL.up : (ch === "L" ? PAL.dn : "#888");
-    var sz = hot ? 12 : 8;
-    d += '<span style="display:inline-block;width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;background:' + col + (hot ? ';outline:2px solid #fff;outline-offset:1px' : '') + '"></span>';
-  }
-  var lbl = best > 0 ? ("MAX LOSS STREAK " + best) : "NO LOSSES";
-  var lc = best >= 3 ? PAL.dn : PAL.up;
-  return '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:5px 8px 7px;border-bottom:1px solid rgba(128,128,128,.35)"><span style="font-size:10px;font-weight:800;letter-spacing:.08em;margin-right:8px;white-space:nowrap;color:' + lc + '">' + lbl + '</span>' + d + '</div>';
-}
-function _rptCompact(r) {
-  var h = '<div style="padding:2px 6px 8px">';
-  (r.trades || []).forEach(function (t) {
-    var c = t.res === "L" ? PAL.dn : PAL.up;
-    h += '<div style="display:flex;gap:12px;padding:2px 4px;color:' + c + ';font-weight:700;white-space:nowrap;border-bottom:1px solid rgba(128,128,128,.35)">' +
-      '<span style="width:24px">' + t.n + '</span>' +
-      '<span style="width:64px">' + _istT(t.t0) + '</span>' +
-      '<span style="width:60px">' + _esc(getPairDisplayName(t.pair).replace(" 1s", "")) + '</span>' +
-      '<span style="width:40px">' + _esc(t.dir) + '</span>' +
-      '<span style="width:20px">' + _esc(t.res) + '</span>' +
-      '<span style="margin-left:auto">' + (t.p === null || t.p === undefined ? "--" : _tpSgn(t.p)) + '</span></div>';
-  });
-  if (!r.trades || !r.trades.length) h += '<div style="padding:6px;opacity:.7">NO TRADES IN THIS SESSION</div>';
-  return h + '</div>';
-}
 var _rptView = "now", _rptPick = "";
 function _rptLayout() {
   var L = _rptSt.list || [], i, h = "", sel = null, bestSt = null, st, on, c;
@@ -1397,46 +1291,10 @@ function _rptSesBlock(s, big) {
   var head = '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border-bottom:1px solid currentColor;font-weight:700;white-space:nowrap;overflow:hidden;color:' + _rptCol(s.net) + '"><span>' + _esc(s.date) + ' · S' + s.sess + (s.rng ? ' · C' + _esc(s.rng) + 's' : '') + ' · ' + _istT(s.a).slice(0, 5) + '-' + _istT(s.b).slice(0, 5) + '</span><span>' + s.n + ' TR · W' + s.w + ' L' + s.l + ' · WR ' + _rptWr(s.w, s.l) + '</span><span>' + (s.firstT ? _istT(s.firstT) : "--") + ' → ' + (s.lastT ? _istT(s.lastT) : "--") + '</span><span>' + _tpSgn(s.net) + '</span></div>';
   return '<div style="margin-bottom:10px;border:1px solid rgba(128,128,128,.35);border-radius:8px;overflow:hidden">' + head + _rptStreakLine(st, big) + _rptDotsX(s.dots || q, st, big) + '</div>';
 }
-function _rptBar() {
-  var b = function (v, lbl) {
-    var on = _rptView === v;
-    return '<button type="button" class="rpBtn" data-rp="v-' + v + '" style="' + (on ? 'background:var(--up);color:var(--k)' : '') + '">' + lbl + '</button>';
-  };
-  return '<div style="display:flex;gap:8px;margin-bottom:10px">' + b("now", "NOW") + b("past", "+ PAST") + b("ever", "EVER") + '</div>';
-}
 function _rptRender() {
   var body = document.getElementById("rptBody");
   if (!body) return;
   body.innerHTML = _rptLayout();
-  return;
-  var L = _rptSt.list || [], h = _rptBar(), i, st, bestS = null, bestSt = null;
-  if (!L.length) {
-    h += '<div style="padding:10px;opacity:.7">NO SAVED SESSION TRADES YET. TRADES ARE RECORDED FROM THE NEXT AUTO TRADE ONWARD.</div>';
-  } else if (_rptView === "ever") {
-    for (i = 0; i < L.length; i++) {
-      st = _rptStreak(String(L[i].seq || ""));
-      if (!bestSt || st.best > bestSt.best) { bestSt = st; bestS = L[i]; }
-    }
-    h += '<div style="padding:4px 2px;font-size:10px;font-weight:800;letter-spacing:.1em;opacity:.75">LONGEST LOSS STREAK EVER (LAST ' + L.length + ' SAVED SESSIONS)</div>';
-    h += bestS ? _rptSesBlock(bestS, true) : "";
-  } else if (_rptView === "past") {
-    for (i = 0; i < L.length; i++) h += _rptSesBlock(L[i], false);
-  } else {
-    h += _rptSesBlock(L[0], true);
-  }
-  body.innerHTML = h;
-}
-function _rptRenderOld() {
-  var body = document.getElementById("rptBody");
-  if (!body) return;
-  var L = _rptSt.list || [], h = "";
-  if (!L.length) h += '<div style="padding:10px;opacity:.7">NO SAVED SESSION TRADES YET. TRADES ARE RECORDED FROM THE NEXT AUTO TRADE ONWARD.</div>';
-  L.forEach(function (s) {
-    h += '<div class="rpSes' + (s.key === _rptSt.key ? " sel" : "") + '" data-rk="' + _esc(s.key) + '" style="color:' + _rptCol(s.net) + '"><span>' + _esc(s.date) + ' · S' + s.sess + ' · ' + _istT(s.a).slice(0, 5) + '-' + _istT(s.b).slice(0, 5) + '</span><span>' + s.n + ' TR · W' + s.w + ' L' + s.l + ' · WR ' + _rptWr(s.w, s.l) + '</span><span>' + (s.firstT ? _istT(s.firstT) : "--") + ' → ' + (s.lastT ? _istT(s.lastT) : "--") + '</span><span>' + _tpSgn(s.net) + '</span></div>';
-    h += _rptDots(s);
-    if (s.key === _rptSt.key && _rptSt.rep) h += _rptCompact(_rptSt.rep);
-  });
-  body.innerHTML = h;
 }
 function _rptSelect(key) {
   _rptSt.key = key;
@@ -1674,7 +1532,6 @@ function _lpSyncH() {
   if (!sy) { _lpSyncSum = "--"; return '<div class="lpEmpty">WAITING FOR SERVER SYNC DATA...</div>'; }
   var tr = srvState.trader || {}, bf = srvState.backfill || {};
   var list = (Array.isArray(srvState.allPairs) && srvState.allPairs.length) ? srvState.allPairs : ALL_PAIRS;
-  var pg = srvState.pairGroups || {};
   var fil = sy.filled || {}, pend = sy.bfPending || {}, lt = sy.lastTickTime || {}, ln = sy.liveN || {}, bn = sy.bfN || {};
   var drift = (Date.now() - (window._rxAt || Date.now())) / 1000, base = +sy.nowSec || Math.floor(Date.now() / 1000);
   var ws = !!srvState.wsConnected, fxC = !!sy.fxClosed, el0 = +sy.elapsed || 0;
@@ -1934,7 +1791,6 @@ function _logRender() {
     else o++;
     var ex = t.exp || (t.t0 + t.dur), rem = Math.max(0, Math.ceil(ex - nowS));
     var stTxt = t.status === "open" ? ("OPEN " + ((rem / 60) | 0) + ":" + ("0" + (rem % 60)).slice(-2)) : (t.status === "won" ? "WIN" : "LOSS");
-    var cls = t.status === "won" ? "up" : (t.status === "lost" ? "dn" : (pnl !== null ? (pnl >= 0 ? "up" : "dn") : ""));
     var pv = pnl !== null ? pnl : (t.status === "won" ? (t.payout - t.amt) : (t.status === "lost" ? -t.amt : null));
     var item = { pair: t.pair, dir: t.dir, amt: t.amt, pnl: pv, st: stTxt };
     if ((t.status === "won" || t.status === "lost") && pv !== null && t.id && t.t0 >= currentStartTsUtc) {
@@ -2507,10 +2363,8 @@ document.addEventListener("keydown", function (e) {
     var sc = _curScan(), dz = sc.deth || {};
     var okSess = !dz.sess || !sc.ssSel || +dz.sess === +sc.ssSel;
     var hRev = (dz.REV && okSess) ? dz.REV : {}, hMom = (dz.MOM && okSess) ? dz.MOM : {};
-    var tRev = (dz.REVTOP && okSess) ? dz.REVTOP : {}, tMom = (dz.MOMTOP && okSess) ? dz.MOMTOP : {};
     var lRev = (dz.LREV && okSess) ? dz.LREV : {}, lMom = (dz.LMOM && okSess) ? dz.LMOM : {};
-    var oneC = +sc.minC === +sc.maxC;
-    var rowH = 22, labW = 62, cntW = 40, lftW = 40, rowW = 0, gap = 6, tw = labW + cntW + lftW + rowW, top = PADT + 24, mx = 0, k;
+    var rowH = 22, labW = 62, cntW = 40, lftW = 40, rowW = 0, tw = labW + cntW + lftW + rowW, top = PADT + 24, mx = 0, k;
     for (k in hRev) { if (+k > mx) mx = +k; }
     for (k in hMom) { if (+k > mx) mx = +k; }
     for (k in lRev) { if (+k > mx) mx = +k; }
@@ -2518,85 +2372,7 @@ document.addEventListener("keydown", function (e) {
     var maxRows = Math.max(1, Math.floor((H - PADB - top - 6) / rowH) - 2);
     var n = Math.min(Math.max(10, mx), maxRows), h = (n + 1) * rowH;
     top = Math.max(PADT + 24, H - PADB - h - 8);
-    var xRev = Math.round(W - PADR - tw - 8), xMom = xRev - tw - gap;
-    function one(x0, tp, hist, tops, lft) {
-      var r, y, kk, cnt, lf, lab, tr, pl, sel;
-      ctx.fillStyle = pn ? PAL.dn : PAL.up;
-      ctx.fillRect(x0, top, tw, h);
-      ctx.strokeStyle = PAL.k; ctx.lineWidth = 1; ctx.beginPath();
-      ctx.rect(x0 + 0.5, top + 0.5, tw, h);
-      ctx.moveTo(x0 + labW + 0.5, top + rowH); ctx.lineTo(x0 + labW + 0.5, top + h);
-      ctx.moveTo(x0 + labW + cntW + 0.5, top + rowH); ctx.lineTo(x0 + labW + cntW + 0.5, top + h);
-      for (r = 1; r <= n; r++) { y = Math.round(top + r * rowH) + 0.5; ctx.moveTo(x0, y); ctx.lineTo(x0 + tw, y); }
-      ctx.stroke();
-      ctx.fillStyle = PAL.k; ctx.font = "600 11px " + MONO; ctx.textBaseline = "middle";
-      ctx.textAlign = "left"; ctx.fillText(tp, x0 + 8, top + rowH / 2 + 0.5);
-      ctx.textAlign = "center";
-      ctx.fillText("DEAD", x0 + labW + cntW / 2, top + rowH / 2 + 0.5);
-      ctx.fillText("LEFT", x0 + labW + cntW + lftW / 2, top + rowH / 2 + 0.5);
-      TC.dethHit.push({ x: x0, y: top, w: tw, h: rowH, tp: tp, lvl: 0, plus: false });
-      var bestR = 0, bestN = 0, bn, bk;
-      for (r = 1; r <= n; r++) {
-        bn = 0;
-        if (r === n && mx > n) { for (bk in hist) { if (+bk >= n) bn += hist[bk]; } }
-        else bn = hist[r] || 0;
-        if (bn > bestN) { bestN = bn; bestR = r; }
-      }
-      for (r = 1; r <= n; r++) {
-        cnt = 0; lf = 0; lab = "C1-" + r; tr = null; pl = false;
-        if (r === n && mx > n) {
-          for (kk in hist) { if (+kk >= n) cnt += hist[kk]; }
-          for (kk in lft) { if (+kk >= n) lf += lft[kk]; }
-          for (kk in tops) { if (+kk >= n && tops[kk] && (!tr || tops[kk][2] > tr[2])) tr = tops[kk]; }
-          lab = "C1-" + n + "+"; pl = true;
-        } else { cnt = hist[r] || 0; lf = lft[r] || 0; tr = tops[r] || null; }
-        y = top + (r + 0.5) * rowH + 0.5;
-        sel = !!(_dethSel && _dethSel.t === tp && +_dethSel.l === r && !!_dethSel.plus === pl) || (r === bestR);
-        TC.dethHit.push({ x: x0, y: top + r * rowH, w: tw, h: rowH, tp: tp, lvl: r, plus: pl });
-        if (sel) {
-          ctx.fillStyle = PAL.k; ctx.fillRect(x0 + 1, Math.round(top + r * rowH) + 1, tw - 1, rowH - 1);
-          ctx.fillStyle = pn ? PAL.dn : PAL.up;
-        } else { ctx.fillStyle = PAL.k; }
-        ctx.textAlign = "left"; ctx.fillText(lab, x0 + 8, y);
-        ctx.textAlign = "center"; ctx.fillText(String(cnt), x0 + labW + cntW / 2, y);
-        ctx.fillText(String(lf), x0 + labW + cntW + lftW / 2, y);
-      }
-    }
-    function pairTbl(x0) {
-      var pp = dz.EVER || {};
-      var pl = _curPairs(), rows = [], i, l, hm, bl, bn, tt, ry, ty;
-      for (i = 0; i < pl.length; i++) {
-        hm = pp[pl[i]] || {};
-        bl = 0; bn = 0; tt = 0;
-        for (l in hm) {
-          tt += hm[l];
-          if (hm[l] > bn || (hm[l] === bn && +l < bl)) { bn = hm[l]; bl = +l; }
-        }
-        rows.push({ p: pl[i], l: bl, n: bn, t: tt });
-      }
-      rows = rows.slice(0, Math.max(1, maxRows));
-      var ph = (rows.length + 1) * rowH;
-      ctx.fillStyle = pn ? PAL.dn : PAL.up;
-      ctx.fillRect(x0, top, pairW, ph);
-      ctx.strokeStyle = PAL.k; ctx.lineWidth = 1; ctx.beginPath();
-      ctx.rect(x0 + 0.5, top + 0.5, pairW, ph);
-      ctx.moveTo(x0 + labW + 0.5, top + rowH); ctx.lineTo(x0 + labW + 0.5, top + ph);
-      ctx.moveTo(x0 + labW + 46 + 0.5, top + rowH); ctx.lineTo(x0 + labW + 46 + 0.5, top + ph);
-      for (i = 1; i <= rows.length; i++) { ry = Math.round(top + i * rowH) + 0.5; ctx.moveTo(x0, ry); ctx.lineTo(x0 + pairW, ry); }
-      ctx.stroke();
-      ctx.fillStyle = PAL.k; ctx.font = "600 11px " + MONO; ctx.textBaseline = "middle";
-      ctx.textAlign = "left"; ctx.fillText("EVER", x0 + 8, top + rowH / 2 + 0.5);
-      ctx.textAlign = "center";
-      ctx.fillText("TOP", x0 + labW + 23, top + rowH / 2 + 0.5);
-      ctx.fillText("DEAD", x0 + labW + 46 + 22, top + rowH / 2 + 0.5);
-      for (i = 0; i < rows.length; i++) {
-        ty = top + (i + 1.5) * rowH + 0.5;
-        ctx.textAlign = "left"; ctx.fillText(getPairDisplayName(rows[i].p), x0 + 8, ty);
-        ctx.textAlign = "center";
-        ctx.fillText(rows[i].l ? "C1-" + rows[i].l : "--", x0 + labW + 23, ty);
-        ctx.fillText(rows[i].l ? rows[i].n + "/" + rows[i].t : "--", x0 + labW + 46 + 22, ty);
-      }
-    }
+    var xRev = Math.round(W - PADR - tw - 8);
     var pairW = labW + 46 + 44, xPair = Math.round(W - PADR - pairW - 8);
     top = Math.max(PADT + 24, H - PADB - (Math.min(_curPairs().length, Math.max(1, maxRows)) + 1) * rowH - 8);
     ctx.save();
@@ -2910,7 +2686,7 @@ document.addEventListener("keydown", function (e) {
         if (y2b - y1b < 8) { y1b -= 4; y2b += 4; }
         win = tcWin(sg.type, hh.res);
         col = sr.col;
-        var dvB = _isBuyDir(sg), dvK0 = Math.round(k0), dvK1 = Math.min(K - 1, Math.floor(k1)), dvEv = sr.v[dvK0], dvEy = yOf(dvEv), dvK, dvM, dvTx, dvTw, dvTy;
+        var dvK0 = Math.round(k0), dvK1 = Math.min(K - 1, Math.floor(k1)), dvEv = sr.v[dvK0], dvEy = yOf(dvEv);
         if (dvK1 > dvK0 && isFinite(dvEy)) {
           ctx.save();
           ctx.globalAlpha = 1;
@@ -3040,7 +2816,7 @@ document.addEventListener("keydown", function (e) {
       }
       }
     }
-    var tPt = sc.pairTop || {}, tHw = Math.round(W / 2), tI, tJ, tL, tS, tX, tR, tW, tT, tY;
+    var tPt = sc.pairTop || {}, tHw = Math.round(W / 2), tI, tJ, tL, tS, tX, tR, tW, tY;
     ctx.globalAlpha = 1;
     ctx.font = "600 11px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "middle";
     ctx.save();
@@ -3125,7 +2901,7 @@ document.addEventListener("keydown", function (e) {
       } else if (TC.multi) {
         var mSc = _curScan(), mSrc = (mSc.wideSigs && mSc.wideSigs.length) ? mSc.wideSigs : (mSc.allSigs || []), mMap = {};
         var gP = (Array.isArray(mSc.gridPairs) && mSc.gridPairs.length) ? mSc.gridPairs : curP;
-        var mi, mn = Math.max(1, gP.length), mc, mr, mx0, my0, mw, mh, mg, mpn, mt, mtw, mp;
+        var mi, mn = Math.max(1, gP.length), mc, mr, mx0, my0, mw, mh, mg, mpn, mt, mp;
         for (mi = 0; mi < mSrc.length; mi++) {
           if (mSrc[mi] && +mSrc[mi].s1 === 1 && !mMap[mSrc[mi].pair]) mMap[mSrc[mi].pair] = mSrc[mi];
         }
