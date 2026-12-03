@@ -347,6 +347,18 @@ function wsRankGlobal(a, b) {
     || String(a.col || "").localeCompare(String(b.col || ""));
 }
 
+function wsRankLim(a, b) {
+  return (wsPctOf(b) - wsPctOf(a))
+    || ((+b.c1 || 0) - (+a.c1 || 0))
+    || (wsC2(a) - wsC2(b))
+    || (wsFirst(a) - wsFirst(b))
+    || ((+a.c || 0) - (+b.c || 0))
+    || ((+a.r || 0) - (+b.r || 0))
+    || String(a.pair || "").localeCompare(String(b.pair || ""))
+    || String(a.type || "").localeCompare(String(b.type || ""))
+    || String(a.col || "").localeCompare(String(b.col || ""));
+}
+
 function wsRankC2(a, b) {
   return ((+b.c1 || 0) - (+a.c1 || 0))
     || (wsPctOf(b) - wsPctOf(a))
@@ -956,7 +968,7 @@ function createScanner(ctx) {
       heldTopKey = null;
       heldPairTop = {};
 
-      allSigAcc.sort(wsRankGlobal);
+      allSigAcc.sort(wsRankLim);
       var pbRes = { REV: [], MOM: [] }, pbUsed = {}, pbX, pbK;
       for (pbK = 0; pbK < allSigAcc.length; pbK++) {
         pbX = allSigAcc[pbK];
@@ -967,8 +979,8 @@ function createScanner(ctx) {
         pbRes[pbX.type].push(Object.assign({}, pbX, { first: pbX.fs || now, locked: false }));
       }
       state.pairTop = {
-        REV: pbRes.REV.sort(wsRankGlobal),
-        MOM: pbRes.MOM.sort(wsRankGlobal)
+        REV: pbRes.REV.sort(wsRankLim),
+        MOM: pbRes.MOM.sort(wsRankLim)
       };
 
       var buyLocks = [];
@@ -987,7 +999,7 @@ function createScanner(ctx) {
           topLocks.push(cp);
           tlKeys[sigKey(cp)] = 1;
         });
-        topLocks.sort(wsRankGlobal);
+        topLocks.sort(wsRankLim);
         Object.keys(lockSince).forEach(function (lsk) { if (!tlKeys[lsk]) delete lockSince[lsk]; });
         topLocks.forEach(function (lsx) {
           var lsk2 = sigKey(lsx);

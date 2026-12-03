@@ -887,8 +887,19 @@ function renderTables() {
     return;
   }
   var pt = sc.pairTop || {};
-  var revRows = (Array.isArray(pt.REV) ? pt.REV.slice() : []).sort(rankSig);
-  var momRows = (Array.isArray(pt.MOM) ? pt.MOM.slice() : []).sort(rankSig);
+  var rankLim = function (a, b) {
+    return ((+b.pct || 0) - (+a.pct || 0))
+      || ((+b.c1 || 0) - (+a.c1 || 0))
+      || (c2Key(a) - c2Key(b))
+      || (sigFirst(a) - sigFirst(b))
+      || ((+a.c || 0) - (+b.c || 0))
+      || ((+a.r || 0) - (+b.r || 0))
+      || String(a.pair || "").localeCompare(String(b.pair || ""))
+      || String(a.type || "").localeCompare(String(b.type || ""))
+      || String(a.col || "").localeCompare(String(b.col || ""));
+  };
+  var revRows = (Array.isArray(pt.REV) ? pt.REV.slice() : []).sort(rankLim);
+  var momRows = (Array.isArray(pt.MOM) ? pt.MOM.slice() : []).sort(rankLim);
   var revLock = (revRows.length && revRows[0].locked) ? revRows[0] : null;
   var momLock = (momRows.length && momRows[0].locked) ? momRows[0] : null;
   var mergedLocks = [revLock, momLock].filter(Boolean);
