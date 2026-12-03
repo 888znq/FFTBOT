@@ -991,14 +991,18 @@ function createScanner(ctx) {
       var tlKeys = {};
 
       if (!disableLock) {
-        ["REV", "MOM"].forEach(function (tlT) {
-          var top0 = state.pairTop[tlT] && state.pairTop[tlT][0];
-          if (!top0) return;
-          top0.locked = true;
-          var cp = copySig(top0);
+        var tlAll = state.pairTop.REV.concat(state.pairTop.MOM).sort(wsRankLim);
+        var tlCnt = { REV: 0, MOM: 0 }, tlPairs = {};
+        for (var tlI = 0; tlI < tlAll.length; tlI++) {
+          var tlX = tlAll[tlI];
+          if (!tlX || !tlX.pair || tlPairs[tlX.pair] || tlCnt[tlX.type] >= LOCK_TOP_N) continue;
+          tlPairs[tlX.pair] = 1;
+          tlCnt[tlX.type]++;
+          tlX.locked = true;
+          var cp = copySig(tlX);
           topLocks.push(cp);
           tlKeys[sigKey(cp)] = 1;
-        });
+        }
         topLocks.sort(wsRankLim);
         Object.keys(lockSince).forEach(function (lsk) { if (!tlKeys[lsk]) delete lockSince[lsk]; });
         topLocks.forEach(function (lsx) {

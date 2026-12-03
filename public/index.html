@@ -900,9 +900,9 @@ function renderTables() {
   };
   var revRows = (Array.isArray(pt.REV) ? pt.REV.slice() : []).sort(rankLim);
   var momRows = (Array.isArray(pt.MOM) ? pt.MOM.slice() : []).sort(rankLim);
-  var revLock = (revRows.length && revRows[0].locked) ? revRows[0] : null;
-  var momLock = (momRows.length && momRows[0].locked) ? momRows[0] : null;
-  var mergedLocks = [revLock, momLock].filter(Boolean);
+  var revLocks = revRows.filter(function (x) { return x && x.locked; });
+  var momLocks = momRows.filter(function (x) { return x && x.locked; });
+  var mergedLocks = revLocks.concat(momLocks);
   var lockedKeyMap = {};
   mergedLocks.forEach(function (x) {
     lockedKeyMap[_sigKey(x)] = 1;
@@ -928,12 +928,12 @@ function renderTables() {
   if (!cs && mergedRows.length) { cs = mergedRows[0]; syncPair(cs.pair); }
   _chartSig = cs;
   _chartLocked = !!cs && !!lockedKeyMap[_sigKey(cs)];
-  document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(revRows, revLock ? [revLock] : [], null, Math.max(1, revRows.length));
+  document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(revRows, revLocks, null, Math.max(1, revRows.length));
   var momBodyEl = document.getElementById("peaksTableBodyMom");
   if (momBodyEl) {
     var momColEl = momBodyEl.closest ? momBodyEl.closest(".table-col") : null;
     if (momColEl) momColEl.style.display = "";
-    momBodyEl.innerHTML = buildRowsHtml(momRows, momLock ? [momLock] : [], null, Math.max(1, momRows.length));
+    momBodyEl.innerHTML = buildRowsHtml(momRows, momLocks, null, Math.max(1, momRows.length));
   }
 }
 

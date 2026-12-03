@@ -712,6 +712,10 @@ function createTrader(ctx) {
     for (var ti = 0; ti < trades.length; ti++) {
       if (trades[ti] && trades[ti].status === "open") openPairs[trades[ti].pair] = 1;
     }
+    inFlightKeys.forEach(function (ik) {
+      var ip = String(ik).split("|")[1];
+      if (ip) openPairs[ip] = 1;
+    });
 
     for (var gi = 0; gi < TRADABLE_GROUPS.length; gi++) {
       var grp = TRADABLE_GROUPS[gi];
@@ -755,6 +759,7 @@ function createTrader(ctx) {
 
         var key = grp + "|" + pair + "|" + x.type + "|" + x.c + "|" + x.r + "|" + x.s1 + "|" + x.col + "|" + pl.idx;
         if (firedKeys.has(key) || inFlightKeys.has(key)) continue;
+        if (openPairs[pair]) continue;
 
         var up = x.type === "REV" ? x.col === "R" : x.col === "G";
         var waitL = Math.max(0, Math.round(Number(gCfg.waitLoss) || 0));
@@ -769,6 +774,7 @@ function createTrader(ctx) {
         firedKeys.add(key);
         if (!gateOk) continue;
         inFlightKeys.add(key);
+        openPairs[pair] = 1;
         var sigMeta = { rng: Math.round(+sc.cfg.minC) + "-" + Math.round(+sc.cfg.maxC), type: x.type, col: x.col, c: x.c, r: x.r, c1: +x.c1 || 0, c2: +x.c2 || 0, pct: +x.pct || 0, slot: s + 1, fireAt: dayEpoch + pl.idx, first: +(x.first || x.fs) || 0 };
         (function (k, stAmt, durSec, sym, gName, isUp, sm, f) {
           placeTrade(isUp ? "BUY" : "SELL", stAmt, durSec, sym, gName, sm, f).then(function (ok) {
