@@ -4026,8 +4026,9 @@ var MERGE_BOTTOM_BARS = true;
     var r = st.getBoundingClientRect();
     dp.style.left = r.left + "px";
     dp.style.width = r.width + "px";
-    dp.style.bottom = (window.innerHeight - r.top) + "px";
-    dp.style.maxHeight = Math.max(80, r.top - 5) + "px";
+    dp.style.zIndex = "99990";
+    dp.style.bottom = Math.max(0, window.innerHeight - r.bottom) + "px";
+    dp.style.maxHeight = Math.max(80, r.bottom - 5) + "px";
   }
   function dpRow(seq, net, title) {
     var q = String(seq || "").replace(/O/g, ""), max = Math.max(1, Math.floor((dp.clientWidth - 100) / 17)), d = "", i;
@@ -4048,7 +4049,7 @@ var MERGE_BOTTOM_BARS = true;
         rows += dpRow(s.seq, +s.net || 0, "S" + s.sess + " " + _istT(s.a).slice(0, 5) + "-" + _istT(s.b).slice(0, 5));
       });
       if (!hasCur) rows += dpRow("", 0, "S" + _sesOf(nowS) + " NOW");
-      h = '<div class="dpList">' + rows + '</div><div class="dpRow"><span class="dpTxt">' + _esc(dpErr || "TOTAL") + '</span><b style="color:' + dpCol(tot) + '">' + _tpSgn(tot) + '</b></div>';
+      h = '<div class="dpList">' + rows + '</div><div class="dpRow dpTot" style="cursor:pointer"><span class="dpTxt">' + _esc(dpErr || "TOTAL") + '</span><b style="color:' + dpCol(tot) + '">' + _tpSgn(tot) + '</b></div>';
     }
     if (h === dpSig) return;
     var old = dp.querySelector(".dpList");
@@ -4086,6 +4087,7 @@ var MERGE_BOTTOM_BARS = true;
   }
   document.addEventListener("click", function (e) {
     if (e.target && e.target.closest && e.target.closest("#tradeStrip .tsPl")) dpToggle();
+    else if (e.target && e.target.closest && e.target.closest("#dayPanel .dpTot")) dpClose();
   });
   document.addEventListener("pointerdown", function (e) {
     if (!dpOpen() || !e.target || !e.target.closest) return;
