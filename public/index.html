@@ -3047,13 +3047,14 @@ document.addEventListener("keydown", function (e) {
           ctx.textAlign = "left";
           ctx.fillText(getPairDisplayName(tS.pair).replace(" 1s", ""), tX + 8, tY);
           ctx.textAlign = "center";
-          ctx.fillText("C" + tS.c, tX + tW * 0.30, tY);
-          ctx.fillText("R" + tS.r, tX + tW * 0.46, tY);
-          ctx.fillText(tS.c1 + "/" + tS.c2, tX + tW * 0.63, tY);
-          ctx.fillText(tS.pct + "%", tX + tW * 0.80, tY);
+          ctx.fillText("C" + tS.c, tX + tW * 0.27, tY);
+          ctx.fillText("R" + tS.r, tX + tW * 0.38, tY);
+          ctx.fillText(tS.c1 + "/" + tS.c2, tX + tW * 0.51, tY);
+          ctx.fillText(tS.pct + "%", tX + tW * 0.65, tY);
+          ctx.fillText(_fmtAge((+tS.age || 0) + Math.max(0, (Date.now() - (window._rxAt || Date.now())) / 1000)), tX + tW * 0.83, tY, tW * 0.20);
           if (tS.locked) {
             ctx.beginPath();
-            ctx.arc(tX + tW * 0.93, tY, 3.5, 0, 6.283);
+            ctx.arc(tX + tW * 0.96, tY, 3.5, 0, 6.283);
             ctx.fillStyle = PAL.k; ctx.fill();
           }
         } else {

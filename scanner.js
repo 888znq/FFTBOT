@@ -587,6 +587,7 @@ function createScanner(ctx) {
   let heldTopKey = null;
   var heldPairTop = {};
   var lockSince = {};
+  var heldKeys = {};
   let rescanQueued = false;
 
   function syncFromSettings(changed, vals, prev, opts) {
@@ -610,6 +611,7 @@ function createScanner(ctx) {
       heldSell = null;
       heldLock = null;
       lockSince = {};
+      heldKeys = {};
       state.ssSel = ssDefSel(ctx.nowSec(), cfg.ssMin);
       lastSession = state.ssSel;
     }
@@ -631,6 +633,15 @@ function createScanner(ctx) {
 
   function sigKey(x) {
     return x.pair + "|" + x.c + "|" + x.r + "|" + x.s1 + "|" + x.col + "|" + x.type + "|S" + (x.sess || 0);
+  }
+
+  function wsRankHold(a, b) {
+    return (wsPctOf(b) - wsPctOf(a))
+      || ((+b.c1 || 0) - (+a.c1 || 0))
+      || (wsC2(a) - wsC2(b))
+      || ((heldKeys[sigKey(b)] ? 1 : 0) - (heldKeys[sigKey(a)] ? 1 : 0))
+      || (wsFirst(a) - wsFirst(b))
+      || wsRankLim(a, b);
   }
 
   function stampAndSort(buyList, sellList, now) {
@@ -849,6 +860,7 @@ function createScanner(ctx) {
     heldSell = null;
     heldLock = null;
     lockSince = {};
+    heldKeys = {};
     state.buyTop = [];
     state.sellTop = [];
     state.lock = { buy: null, sell: null, buys: [], sells: [] };
@@ -943,7 +955,7 @@ function createScanner(ctx) {
       heldTopKey = null;
       heldPairTop = {};
 
-      allSigAcc.sort(wsRankLim);
+      allSigAcc.sort(wsRankHold);
       var pbRes = { REV: [], MOM: [] }, pbUsed = {}, pbX, pbK;
       for (pbK = 0; pbK < allSigAcc.length; pbK++) {
         pbX = allSigAcc[pbK];
@@ -954,8 +966,8 @@ function createScanner(ctx) {
         pbRes[pbX.type].push(Object.assign({}, pbX, { first: pbX.fs || now, locked: false }));
       }
       state.pairTop = {
-        REV: pbRes.REV.sort(wsRankLim),
-        MOM: pbRes.MOM.sort(wsRankLim)
+        REV: pbRes.REV.sort(wsRankHold),
+        MOM: pbRes.MOM.sort(wsRankHold)
       };
 
       var buyLocks = [];
@@ -966,7 +978,7 @@ function createScanner(ctx) {
       var tlKeys = {};
 
       if (!disableLock) {
-        var tlAll = state.pairTop.REV.concat(state.pairTop.MOM).sort(wsRankLim);
+        var tlAll = state.pairTop.REV.concat(state.pairTop.MOM).sort(wsRankHold);
         var tlCnt = { REV: 0, MOM: 0 }, tlPairs = {};
         for (var tlI = 0; tlI < tlAll.length; tlI++) {
           var tlX = tlAll[tlI];
@@ -978,7 +990,8 @@ function createScanner(ctx) {
           topLocks.push(cp);
           tlKeys[sigKey(cp)] = 1;
         }
-        topLocks.sort(wsRankLim);
+        topLocks.sort(wsRankHold);
+        if (topLocks.length) heldKeys = tlKeys;
         Object.keys(lockSince).forEach(function (lsk) { if (!tlKeys[lsk]) delete lockSince[lsk]; });
         topLocks.forEach(function (lsx) {
           var lsk2 = sigKey(lsx);
