@@ -420,7 +420,7 @@ function createScanner(ctx) {
     lockSlots: disableLock ? 0 : LOCK_SLOTS
   };
 
-  const staggerMs = groupName === "MTL" ? 2000 : (groupName === "DRV" ? 1000 : 0);
+  const staggerMs = groupName === "MTL" ? 2000 : (groupName === "DRV" ? 1000 : (groupName === "VIEW" ? 3000 : 0));
   const state = {
     pending: false,
     lastScanAt: 0,
@@ -627,12 +627,12 @@ function createScanner(ctx) {
       if (t.unref) t.unref();
     });
   }
-  everLoad();
+  if (!disableLock) everLoad();
 
   function saveSession(reason) {
     try {
       var d = state.deth, tot = 0, k;
-      if (!d) return;
+      if (!d || disableLock) return;
       for (k in d.REV) tot += d.REV[k];
       for (k in d.MOM) tot += d.MOM[k];
       if (!tot) return;
@@ -967,7 +967,33 @@ function createScanner(ctx) {
     };
   }
 
-  return { cfg, state, start, runScan, resetForRollover, getSnapshot, evalSignalPlan, tcLastReal };
+  function getBest() {
+    var nowS = ctx.nowSec();
+    etaMemo = {};
+    var pt = state.pairTop || { REV: [], MOM: [] };
+    var out = {
+      enabled: cfg.enabled,
+      scannedPairs: state.scannedPairs,
+      pending: state.pending,
+      countdownSec: Math.max(0, Math.ceil((state.nextScanAt - Date.now()) / 1000)),
+      REV: null,
+      MOM: null
+    };
+    if (!cfg.enabled) return out;
+    var gbAll = (pt.REV || []).concat(pt.MOM || []).sort(wsRankHold);
+    var gbCnt = { REV: 0, MOM: 0 };
+    var gbUsed = {};
+    for (var gbI = 0; gbI < gbAll.length; gbI++) {
+      var gbX = gbAll[gbI];
+      if (!gbX || !gbX.pair || gbUsed[gbX.pair] || gbCnt[gbX.type] >= 1) continue;
+      gbUsed[gbX.pair] = 1;
+      gbCnt[gbX.type]++;
+      out[gbX.type] = withAge(gbX, nowS);
+    }
+    return out;
+  }
+
+  return { cfg, state, start, runScan, resetForRollover, getSnapshot, getBest, evalSignalPlan, tcLastReal };
 }
 
 module.exports = { createScanner, evalSignalPlan, tcLastReal, ssBounds, ssDefSel, DETH_FB_BASE };

@@ -503,6 +503,40 @@ function updateBalBtn() {
   if (window._ucRender) window._ucRender();
 }
 
+function _vbEnsure() {
+  var vbBar = document.getElementById("viewBar");
+  if (vbBar) return vbBar;
+  var vbTs = document.querySelector(".tables-split");
+  if (!vbTs || !vbTs.parentNode) return null;
+  vbBar = document.createElement("div");
+  vbBar.id = "viewBar";
+  vbBar.className = "tables-split";
+  vbBar.style.cssText = "flex:0 0 auto;height:23px;";
+  vbBar.innerHTML = '<div class="table-col"><div class="table-wrapper"><table><tbody id="viewBodyRev"></tbody></table></div></div><div class="table-col"><div class="table-wrapper"><table><tbody id="viewBodyMom"></tbody></table></div></div>';
+  vbTs.parentNode.insertBefore(vbBar, vbTs.nextSibling);
+  return vbBar;
+}
+function _viewBarRender() {
+  if (!_vbEnsure()) return;
+  var vbData = srvState.viewBest || null;
+  var vbClosed = (srvState.sync && srvState.sync.closedPairs) || {};
+  var vbMsg = !vbData ? "VIEW WAITING..." : (vbData.enabled === false ? "VIEW SCAN IS OFF" : ((+vbData.scannedPairs || 0) > 0 ? "VIEW NO SIGNAL" : "VIEW WAITING FOR SCAN..."));
+  var vbPut = function (id, t) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var x = vbData ? vbData[t] : null;
+    if (x && (!x.pair || vbClosed[x.pair])) x = null;
+    var h = x ? buildRowsHtml([x], [], null, 1) : '<tr><td colspan="7" style="text-align:center;">' + _esc(vbMsg) + '</td></tr>';
+    if (el._vbH !== h) { el._vbH = h; el.innerHTML = h; }
+  };
+  vbPut("viewBodyRev", "REV");
+  vbPut("viewBodyMom", "MOM");
+}
+var _vbOrigRender = renderTables;
+renderTables = function () {
+  _vbOrigRender.apply(this, arguments);
+  try { _viewBarRender(); } catch (e) {}
+};
 var _bfSeqSeen = -1;
 async function pollState() {
   try {

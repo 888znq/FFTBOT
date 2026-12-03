@@ -19,7 +19,16 @@ const FX_CLOSE_SEC = 20 * 3600 + 56 * 60, FX_OPEN_SUN_SEC = 86400;
 const DRV_PAIRS = [
   "1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V"
 ];
-const ALL_PAIRS = DRV_PAIRS.slice();
+const VIEW_PAIRS = [
+  "frxAUDCAD", "frxAUDCHF", "frxAUDJPY", "frxAUDNZD", "frxAUDUSD",
+  "cryBTCUSD", "cryETHUSD",
+  "frxEURAUD", "frxEURCAD", "frxEURCHF", "frxEURGBP", "frxEURJPY", "frxEURNZD", "frxEURUSD",
+  "frxGBPAUD", "frxGBPCAD", "frxGBPCHF", "frxGBPJPY", "frxGBPNZD", "frxGBPUSD",
+  "frxNZDJPY", "frxNZDUSD",
+  "frxUSDCAD", "frxUSDCHF", "frxUSDJPY", "frxUSDMXN",
+  "frxXAGUSD", "frxXAUUSD", "frxXPTUSD"
+];
+const ALL_PAIRS = DRV_PAIRS.concat(VIEW_PAIRS);
 const PAIR_GROUPS = { DRV: DRV_PAIRS };
 const PAIR_SET = new Set(ALL_PAIRS);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -370,10 +379,26 @@ const scannerDrv = createScanner({
   log
 });
 
+const scannerView = createScanner({
+  group: "VIEW",
+  disableLock: true,
+  pairs: VIEW_PAIRS,
+  dayTicks,
+  preTicks,
+  filled,
+  bfPending,
+  nowSec,
+  getDayEpoch: () => activeDayEpoch,
+  isPairClosed: pair => pairClosedAt(pair, nowSec()),
+  settings: settings.forGroup("DRV"),
+  log
+});
+scannerView.start();
+
 const scanners = { DRV: scannerDrv };
 
 const trader = createTrader({
-  pairs: ALL_PAIRS,
+  pairs: DRV_PAIRS,
   pairGroups: PAIR_GROUPS,
   dayTicks,
   preTicks,
@@ -586,6 +611,8 @@ const server = http.createServer(async (req, res) => {
       readyPairs: ALL_PAIRS.filter(p => bfPending[p] === 0 && filled[p] > 0),
       trader: trader.getSnapshot(),
       scan: drvSnap,
+      viewBest: scannerView.getBest(),
+      viewPairs: VIEW_PAIRS,
       scans: {
         DRV: drvSnap
       },
