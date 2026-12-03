@@ -238,6 +238,12 @@ tr.highlight-gem>td+td{box-shadow:inset var(--bw) 0 0 var(--k);}
 #tradeStrip i.l{background:var(--dn);}
 #tradeStrip i.o{background:transparent;border:var(--bw) solid var(--up);}
 #tradeStrip:empty::after{content:"NO TRADES YET";color:var(--up);font:600 10px 'Roboto Mono',monospace;letter-spacing:.12em;opacity:.7;}
+#main-container{padding:5px;gap:5px;}
+#wall-finder-pane{gap:5px;}
+#canvas-viewport{border-radius:0;}
+#pillBuy{display:none!important;}
+#tradeStrip{height:30px;padding:0 10px;border-radius:12px;}
+#rangePill{border-radius:12px;}
 </style>
 </head>
 <body>
@@ -2762,7 +2768,9 @@ document.addEventListener("keydown", function (e) {
     var pw = (!HIDE_CORR_LEGEND && W >= 620) ? Math.min(340, Math.floor(W * 0.32)) : 0;
     var tcTbCnt = function (arr) { return (Array.isArray(arr) ? arr : []).filter(function (zq) { return zq && zq.pair; }).length; };
     var tcTbN = Math.max(1, Math.min(16, Math.max(tcTbCnt((sc.pairTop || {}).REV), tcTbCnt((sc.pairTop || {}).MOM))));
-    var rowT = (function () { var bE = document.getElementById("tpBal"); return (bE && bE.offsetHeight >= 20) ? bE.offsetHeight : 34; })(), tblH = rowT * tcTbN, HC = Math.max(120, H - tblH);
+    var pGap = 5;
+    var rowT = (function () { var bE = document.getElementById("tpBal"); return (bE && bE.offsetHeight >= 20) ? bE.offsetHeight : 34; })(), tblH = rowT * tcTbN, HC = Math.max(120, H - tblH - pGap);
+    var tTop = HC + pGap;
     var lbRightW = HIDE_CORR_LEGEND ? Math.round(Math.max(70, Math.min(150, W * 0.1))) : 0;
     var x0 = 50, x1 = W - pw - 10 - lbRightW, y0 = 26, y1 = HC - 20, plotW = Math.max(40, x1 - x0);
     var st = Math.max(1, Math.floor((end - a + 1) / plotW)), K = Math.floor((end - a) / st) + 1;
@@ -3022,6 +3030,8 @@ document.addEventListener("keydown", function (e) {
     var tPt = sc.pairTop || {}, tHw = Math.round(W / 2), tI, tJ, tL, tS, tX, tR, tW, tT, tY;
     ctx.globalAlpha = 1;
     ctx.font = "600 11px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.save();
+    bxRR(ctx, 0, tTop, W, tblH, 12); ctx.clip();
     for (tI = 0; tI < 2; tI++) {
       tL = [];
       var tSrcL = (tI === 0 ? tPt.REV : tPt.MOM) || [], tSeenK = {}, tZi, tZk;
@@ -3037,7 +3047,7 @@ document.addEventListener("keydown", function (e) {
       tW = tI === 0 ? tHw : W - tHw;
       for (tJ = 0; tJ < tcTbN; tJ++) {
         tS = tL[tJ] || null;
-        tR = HC + tJ * rowT;
+        tR = tTop + tJ * rowT;
         if (tS && tS.pair) window._tcTblHit.push({ x: tX, y: tR, w: tW, h: rowT, pair: tS.pair });
         ctx.fillStyle = tS ? (_isBuyDir(tS) ? PAL.up : PAL.dn) : PAL.k;
         ctx.fillRect(tX, tR, tW, rowT);
@@ -3061,11 +3071,14 @@ document.addEventListener("keydown", function (e) {
           ctx.textAlign = "left";
           ctx.fillText("--", tX + 8, tY);
         }
-        ctx.fillStyle = PAL.k; ctx.fillRect(tX, tR, tW, 1);
+        if (tJ) { ctx.fillStyle = PAL.k; ctx.fillRect(tX, tR, tW, 1); }
       }
-      ctx.strokeStyle = PAL.k; ctx.lineWidth = 1;
-      ctx.strokeRect(tX + 0.5, HC + 0.5, tW - 1, tblH - 1);
+      if (!tL.length) { ctx.strokeStyle = PAL.up; ctx.lineWidth = 1; bxRR(ctx, tX + 1, tTop + 1, tW - 2, tblH - 2, 11); ctx.stroke(); }
     }
+    ctx.fillStyle = PAL.k; ctx.fillRect(tHw - 1, tTop, 2, tblH);
+    ctx.restore();
+    ctx.strokeStyle = (_chartSig && !_isBuyDir(_chartSig)) ? PAL.dn : PAL.up; ctx.lineWidth = 1;
+    bxRR(ctx, 1, 1, W - 2, HC - 2, 12); ctx.stroke();
     ctx.restore();
   }
 
@@ -3386,14 +3399,14 @@ var MERGE_BOTTOM_BARS = true;
     ps.textContent = ":root{--bar:0px!important;}#bar{left:auto!important;right:1px!important;bottom:1px!important;width:clamp(180px,26vw,320px)!important;height:30px!important;padding:0!important;gap:0!important;flex-direction:row!important;background:var(--bar-fill,var(--up))!important;border:0!important;border-left:1.5px solid var(--k)!important;border-radius:0 0 14px 0!important;box-shadow:none!important;overflow:hidden!important;}#bar .row{flex:1 1 auto!important;gap:0!important;min-width:0!important;align-items:stretch!important;}#ins{height:30px!important;border:0!important;border-radius:0!important;background:var(--bar-fill,var(--up))!important;font-size:11px!important;font-weight:700!important;padding:0 8px!important;}#bar button{height:30px!important;min-width:30px!important;padding:0 6px!important;border:0!important;border-left:1.5px solid var(--k)!important;border-radius:0!important;background:var(--bar-fill,var(--up))!important;font-size:12px!important;color:var(--k)!important;}#toast,#pop{bottom:42px!important;}";
     var ms = document.createElement("style");
     ms.id = "mergeBarCtlIn";
-    ms.textContent = "#rangePill{--ac:var(--k);--ln:var(--k);align-self:flex-start!important;width:calc(100% - clamp(180px,26vw,320px) + 1px)!important;border:0!important;border-radius:0 0 0 14px!important;}#tradePill{height:30px!important;}#tradePill>*{height:30px!important;}";
+    ms.textContent = "#rangePill{--ac:var(--k);--ln:var(--k);align-self:flex-start!important;width:calc(100% - clamp(180px,26vw,320px) + 1px)!important;border:0!important;border-radius:12px 0 0 12px!important;}#tradePill{height:30px!important;}#tradePill>*{height:30px!important;}";
     document.head.appendChild(ms);
     var rs = pd2.getElementById("mergeBarCtlRd");
     if (!rs) { rs = pd2.createElement("style"); rs.id = "mergeBarCtlRd"; pd2.head.appendChild(rs); }
-    rs.textContent = "#bar{border-radius:0 0 14px 0!important;}";
+    rs.textContent = "#bar{border-radius:0 12px 12px 0!important;}";
     var bwx = pd2.getElementById("mergeBarCtlBw");
     if (!bwx) { bwx = pd2.createElement("style"); bwx.id = "mergeBarCtlBw"; pd2.head.appendChild(bwx); }
-    bwx.textContent = "#bar{right:var(--bw,1.5px)!important;bottom:var(--bw,1.5px)!important;border-left-width:var(--bw,1.5px)!important;}#bar button{border-left-width:var(--bw,1.5px)!important;}";
+    bwx.textContent = "#bar{right:5px!important;bottom:5px!important;border-left-width:var(--bw,1.5px)!important;}#bar button{border-left-width:var(--bw,1.5px)!important;}";
     var ys = pd2.getElementById("mergeBarCtlYl");
     if (!ys) { ys = pd2.createElement("style"); ys.id = "mergeBarCtlYl"; pd2.head.appendChild(ys); }
     ys.textContent = "#ins{color:var(--k)!important;caret-color:var(--k)!important;-webkit-text-fill-color:var(--k)!important;font-size:11px!important;font-weight:600!important;}#ins::placeholder{color:var(--k)!important;opacity:.65!important;}#bar button,#bar button *{color:var(--k)!important;font-size:11px!important;font-weight:600!important;}";
