@@ -683,6 +683,16 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (pathname === "/dayrpt") {
+    try {
+      checkRollover();
+      sendJson(res, 200, Object.assign({ ok: true }, await trader.dayReport()));
+    } catch (e) {
+      sendJson(res, 502, { ok: false, error: e && e.message ? e.message : "Storage error" });
+    }
+    return;
+  }
+
   if (pathname === "/rptlist" || pathname === "/rpt") {
     try {
       if (pathname === "/rptlist") {

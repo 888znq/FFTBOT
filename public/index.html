@@ -245,8 +245,17 @@ tr.highlight-gem>td+td{box-shadow:inset var(--bw) 0 0 var(--k);}
 #tradeStrip{height:30px;padding:0 10px;border-radius:12px;}
 #rangePill{border-radius:12px;}
 #chartBoard{display:none!important;}
-#tradeStrip .tsPl{margin-left:auto;flex:0 0 auto;padding-left:10px;color:var(--up);font:800 12px 'Roboto Mono',monospace;white-space:nowrap;}
+#tradeStrip .tsPl{margin-left:auto;flex:0 0 auto;align-self:stretch;display:flex;align-items:center;padding-left:16px;cursor:pointer;color:var(--up);font:800 12px 'Roboto Mono',monospace;white-space:nowrap;}
 #tradeStrip .tsNo{color:var(--up);font:600 10px 'Roboto Mono',monospace;letter-spacing:.12em;opacity:.7;}
+#dayPanel{position:fixed;z-index:8000;display:none;flex-direction:column;gap:5px;padding:5px 0;background:var(--k);}
+#dayPanel.open{display:flex;}
+#dayPanel .dpList{display:flex;flex-direction:column;gap:5px;min-height:0;overflow-y:auto;scrollbar-width:none;}
+#dayPanel .dpList::-webkit-scrollbar{display:none;}
+#dayPanel .dpRow{flex:0 0 30px;height:30px;display:flex;align-items:center;gap:5px;padding:0 10px;background:var(--k);border:var(--bw) solid var(--up);border-radius:12px;overflow:hidden;}
+#dayPanel .dpRow i{flex:0 0 auto;width:12px;height:12px;border-radius:50%;background:var(--sig-up);}
+#dayPanel .dpRow i.l{background:var(--sig-dn);}
+#dayPanel .dpRow b{margin-left:auto;flex:0 0 auto;padding-left:10px;font:800 12px 'Roboto Mono',monospace;white-space:nowrap;}
+#dayPanel .dpTxt{color:var(--up);font:700 11px 'Roboto Mono',monospace;letter-spacing:.12em;}
 </style>
 </head>
 <body>
@@ -4004,6 +4013,88 @@ var MERGE_BOTTOM_BARS = true;
   }
   setInterval(tsRender, 1000);
   tsRender();
+})();
+
+// ── Today's sessions panel (tap the P/L on the dot bar) ──
+(function () {
+  var dp = null, dpData = null, dpErr = "", dpBusy = false, dpSig = "";
+  function dpCol(n) { return n > 0 ? PAL.sUp : (n < 0 ? PAL.sDn : PAL.up); }
+  function dpOpen() { return !!dp && dp.classList.contains("open"); }
+  function dpPlace() {
+    var st = document.getElementById("tradeStrip");
+    if (!dp || !st) return;
+    var r = st.getBoundingClientRect();
+    dp.style.left = r.left + "px";
+    dp.style.width = r.width + "px";
+    dp.style.bottom = (window.innerHeight - r.top) + "px";
+    dp.style.maxHeight = Math.max(80, r.top - 5) + "px";
+  }
+  function dpRow(seq, net, title) {
+    var q = String(seq || "").replace(/O/g, ""), max = Math.max(1, Math.floor((dp.clientWidth - 100) / 17)), d = "", i;
+    if (q.length > max) q = q.slice(q.length - max);
+    for (i = 0; i < q.length; i++) d += '<i class="' + (q.charAt(i) === "W" ? "w" : "l") + '"></i>';
+    return '<div class="dpRow" title="' + _esc(title) + '">' + d + '<b style="color:' + dpCol(net) + '">' + _tpSgn(net) + '</b></div>';
+  }
+  function dpRender() {
+    if (!dpOpen()) return;
+    dpPlace();
+    var h = "";
+    if (!dpData) {
+      h = '<div class="dpRow"><span class="dpTxt">' + _esc(dpErr || "LOADING...") + '</span></div>';
+    } else {
+      var nowS = Math.floor(Date.now() / 1000), hasCur = false, rows = "", tot = +dpData.net || 0;
+      dpData.list.forEach(function (s) {
+        if (s.ssMin === _ssMin && nowS >= s.a && nowS < s.b) hasCur = true;
+        rows += dpRow(s.seq, +s.net || 0, "S" + s.sess + " " + _istT(s.a).slice(0, 5) + "-" + _istT(s.b).slice(0, 5));
+      });
+      if (!hasCur) rows += dpRow("", 0, "S" + _sesOf(nowS) + " NOW");
+      h = '<div class="dpList">' + rows + '</div><div class="dpRow"><span class="dpTxt">' + _esc(dpErr || "TOTAL") + '</span><b style="color:' + dpCol(tot) + '">' + _tpSgn(tot) + '</b></div>';
+    }
+    if (h === dpSig) return;
+    var old = dp.querySelector(".dpList");
+    var stick = !old || old.scrollTop + old.clientHeight >= old.scrollHeight - 4, top = old ? old.scrollTop : 0;
+    dpSig = h;
+    dp.innerHTML = h;
+    var nl = dp.querySelector(".dpList");
+    if (nl) nl.scrollTop = stick ? nl.scrollHeight : top;
+  }
+  function dpLoad() {
+    if (dpBusy) return;
+    dpBusy = true;
+    _rptFetch("/dayrpt").then(function (j) {
+      if (!j || !j.ok || !Array.isArray(j.list)) throw new Error("LOAD FAILED");
+      dpData = j;
+      dpErr = "";
+    }).catch(function () {
+      dpErr = "LOAD FAILED";
+    }).then(function () {
+      dpBusy = false;
+      dpRender();
+    });
+  }
+  function dpClose() { if (dp) dp.classList.remove("open"); }
+  function dpToggle() {
+    if (!dp) { dp = document.createElement("div"); dp.id = "dayPanel"; document.body.appendChild(dp); }
+    if (dpOpen()) { dpClose(); return; }
+    dp.classList.add("open");
+    dpData = null;
+    dpErr = "";
+    dpSig = "";
+    dp.innerHTML = "";
+    dpRender();
+    dpLoad();
+  }
+  document.addEventListener("click", function (e) {
+    if (e.target && e.target.closest && e.target.closest("#tradeStrip .tsPl")) dpToggle();
+  });
+  document.addEventListener("pointerdown", function (e) {
+    if (!dpOpen() || !e.target || !e.target.closest) return;
+    if (e.target.closest("#dayPanel") || e.target.closest("#tradeStrip .tsPl")) return;
+    dpClose();
+  }, true);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") dpClose(); });
+  window.addEventListener("resize", dpRender);
+  setInterval(function () { if (dpOpen()) dpLoad(); }, 10000);
 })();
 
 // ── Boot ──

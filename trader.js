@@ -283,6 +283,23 @@ function createTrader(ctx) {
     return rptBuild(await rptFetch("/" + key + ".json"), key);
   }
 
+  async function dayReport() {
+    const day = ctx.getDayEpoch();
+    const qs = ".json?orderBy=" + encodeURIComponent('"$key"') +
+      "&startAt=" + encodeURIComponent('"' + day + '_"') +
+      "&endAt=" + encodeURIComponent('"' + day + '_\uf8ff"');
+    const all = await rptFetch(qs);
+    const src = (all && typeof all === "object") ? all : {};
+    const list = Object.keys(src)
+      .filter(function (k) { return /^\d+_S\d+_M\d+$/.test(k); })
+      .map(function (k) { const b = rptBuild(src[k], k); return b ? b.head : null; })
+      .filter(function (h) { return h && h.n > 0; });
+    list.sort(function (x, y) { return (x.a - y.a) || (x.ssMin - y.ssMin); });
+    let w = 0, l = 0, net = 0;
+    list.forEach(function (h) { w += h.w; l += h.l; net += h.net; });
+    return { day: day, list: list, w: w, l: l, net: Math.round(net * 100) / 100 };
+  }
+
   function reportCsv(b) {
     const q = function (v) { return (v === null || v === undefined) ? "" : String(v); };
     const wr = function (w, l) { return (w + l) > 0 ? Math.round(w / (w + l) * 100) + "%" : ""; };
@@ -926,7 +943,7 @@ function createTrader(ctx) {
     };
   }
 
-  return { start, shutdown, handleControl, getSnapshot, trades, consoleLogs, payouts, addLog, reportList, reportGet, reportCsv };
+  return { start, shutdown, handleControl, getSnapshot, trades, consoleLogs, payouts, addLog, reportList, reportGet, reportCsv, dayReport };
 }
 
 module.exports = { createTrader };
