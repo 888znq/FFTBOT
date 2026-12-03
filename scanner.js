@@ -974,6 +974,7 @@ function createScanner(ctx) {
     var out = {
       enabled: cfg.enabled,
       scannedPairs: state.scannedPairs,
+      totalPairs: ctx.pairs.length,
       pending: state.pending,
       countdownSec: Math.max(0, Math.ceil((state.nextScanAt - Date.now()) / 1000)),
       REV: null,
