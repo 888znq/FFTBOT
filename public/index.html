@@ -2762,7 +2762,7 @@ document.addEventListener("keydown", function (e) {
     var pw = (!HIDE_CORR_LEGEND && W >= 620) ? Math.min(340, Math.floor(W * 0.32)) : 0;
     var tcTbCnt = function (arr) { return (Array.isArray(arr) ? arr : []).filter(function (zq) { return zq && zq.pair; }).length; };
     var tcTbN = Math.max(1, Math.min(16, Math.max(tcTbCnt((sc.pairTop || {}).REV), tcTbCnt((sc.pairTop || {}).MOM))));
-    var rowT = Math.max(10, Math.min(14, Math.floor(H * 0.25 / 16))), tblH = rowT * tcTbN, HC = Math.max(120, H - tblH);
+    var rowT = (function () { var bE = document.getElementById("tpBal"); return (bE && bE.offsetHeight >= 20) ? bE.offsetHeight : 34; })(), tblH = rowT * tcTbN, HC = Math.max(120, H - tblH);
     var lbRightW = HIDE_CORR_LEGEND ? Math.round(Math.max(70, Math.min(150, W * 0.1))) : 0;
     var x0 = 50, x1 = W - pw - 10 - lbRightW, y0 = 26, y1 = HC - 20, plotW = Math.max(40, x1 - x0);
     var st = Math.max(1, Math.floor((end - a + 1) / plotW)), K = Math.floor((end - a) / st) + 1;
