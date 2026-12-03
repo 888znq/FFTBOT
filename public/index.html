@@ -3990,14 +3990,16 @@ var MERGE_BOTTOM_BARS = true;
       return t && (t.status === "won" || t.status === "lost") && (+t.t0 || 0) >= currentStartTsUtc && _sesOf(+t.t0 || 0) === tsCur;
     }) : [];
     L.sort(function (a, b) { return (a.t0 || 0) - (b.t0 || 0); });
-    var max = Math.max(1, Math.floor((el.clientWidth - 160) / 17));
+    var max = Math.max(1, Math.floor((el.clientWidth - 100) / 17));
     if (L.length > max) L = L.slice(L.length - max);
     var h = L.map(function (t) {
       var c = t.status === "won" ? "w" : (t.status === "lost" ? "l" : "o");
       return '<i class="' + c + '"></i>';
     }).join("") || '<span class="tsNo">NO TRADES YET</span>';
     var se = (_sesAgg && _sesAgg.s && _sesAgg.s[tsCur]) || null;
-    h += '<b class="tsPl">S' + tsCur + ' P/L ' + _tpSgn(se ? se.n : 0) + '</b>';
+    var tsNet = se ? Math.round(se.n * 100) / 100 : 0;
+    var tsCol = tsNet > 0 ? PAL.sUp : (tsNet < 0 ? PAL.sDn : PAL.up);
+    h += '<b class="tsPl" style="color:' + tsCol + '">' + _tpSgn(tsNet) + '</b>';
     if (h !== tsSig) { tsSig = h; el.innerHTML = h; }
   }
   setInterval(tsRender, 1000);
