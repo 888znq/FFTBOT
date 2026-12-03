@@ -892,8 +892,8 @@ function renderTables() {
   var revRows = (Array.isArray(pt.REV) ? pt.REV.slice() : []).sort(rankLim);
   var momRows = (Array.isArray(pt.MOM) ? pt.MOM.slice() : []).sort(rankLim);
   var lockPass = function (x) { return !!x && !!x.locked; };
-  var revLocks = revRows.filter(lockPass);
-  var momLocks = momRows.filter(lockPass);
+  var revLocks = revRows.filter(lockPass).slice(0, 1);
+  var momLocks = momRows.filter(lockPass).slice(0, 1);
   var mergedLocks = revLocks.concat(momLocks);
   var lockedKeyMap = {};
   mergedLocks.forEach(function (x) {
