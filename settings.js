@@ -43,10 +43,10 @@ const DRV_SCHEMA = [
   { key: "scanInt", label: "SCAN INT", scope: "scanner", type: "int", min: 5, max: 600, step: 1, unit: "s", default: 30, persist: true, editable: true, group: "summary" },
   { key: "ssMin", label: "SESSION", scope: "scanner", type: "select", valueType: "int", options: SESSION_OPTIONS, min: 0, max: 1440, default: 60, persist: true, editable: true, group: "summary" },
   { key: "lvl", label: "LEVEL", scope: "scanner", type: "int", min: 1, max: 1, step: 1, prefix: "X", default: 1, persist: false, editable: false, group: "extra" },
-  { key: "lockMinPct", label: "LOCK MIN %", scope: "scanner", type: "int", min: 0, max: 100, step: 1, unit: "%", default: 60, persist: true, editable: true, group: "extra" },
-  { key: "lockMinC1", label: "LOCK MIN C1", scope: "scanner", type: "int", min: 1, max: 500, step: 1, default: 10, persist: true, editable: true, group: "extra" },
+  { key: "lockMinPct", label: "LOCK MIN %", scope: "scanner", type: "int", min: 0, max: 100, step: 1, unit: "%", default: 60, persist: true, editable: false, group: "extra" },
+  { key: "lockMinC1", label: "LOCK MIN C1", scope: "scanner", type: "int", min: 1, max: 500, step: 1, default: 10, persist: true, editable: false, group: "extra" },
   { key: "r0Only", label: "R0 ONLY", scope: "scanner", type: "bool", default: false, persist: true, editable: true, group: "extra" },
-  { key: "topLimit", label: "TOP LIMIT", scope: "scanner", type: "int", min: 1, max: 50, step: 1, default: 16, persist: true, editable: true, group: "extra" },
+  { key: "topLimit", label: "TOP LIMIT", scope: "scanner", type: "int", min: 1, max: 50, step: 1, default: 16, persist: true, editable: false, group: "extra" },
   { key: "waitLoss", label: "WAIT LOSSES", scope: "trader", type: "int", min: 0, max: 10, step: 1, default: 0, persist: true, editable: true, group: "extra" }
 ];
 

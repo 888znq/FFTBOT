@@ -614,15 +614,6 @@ function syncActiveChartPairs() {
   var topCap = _viewMode === "ALL" ? 12 : 16;
   (sc.buyTop || []).slice(0, topCap).forEach(function (x) { if (x) addP(x.pair); });
   (sc.sellTop || []).slice(0, topCap).forEach(function (x) { if (x) addP(x.pair); });
-  var scsAll = srvState.scans || {};
-  ["MTL", "DRV"].forEach(function (g) {
-    var gl = (scsAll[g] && scsAll[g].lock) || {};
-    (Array.isArray(gl.buys) ? gl.buys.slice(0, lim) : []).forEach(function (x) { if (x) addP(x.pair); });
-    (Array.isArray(gl.sells) ? gl.sells.slice(0, lim) : []).forEach(function (x) { if (x) addP(x.pair); });
-  });
-  var allScanSt = scsAll.ALL || {};
-  (allScanSt.buyTop || []).slice(0, 1).forEach(function (x) { if (x) addP(x.pair); });
-  (allScanSt.sellTop || []).slice(0, 1).forEach(function (x) { if (x) addP(x.pair); });
   if (window._tcMulti || window._tcCorr) ((Array.isArray(sc.gridPairs) && sc.gridPairs.length) ? sc.gridPairs : curP).forEach(addP);
   if (!needed.length) needed = curP.slice(0, 2);
   needed.forEach(syncPair);

@@ -709,8 +709,10 @@ function createTrader(ctx) {
     if (nowSec < 0 || nowSec >= 86400) return;
 
     var openPairs = {};
+    var nowAbs = ctx.nowSec();
     for (var ti = 0; ti < trades.length; ti++) {
-      if (trades[ti] && trades[ti].status === "open") openPairs[trades[ti].pair] = 1;
+      var otr = trades[ti];
+      if (otr && otr.status === "open" && nowAbs < (otr.exp || (otr.t0 + otr.dur))) openPairs[otr.pair] = 1;
     }
     inFlightKeys.forEach(function (ik) {
       var ip = String(ik).split("|")[1];

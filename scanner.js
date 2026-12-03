@@ -188,8 +188,8 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
         var bT = pctRev >= pctMom ? "REV" : "MOM";
         var bP = bT === "REV" ? pctRev : pctMom;
         if (alls.length < 40000) {
-          alls.push({ pair, c, r, s1: 1, s2: 2, c1, c2, pct: pctRev, col: colColor, type: "REV", sess, fs });
-          alls.push({ pair, c, r, s1: 1, s2: 2, c1, c2, pct: pctMom, col: colColor, type: "MOM", sess, fs });
+          if (c2 === 0) alls.push({ pair, c, r, s1: 1, s2: 2, c1, c2, pct: pctRev, col: colColor, type: "REV", sess, fs });
+          if (c2 === c1) alls.push({ pair, c, r, s1: 1, s2: 2, c1, c2, pct: pctMom, col: colColor, type: "MOM", sess, fs });
         }
         if (!bestAny || c1 > bestAny.c1 || (c1 === bestAny.c1 && bP > bestAny.pct)) {
           bestAny = { pair, c, r, s1: 1, s2: 2, c1, c2, pct: bP, col: colColor, type: bT, sess, fs };
@@ -886,9 +886,6 @@ function createScanner(ctx) {
         state.nextScanAt = state.lastScanAt + cfg.scanInt * 1000;
         return;
       }
-      const buyCand = [];
-      const sellCand = [];
-      const tableCand = [];
       var dethRevAcc = {};
       var dethMomAcc = {};
       var dethRevRowAcc = {};
@@ -914,14 +911,6 @@ function createScanner(ctx) {
         dethMergeRows(dethRevRowAcc, scanRes.dRevRows);
         dethMergeRows(dethMomRowAcc, scanRes.dMomRows);
         dethPairAcc[pair] = { MOM: Object.assign({}, scanRes.dMom || {}), REV: Object.assign({}, scanRes.dRev || {}) };
-        var tcPick = null;
-        for (var tmi = 0; tmi < scanRes.moms.length; tmi++) {
-          var tmx = scanRes.moms[tmi];
-          if (+tmx.s1 !== LOCKED_LVL || !sig100(tmx)) continue;
-          if (cfg.r0Only && tmx.r !== 0) continue;
-          if (!tcPick || wsRankC1(tmx, tcPick) < 0) tcPick = tmx;
-        }
-        if (tcPick) tableCand.push(Object.assign({}, tcPick));
         for (var lri = 0; lri < scanRes.revs.length; lri++) {
           var lrx = scanRes.revs[lri];
           if (+lrx.s1 === LOCKED_LVL && sig100(lrx)) {
@@ -939,27 +928,9 @@ function createScanner(ctx) {
         var scAlls = scanRes.alls || [];
         for (var asi = 0; asi < scAlls.length; asi++) {
           var asx = scAlls[asi];
-          if (+asx.s1 !== LOCKED_LVL) continue;
+          if (+asx.s1 !== LOCKED_LVL || !sig100(asx)) continue;
           if (cfg.r0Only && asx.r !== 0) continue;
-          allSigAcc.push(Object.assign({}, asx));
-        }
-        for (let i = 0; i < scanRes.revs.length; i++) {
-          const x0 = scanRes.revs[i];
-          if (+x0.s1 !== LOCKED_LVL) continue;
-          if (wsPctOf(x0) < MIN_SIG_PCT || !sig100(x0)) continue;
-          if (cfg.r0Only && x0.r !== 0) continue;
-          const x = Object.assign({}, x0);
-          if (wsIsBuy(x)) buyCand.push(x);
-          else sellCand.push(x);
-        }
-        for (let i = 0; i < scanRes.moms.length; i++) {
-          const x0 = scanRes.moms[i];
-          if (+x0.s1 !== LOCKED_LVL) continue;
-          if (wsPctOf(x0) < MIN_SIG_PCT || !sig100(x0)) continue;
-          if (cfg.r0Only && x0.r !== 0) continue;
-          const x = Object.assign({}, x0);
-          if (wsIsBuy(x)) buyCand.push(x);
-          else sellCand.push(x);
+          allSigAcc.push(asx);
         }
       }
 

@@ -482,7 +482,7 @@ async function go() {
       ln('UI', '<a href="/" style="color:#4ade80">OPEN WALLSPECTRUM DASHBOARD</a>') +
       ln('FEED', '<span class=' + sc + '>' + st + '</span> WS ' + (j.wsConnected ? 'up' : 'DOWN') + ' subs ' + j.subscribedCount + '/' + j.totalPairs) +
       ln('TRADER', (tr.ready ? '<span class=ok>ONLINE</span>' : '<span class=bad>WAIT</span>') + ' ' + String(tr.mode || 'demo').toUpperCase() + ' DRV:' + (drvG.auto ? 'ON' : 'OFF') + '($' + Number(drvG.stake || 0).toFixed(2) + ')') +
-      ln('DRV PARAMS', 'CYCLE:' + esc(cycTxt) + ' SCAN:' + esc(cfg.scanInt) + 's SESS:' + (cfg.ssMin ? esc(cfg.ssMin) + 'm' : 'DAY') + ' LVL:' + (cfg.lvl ? 'X' + esc(cfg.lvl) : 'ALL') + ' PCT>=' + esc(cfg.lockMinPct) + '% C1>=' + esc(cfg.lockMinC1)) +
+      ln('DRV PARAMS', 'CYCLE:' + esc(cycTxt) + ' SCAN:' + esc(cfg.scanInt) + 's SESS:' + (cfg.ssMin ? esc(cfg.ssMin) + 'm' : 'DAY') + ' LVL:' + (cfg.lvl ? 'X' + esc(cfg.lvl) : 'ALL') + ' LOCK:100% C1>=3 4+4') +
       ln('DRV REV', fmtLk(lkBuys)) +
       ln('DRV MOM', fmtLk(lkSells)) +
       ln('UPTIME', dur(j.uptime) + ' backfill runs ' + j.backfillSeq) +
