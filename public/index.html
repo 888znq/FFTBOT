@@ -903,6 +903,10 @@ function renderTables() {
   var mergedRows = revRows.concat(momRows);
   var cs = null;
   var topLk = lk.globalBest || mergedLocks[0] || null;
+  var holdClosed = (srvState.sync && srvState.sync.closedPairs) || {};
+  if (window._chartHold && holdClosed[window._chartHold.pair]) window._chartHold = null;
+  if (topLk) window._chartHold = topLk;
+  else if (window._chartHold) topLk = window._chartHold;
   var topKey = topLk ? _sigKey(topLk) : "";
   if (topKey !== window._chartTopKey) {
     window._chartTopKey = topKey;
@@ -917,7 +921,6 @@ function renderTables() {
     if (!cs) _chartPick = null;
   }
   if (!cs) cs = topLk;
-  if (!cs && mergedRows.length) { cs = mergedRows[0]; syncPair(cs.pair); }
   _chartSig = cs;
   _chartLocked = !!cs && !!lockedKeyMap[_sigKey(cs)];
   document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(revRows, revLocks, null, Math.max(1, revRows.length));
