@@ -900,8 +900,9 @@ function renderTables() {
   };
   var revRows = (Array.isArray(pt.REV) ? pt.REV.slice() : []).sort(rankLim);
   var momRows = (Array.isArray(pt.MOM) ? pt.MOM.slice() : []).sort(rankLim);
-  var revLocks = revRows.filter(function (x) { return x && x.locked; });
-  var momLocks = momRows.filter(function (x) { return x && x.locked; });
+  var lockPass = function (x) { return !!x && !!x.locked && _is100Sig(x); };
+  var revLocks = revRows.filter(lockPass);
+  var momLocks = momRows.filter(lockPass);
   var mergedLocks = revLocks.concat(momLocks);
   var lockedKeyMap = {};
   mergedLocks.forEach(function (x) {
