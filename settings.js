@@ -59,7 +59,6 @@ for (let gi = 0; gi < GROUP_KEYS.length; gi++) {
   for (let fi = 0; fi < sc.length; fi++) mp[sc[fi].key] = sc[fi];
   GROUP_MAPS[gk] = mp;
 }
-const SCHEMA_MAP = GROUP_MAPS.DRV;
 
 function normGroup(g) {
   return "DRV";

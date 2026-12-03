@@ -371,7 +371,6 @@ const scannerDrv = createScanner({
 });
 
 const scanners = { DRV: scannerDrv };
-const scanner = scannerDrv;
 
 const trader = createTrader({
   pairs: ALL_PAIRS,
@@ -557,7 +556,6 @@ const server = http.createServer(async (req, res) => {
     checkRollover();
     const dsType = String(u.searchParams.get("dt") || "").toUpperCase();
     const dsLvl = parseInt(u.searchParams.get("dl") || "0", 10);
-    const dsGrp = String(u.searchParams.get("dg") || "ALL").toUpperCase();
     const dsOpt = ((dsType === "REV" || dsType === "MOM") && Number.isFinite(dsLvl) && dsLvl >= 1)
       ? { type: dsType, lvl: dsLvl, plus: u.searchParams.get("dp") === "1" }
       : null;

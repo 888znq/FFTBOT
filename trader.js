@@ -3,7 +3,6 @@
 const WebSocket = require("ws");
 
 const PUBLIC_WS_URL = "wss://api.derivws.com/trading/v1/options/ws/public?app_id=1089";
-const FB_URL = "https://system-data-bf026-default-rtdb.asia-southeast1.firebasedatabase.app/wallspectrum_1s_settings.json";
 
 const DV_APP = (process.env.DERIV_APP_ID || "33VdMoKptaW40mOpanwBg").trim();
 const DV_TOK = (process.env.DERIV_API_TOKEN || "pat_4b2171c2b96c25dd073fe246d5111b37325fb67a07b50aa887c384b7c181175f").trim();

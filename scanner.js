@@ -3,17 +3,6 @@
 const DAY_SECS = 86400;
 const PRE_ROLL_SECS = 900;
 
-function applyCumulative(hist, maxS) {
-  let cum = 0;
-  const res = {};
-  for (let i = maxS; i >= 1; i--) {
-    const v = hist[i];
-    if (v) cum += v;
-    if (cum > 0) res[i] = cum;
-  }
-  return res;
-}
-
 function ssDefSel(nowEpoch, ssMin) {
   if (ssMin <= 0) return 0;
   const n = Math.max(1, Math.round(1440 / ssMin));
@@ -296,16 +285,9 @@ function wsFirst(x) {
   return (x && (x.first || x.fs)) ? (x.first || x.fs) : Number.MAX_SAFE_INTEGER;
 }
 
-function wsCmp(a, b) {
-  return (wsPctOf(b) - wsPctOf(a)) || (wsNet(b) - wsNet(a)) || (wsC2(a) - wsC2(b)) || (wsWins(b) - wsWins(a)) || (wsFirst(a) - wsFirst(b)) || (a.c - b.c) || (a.r - b.r) || (a.s1 - b.s1) || (a.type === b.type ? 0 : (a.type === "REV" ? -1 : 1)) || String(a.pair || "").localeCompare(String(b.pair || ""));
-}
-
 const TOP_LIMIT = 16;
 const LOCK_SLOTS = 8;
-const LOCK_TOP_N = 4;
 const LOCK_PER_TYPE = 1;
-const LOCK_HOLD_RANK = 6;
-const LOCK_TABLE_MODE = false;
 const LOCKED_LVL = 1;
 const LOCK_FLOOR_C1 = 3;
 const MIN_SIG_PCT = 100;
@@ -324,28 +306,6 @@ function wsRank(a, b) {
     || (wsC2(a) - wsC2(b))
     || (wsWins(b) - wsWins(a))
     || (wsFirst(a) - wsFirst(b));
-}
-
-function wsRankC1(a, b) {
-  return ((+b.c1 || 0) - (+a.c1 || 0))
-    || (wsPctOf(b) - wsPctOf(a))
-    || (wsC2(a) - wsC2(b))
-    || (wsFirst(a) - wsFirst(b))
-    || ((+a.c || 0) - (+b.c || 0))
-    || ((+a.r || 0) - (+b.r || 0))
-    || String(a.pair || "").localeCompare(String(b.pair || ""));
-}
-
-function wsRankGlobal(a, b) {
-  return ((+b.c1 || 0) - (+a.c1 || 0))
-    || (wsPctOf(b) - wsPctOf(a))
-    || (wsC2(a) - wsC2(b))
-    || (wsFirst(a) - wsFirst(b))
-    || ((+a.c || 0) - (+b.c || 0))
-    || ((+a.r || 0) - (+b.r || 0))
-    || String(a.pair || "").localeCompare(String(b.pair || ""))
-    || String(a.type || "").localeCompare(String(b.type || ""))
-    || String(a.col || "").localeCompare(String(b.col || ""));
 }
 
 function wsRankLim(a, b) {
@@ -370,110 +330,8 @@ function wsRankC2(a, b) {
     || String(a.pair || "").localeCompare(String(b.pair || ""));
 }
 
-function wsBeats(a, b) {
-  var ap = wsPctOf(a), bp = wsPctOf(b);
-  if (ap !== bp) return ap > bp;
-  var an = wsNet(a), bn = wsNet(b);
-  if (an !== bn) return an > bn;
-  var al = wsC2(a), bl = wsC2(b);
-  if (al !== bl) return al < bl;
-  return wsWins(a) > wsWins(b);
-}
-
-function wsBuild(list, lvl, topLimit) {
-  var bestByPair = {};
-  for (var i = 0; i < list.length; i++) {
-    var x = list[i];
-    if (!x || !x.pair || (lvl && +x.s1 !== lvl)) continue;
-    if (x.type !== "REV" && x.type !== "MOM") continue;
-    var k = x.pair;
-    if (!bestByPair[k] || wsRankC1(x, bestByPair[k]) < 0) {
-      bestByPair[k] = x;
-    }
-  }
-  var top = Object.values(bestByPair);
-  top.sort(wsRank);
-  return top.slice(0, Math.max(1, Number(topLimit) || TOP_LIMIT));
-}
-
-function wsBuildRev(list, lvl, topLimit) {
-  var bestByPair = {};
-  for (var i = 0; i < list.length; i++) {
-    var x = list[i];
-    if (!x || x.type !== "REV" || !x.pair) continue;
-    if (lvl && +x.s1 !== lvl) continue;
-    if (!bestByPair[x.pair] || wsRank(x, bestByPair[x.pair]) < 0) {
-      bestByPair[x.pair] = x;
-    }
-  }
-  var top = Object.values(bestByPair);
-  top.sort(wsRank);
-  return top.slice(0, Math.max(1, Number(topLimit) || TOP_LIMIT));
-}
-
 function wsIsBuy(x) {
   return !!x && ((x.type === "REV" && x.col === "R") || (x.type === "MOM" && x.col === "G"));
-}
-
-function wsPickLocks(buyList, sellList, slots) {
-  var bSrc = Array.isArray(buyList) ? buyList : [];
-  var sSrc = Array.isArray(sellList) ? sellList : [];
-  var all = bSrc.concat(sSrc);
-  var perPair = {};
-
-  for (var i = 0; i < all.length; i++) {
-    var x = all[i];
-    if (!x || !x.pair) continue;
-    if (!perPair[x.pair] || wsRank(x, perPair[x.pair]) < 0) {
-      perPair[x.pair] = x;
-    }
-  }
-
-  var pairLocks = Object.values(perPair);
-  pairLocks.sort(wsRank);
-  var lim = Math.max(1, Number(slots) || LOCK_SLOTS);
-  var topLocks = pairLocks.slice(0, lim);
-  var globalBest = topLocks.length ? topLocks[0] : null;
-  var buyLocks = [];
-  var sellLocks = [];
-  for (var j = 0; j < topLocks.length; j++) {
-    if (wsIsBuy(topLocks[j])) buyLocks.push(topLocks[j]);
-    else sellLocks.push(topLocks[j]);
-  }
-
-  return {
-    pairLocks: pairLocks,
-    topLocks: topLocks,
-    globalBest: globalBest,
-    buyLocks: buyLocks,
-    sellLocks: sellLocks
-  };
-}
-
-function wsRankTbl(a, b) {
-  return ((+b.c1 || 0) - (+a.c1 || 0))
-    || (wsPctOf(b) - wsPctOf(a))
-    || (wsC2(a) - wsC2(b))
-    || ((+a.c || 0) - (+b.c || 0))
-    || ((+a.r || 0) - (+b.r || 0))
-    || String(a.pair || "").localeCompare(String(b.pair || ""))
-    || String(a.type || "").localeCompare(String(b.type || ""))
-    || String(a.col || "").localeCompare(String(b.col || ""));
-}
-
-function wsPinLocksTop(list, locks, topLimit) {
-  var lim = Math.max(1, Number(topLimit) || TOP_LIMIT);
-  if (!locks || !locks.length) return list.slice(0, lim);
-  var lockedKeys = {};
-  for (var i = 0; i < locks.length; i++) {
-    if (locks[i]) lockedKeys[locks[i].pair] = 1;
-  }
-  var head = locks.slice();
-  var rest = [];
-  for (var j = 0; j < list.length; j++) {
-    if (!lockedKeys[list[j].pair]) rest.push(list[j]);
-  }
-  return head.concat(rest).slice(0, lim);
 }
 
 function tcLastReal(pr, from) {
@@ -580,12 +438,6 @@ function createScanner(ctx) {
 
   let lastDayEpoch = ctx.getDayEpoch();
   let lastSession = state.ssSel;
-  let seen = {};
-  let heldBuy = null;
-  let heldSell = null;
-  let heldLock = null;
-  let heldTopKey = null;
-  var heldPairTop = {};
   var lockSince = {};
   var heldKeys = {};
   let rescanQueued = false;
@@ -606,10 +458,6 @@ function createScanner(ctx) {
     const ruleKeys = ["minC", "maxC", "ssMin", "lvl", "r0Only", "lockMinPct", "lockMinC1", "topLimit", "enabled"];
     const rulesChanged = !changed || ruleKeys.some(k => Object.prototype.hasOwnProperty.call(changed, k));
     if (rulesChanged) {
-      seen = {};
-      heldBuy = null;
-      heldSell = null;
-      heldLock = null;
       lockSince = {};
       heldKeys = {};
       state.ssSel = ssDefSel(ctx.nowSec(), cfg.ssMin);
@@ -642,23 +490,6 @@ function createScanner(ctx) {
       || ((heldKeys[sigKey(b)] ? 1 : 0) - (heldKeys[sigKey(a)] ? 1 : 0))
       || (wsFirst(a) - wsFirst(b))
       || wsRankLim(a, b);
-  }
-
-  function stampAndSort(buyList, sellList, now) {
-    const next = {};
-    const stamp = function (list) {
-      for (let i = 0; i < list.length; i++) {
-        const x = list[i];
-        const k = sigKey(x);
-        const o = seen[k];
-        x.first = x.fs ? x.fs : (o ? o.first : (x.first || now));
-        next[k] = { first: x.first };
-      }
-      list.sort(wsRankC2);
-    };
-    stamp(buyList);
-    stamp(sellList);
-    seen = next;
   }
 
   var etaMemo = {};
@@ -703,31 +534,6 @@ function createScanner(ctx) {
       boxEnd: pm ? pm.boxEnd : null,
       miss: pm ? !!pm.miss : false
     });
-  }
-
-  function lockOk(x) {
-    return !!x && (x.type === "MOM" || x.type === "REV") && (+x.s1 === LOCKED_LVL) &&
-      wsWins(x) > 0 && wsNet(x) >= 0 &&
-      (+x.c1 || 0) > 0 && (+x.pct || 0) >= (Number(cfg.lockMinPct) || 0);
-  }
-
-  function holdLock(held, all, now) {
-    var cur = null, best = null, hk = held ? sigKey(held) : "";
-    for (var i = 0; i < all.length; i++) {
-      var x = all[i];
-      if (!lockOk(x)) continue;
-      if (hk && !cur && sigKey(x) === hk) cur = x;
-      if (!best || wsRank(x, best) < 0) best = x;
-    }
-    if (cur) {
-      cur.first = cur.fs ? cur.fs : (held.first || now);
-      if (best && best !== cur && wsBeats(best, cur)) cur = best;
-    } else {
-      cur = best;
-    }
-    if (!cur) return null;
-    if (!cur.first) cur.first = cur.fs || now;
-    return copySig(cur);
   }
 
   var everBase = {}, everPend = {}, everLoaded = false, everDirty = false, everSaving = false, everSeen = null;
@@ -854,11 +660,6 @@ function createScanner(ctx) {
 
   function resetForRollover() {
     saveSession("day-end");
-    heldTopKey = null;
-    seen = {};
-    heldBuy = null;
-    heldSell = null;
-    heldLock = null;
     lockSince = {};
     heldKeys = {};
     state.buyTop = [];
@@ -886,10 +687,6 @@ function createScanner(ctx) {
 
     try {
       if (!cfg.enabled) {
-        seen = {};
-        heldBuy = null;
-        heldSell = null;
-        heldLock = null;
         state.buyTop = [];
         state.sellTop = [];
         state.lock = { buy: null, sell: null, buys: [], sells: [] };
@@ -948,12 +745,6 @@ function createScanner(ctx) {
           allSigAcc.push(asx);
         }
       }
-
-      heldBuy = null;
-      heldSell = null;
-      heldLock = null;
-      heldTopKey = null;
-      heldPairTop = {};
 
       allSigAcc.sort(wsRankHold);
       var pbRes = { REV: [], MOM: [] }, pbUsed = {}, pbX, pbK;
@@ -1058,8 +849,6 @@ function createScanner(ctx) {
       if (sess !== lastSession) {
         saveSession("session-end");
         lastSession = sess;
-        heldLock = null;
-        heldTopKey = null;
         lockSince = {};
         runScan("new-session-S" + sess);
         return;
@@ -1115,10 +904,6 @@ function createScanner(ctx) {
       mergedList.push(withAge(x, nowS));
     });
     mergedList = mergedList.slice(0, Math.max(1, (Number(cfg.topLimit) || TOP_LIMIT) * 2));
-    var selOn = !!(opts && opts.type === "MOM" && +opts.lvl >= 1);
-    var selHit = function (x) {
-      return selOn && (opts.plus ? (+x.c1 >= +opts.lvl) : (+x.c1 === +opts.lvl));
-    };
     return {
       group: groupName,
       cycle: cfg.minC,
