@@ -511,6 +511,7 @@ function _ssLbl(m) {
 }
 function _ssBounds(sess) {
   var n = _ssMin > 0 ? Math.max(1, Math.round(1440 / _ssMin)) : 1, s = sess === undefined ? _ssSel : sess;
+  if (_ssMin === 1200) return { a: 1800, b: 73801, n: 1 };
   if (_ssMin <= 0 || s < 1 || s > n) return { a: 0, b: 86401, n: n };
   var ss = Math.round(86400 / n);
   return { a: (s - 1) * ss, b: s === n ? 86401 : s * ss + 1, n: n };
@@ -626,6 +627,7 @@ function _lsWorkerMain() {
   var DAY = 86400, PRE = 900, bestSince = {}, rsig = "", lsess = -1;
   function ssBounds(ssMin, sess) {
     var n = ssMin > 0 ? Math.max(1, Math.round(1440 / ssMin)) : 1, ss;
+    if (ssMin === 1200) return { a: 1800, b: 73801, n: 1 };
     if (ssMin <= 0 || sess < 1 || sess > n) return { a: 0, b: DAY + 1, n: n };
     ss = Math.round(DAY / n);
     return { a: (sess - 1) * ss, b: sess === n ? DAY + 1 : sess * ss + 1, n: n };
@@ -655,6 +657,7 @@ function _lsWorkerMain() {
   }
   function scanPair(pair, dayArr, preArr, dayEpoch, minC, maxC, ssMin, sess, r0Only, pt, hold) {
     var SB = ssBounds(ssMin, sess), len = SB.b - SB.a, prices = new Float64Array(len).fill(-1.0), copyEnd = Math.min(SB.b, dayArr.length);
+    if (dayArr.length <= SB.a) return;
     var baseTs = dayEpoch + SB.a, pre, preLen, c, i, r, ci, p, prevP, pk, col, row, nc, ns, s, c1, c2, cc, fs;
     var rowColor = new Int8Array(maxC), rowStreak = new Int16Array(maxC), rowCol = new Int32Array(maxC);
     var nG1 = new Int32Array(maxC), nG2 = new Int32Array(maxC), nR1 = new Int32Array(maxC), nR2 = new Int32Array(maxC);

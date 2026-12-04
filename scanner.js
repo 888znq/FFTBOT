@@ -12,6 +12,7 @@ function ssDefSel(nowEpoch, ssMin) {
 }
 
 function ssBounds(ssMin, sess) {
+  if (ssMin === 1200) return { a: 1800, b: 73801, n: 1 };
   const n = ssMin > 0 ? Math.max(1, Math.round(1440 / ssMin)) : 1;
   if (ssMin <= 0 || sess < 1 || sess > n) return { a: 0, b: DAY_SECS + 1, n };
   const ss = Math.round(DAY_SECS / n);
