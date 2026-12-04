@@ -297,6 +297,33 @@ tr.highlight-gem>td+td{box-shadow:inset var(--bw) 0 0 var(--k);}
 #main-container #wall-finder-pane td:first-child *{font-size:clamp(6px,1.1vh,10px)!important;line-height:1!important;}
 #main-container #wall-finder-pane tr:not(.highlight-gem)>td{background:var(--k);box-shadow:inset 0 0 0 1px rgba(var(--up-rgb),.18);}
 }
+#wall-finder-pane{--tb-r:4px;--tb-base:#0C1236;--tb-ln:rgba(157,176,245,.11);--tb-ink:#070B20;--tb-gold:#FFC247;}
+#wall-finder-pane tr.row-green{--rc:#19D98B;--rc-rgb:25,217,139;--rt:#5CF2B4;}
+#wall-finder-pane tr.row-red{--rc:#FF4D6A;--rc-rgb:255,77,106;--rt:#FF8DA1;}
+#wall-finder-pane tr.highlight-gem{--t1:.32;--t2:.15;--t3:.3;--sh:.07;--ring:transparent;--tm:rgba(214,223,255,.8);--tq:rgba(214,223,255,.58);--tn:#F4F7FF;}
+#wall-finder-pane tr.highlight-gem[data-sel="1"]{--t1:.55;--t2:.28;--t3:.5;--sh:.11;--ring:rgba(var(--rc-rgb),.85);--tm:#F4F7FF;--tq:rgba(244,247,255,.82);--rt:#FFFFFF;}
+#wall-finder-pane tr.highlight-gem>td{background:linear-gradient(180deg,rgba(255,255,255,var(--sh)),rgba(255,255,255,0) 62%),linear-gradient(rgba(var(--rc-rgb),var(--t2)),rgba(var(--rc-rgb),var(--t2))),var(--tb-base);color:var(--tm);font-weight:600;box-shadow:inset var(--bw) 0 0 var(--tb-ln),inset 0 var(--bw) 0 var(--ring),inset 0 calc(-1 * var(--bw)) 0 var(--ring);}
+#wall-finder-pane tr.highlight-gem>td:first-child{border-radius:var(--tb-r) 0 0 var(--tb-r);padding-left:9px!important;color:var(--tn);font-weight:700;background:linear-gradient(180deg,rgba(255,255,255,var(--sh)),rgba(255,255,255,0) 62%),linear-gradient(90deg,rgba(var(--rc-rgb),var(--t1)),rgba(var(--rc-rgb),var(--t2))),var(--tb-base);box-shadow:inset calc(var(--bw) * 2) 0 0 var(--rc),inset 0 var(--bw) 0 var(--ring),inset 0 calc(-1 * var(--bw)) 0 var(--ring)!important;}
+#wall-finder-pane tr.highlight-gem>td:nth-child(5){color:var(--tn);font-weight:700;}
+#wall-finder-pane tr.highlight-gem>td:last-child{border-radius:0 var(--tb-r) var(--tb-r) 0;color:var(--rt);font-weight:700;text-shadow:0 0 5px rgba(var(--rc-rgb),.55);background:linear-gradient(180deg,rgba(255,255,255,var(--sh)),rgba(255,255,255,0) 62%),linear-gradient(90deg,rgba(var(--rc-rgb),var(--t2)),rgba(var(--rc-rgb),var(--t3))),var(--tb-base);box-shadow:inset var(--bw) 0 0 var(--tb-ln),inset calc(-1 * var(--bw)) 0 0 var(--ring),inset 0 var(--bw) 0 var(--ring),inset 0 calc(-1 * var(--bw)) 0 var(--ring);}
+#wall-finder-pane td:first-child span[style*="border-radius:50%"]{background:var(--tb-gold)!important;box-shadow:0 0 0 var(--bw) rgba(255,194,71,.35),0 0 6px rgba(255,194,71,.85);}
+#wall-finder-pane td:first-child .pyP{color:var(--tq)!important;font-weight:600;}
+#wall-finder-pane td:first-child b.ageT{color:var(--tq);}
+#wall-finder-pane tr.highlight-gem:hover>td{filter:brightness(1.18) saturate(1.1);}
+#wall-finder-pane tr.highlight-gem[data-wpe][data-wph="1"]>td:nth-child(4)::after{inset:max(1px,calc(50% - 8px)) 3px;border-radius:4px;font-size:inherit;font-weight:700;letter-spacing:.02em;line-height:1;color:var(--tb-ink);background:var(--rc);box-shadow:0 0 8px rgba(var(--rc-rgb),.55);}
+#wall-finder-pane tr.highlight-gem[data-wpe="WARN"][data-wph="1"]>td:nth-child(4)::after{background:var(--tb-gold);box-shadow:0 0 8px rgba(255,194,71,.6);}
+#wall-finder-pane tr.highlight-gem[data-wpe="MISS"][data-wph="1"]>td:nth-child(4)::after{background:rgba(157,176,245,.3);color:#DCE4FF;box-shadow:none;}
+#main-container #wall-finder-pane tr.blankRow>td{background:rgba(157,176,245,.04);box-shadow:none;}
+#main-container #wall-finder-pane tr.blankRow>td:first-child{border-radius:var(--tb-r) 0 0 var(--tb-r);}
+#main-container #wall-finder-pane tr.blankRow>td:last-child{border-radius:0 var(--tb-r) var(--tb-r) 0;}
+#main-container #wall-finder-pane tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);background:linear-gradient(90deg,rgba(157,176,245,.14),rgba(157,176,245,.05));box-shadow:inset 0 0 0 var(--bw) rgba(157,176,245,.18);}
+#wall-finder-pane td[colspan]{color:rgba(214,223,255,.72)!important;letter-spacing:.2em!important;font-weight:700;}
+@media(min-width:701px){
+#wall-finder-pane{--tb-r:8px;}
+#main-container #wall-finder-pane .tables-split{padding:3px;border-color:rgba(var(--up-rgb),.5);background:linear-gradient(180deg,#121A4A,#0B1130 58%,#070B20);}
+#wall-finder-pane .table-col{background:transparent!important;border-radius:8px!important;}
+#main-container #wall-finder-pane tbody{gap:2px!important;}
+}
 </style>
 </head>
 <body>
