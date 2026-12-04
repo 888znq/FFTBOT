@@ -789,12 +789,11 @@ function createScanner(ctx) {
 
       if (!disableLock) {
         var tlAll = state.pairTop.REV.concat(state.pairTop.MOM).sort(wsRankHold);
-        var tlCnt = { REV: 0, MOM: 0 }, tlPairs = {};
+        var tlPairs = {};
         for (var tlI = 0; tlI < tlAll.length; tlI++) {
           var tlX = tlAll[tlI];
-          if (!tlX || !tlX.pair || tlPairs[tlX.pair] || tlCnt[tlX.type] >= 1) continue;
+          if (!tlX || !tlX.pair || tlPairs[tlX.pair]) continue;
           tlPairs[tlX.pair] = 1;
-          tlCnt[tlX.type]++;
           tlX.locked = true;
           var cp = copySig(tlX);
           topLocks.push(cp);
