@@ -621,6 +621,7 @@ function _dropClosedSigs(j) {
     s.allSigsMom = clean(s.allSigsMom);
     s.wideSigs = clean(s.wideSigs);
     s.boxSigs = clean(s.boxSigs);
+    s.pairBest = clean(s.pairBest);
     if (s.pairTop && typeof s.pairTop === "object") s.pairTop = { REV: clean(s.pairTop.REV), MOM: clean(s.pairTop.MOM) };
     var lk = s.lock;
     if (!lk || typeof lk !== "object") return;
@@ -694,6 +695,7 @@ function syncActiveChartPairs() {
   var topCap = _viewMode === "ALL" ? 12 : 16;
   (sc.buyTop || []).slice(0, topCap).forEach(function (x) { if (x) addP(x.pair); });
   (sc.sellTop || []).slice(0, topCap).forEach(function (x) { if (x) addP(x.pair); });
+  (Array.isArray(sc.pairBest) ? sc.pairBest : []).forEach(function (x) { if (x) addP(x.pair); });
   if (window._tcMulti || window._tcCorr) ((Array.isArray(sc.gridPairs) && sc.gridPairs.length) ? sc.gridPairs : curP).forEach(addP);
   if (!needed.length) needed = curP.slice(0, 2);
   needed.forEach(syncPair);
@@ -963,7 +965,8 @@ function renderTables() {
     lockedKeyMap[_sigKey(x)] = 1;
     window._lockBadge["P|" + x.pair + "|" + x.type + "|" + x.col] = 1;
   });
-  var mergedRows = revRows.concat(momRows);
+  var pairRows = (Array.isArray(sc.pairBest) ? sc.pairBest : []).filter(function (x) { return !!x && !!x.pair; });
+  var mergedRows = pairRows;
   var cs = null;
   var topLk = lk.globalBest || mergedLocks[0] || null;
   var holdClosed = (srvState.sync && srvState.sync.closedPairs) || {};
@@ -986,12 +989,12 @@ function renderTables() {
   if (!cs) cs = topLk;
   _chartSig = cs;
   _chartLocked = !!cs && !!lockedKeyMap[_sigKey(cs)];
-  document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(revRows, revLocks, null, Math.max(1, revRows.length));
+  document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(pairRows, cs ? [cs] : [], null, Math.max(1, pairRows.length));
   var momBodyEl = document.getElementById("peaksTableBodyMom");
   if (momBodyEl) {
     var momColEl = momBodyEl.closest ? momBodyEl.closest(".table-col") : null;
-    if (momColEl) momColEl.style.display = "";
-    momBodyEl.innerHTML = buildRowsHtml(momRows, momLocks, null, Math.max(1, momRows.length));
+    if (momColEl) momColEl.style.display = "none";
+    momBodyEl.innerHTML = "";
   }
 }
 

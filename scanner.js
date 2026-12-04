@@ -440,6 +440,7 @@ function createScanner(ctx) {
   let lastSession = state.ssSel;
   var lockSince = {};
   var heldKeys = {};
+  var bestSince = {};
   let rescanQueued = false;
 
   function syncFromSettings(changed, vals, prev, opts) {
@@ -460,6 +461,7 @@ function createScanner(ctx) {
     if (rulesChanged) {
       lockSince = {};
       heldKeys = {};
+      bestSince = {};
       state.ssSel = ssDefSel(ctx.nowSec(), cfg.ssMin);
       lastSession = state.ssSel;
     }
@@ -489,6 +491,19 @@ function createScanner(ctx) {
       || (wsC2(a) - wsC2(b))
       || ((heldKeys[sigKey(b)] ? 1 : 0) - (heldKeys[sigKey(a)] ? 1 : 0))
       || (wsFirst(a) - wsFirst(b))
+      || wsRankLim(a, b);
+  }
+
+  function holdSince(x) {
+    var hs = bestSince[sigKey(x)];
+    return hs === undefined ? Number.MAX_SAFE_INTEGER : hs;
+  }
+
+  function wsRankPair(a, b) {
+    return (wsPctOf(b) - wsPctOf(a))
+      || ((+b.c1 || 0) - (+a.c1 || 0))
+      || (wsC2(a) - wsC2(b))
+      || (holdSince(a) - holdSince(b))
       || wsRankLim(a, b);
   }
 
@@ -662,6 +677,8 @@ function createScanner(ctx) {
     saveSession("day-end");
     lockSince = {};
     heldKeys = {};
+    bestSince = {};
+    state.pairBest = [];
     state.buyTop = [];
     state.sellTop = [];
     state.lock = { buy: null, sell: null, buys: [], sells: [] };
@@ -687,6 +704,8 @@ function createScanner(ctx) {
 
     try {
       if (!cfg.enabled) {
+        state.pairBest = [];
+        bestSince = {};
         state.buyTop = [];
         state.sellTop = [];
         state.lock = { buy: null, sell: null, buys: [], sells: [] };
@@ -806,6 +825,21 @@ function createScanner(ctx) {
         pairLocks: pairLocks
       };
       if (topLocks.length) state.chartPairs = topLocks.map(function (cpx) { return cpx.pair; });
+      var pbestMap = {}, pbestList = [], pbestNew = {}, pbestI, pbestX, pbestC, pbestK, pbestP;
+      for (pbestI = 0; pbestI < allSigAcc.length; pbestI++) {
+        pbestX = allSigAcc[pbestI];
+        if (!pbestX || !pbestX.pair || (pbestX.type !== "REV" && pbestX.type !== "MOM") || (pbestX.col !== "R" && pbestX.col !== "G")) continue;
+        pbestC = pbestMap[pbestX.pair];
+        if (!pbestC || wsRankPair(pbestX, pbestC) < 0) pbestMap[pbestX.pair] = pbestX;
+      }
+      for (pbestP in pbestMap) {
+        pbestK = sigKey(pbestMap[pbestP]);
+        pbestNew[pbestK] = 1;
+        if (bestSince[pbestK] === undefined) bestSince[pbestK] = now;
+        pbestList.push(Object.assign({}, pbestMap[pbestP], { first: pbestMap[pbestP].fs || now, locked: !!tlKeys[pbestK], since: bestSince[pbestK] }));
+      }
+      Object.keys(bestSince).forEach(function (bsk) { if (!pbestNew[bsk]) delete bestSince[bsk]; });
+      state.pairBest = pbestList.sort(wsRankPair);
       state.allSigs = state.pairTop.REV.concat(state.pairTop.MOM).map(copySig);
       state.buyTop = state.allSigs.filter(wsIsBuy).map(copySig);
       state.sellTop = state.allSigs.filter(function (x) { return !wsIsBuy(x); }).map(copySig);
@@ -850,6 +884,7 @@ function createScanner(ctx) {
         saveSession("session-end");
         lastSession = sess;
         lockSince = {};
+        bestSince = {};
         runScan("new-session-S" + sess);
         return;
       }
@@ -931,6 +966,7 @@ function createScanner(ctx) {
       wideSigs: cfg.enabled ? (disableLock ? (state.allSigs || []) : (state.lock.topLocks || [])).map(function (x) { return withAge(x, nowS); }) : [],
       pairTop: cfg.enabled ? { REV: ((state.pairTop && state.pairTop.REV) || []).filter(function (x) { return disableLock || x.locked; }).map(function (x) { return withAge(x, nowS); }), MOM: ((state.pairTop && state.pairTop.MOM) || []).filter(function (x) { return disableLock || x.locked; }).map(function (x) { return withAge(x, nowS); }) } : { REV: [], MOM: [] },
       gridPairs: ctx.pairs.slice(),
+      pairBest: cfg.enabled ? (state.pairBest || []).map(function (x) { return withAge(x, nowS); }) : [],
       boxSigs: (function () {
         if (!cfg.enabled) return [];
         var bxSeen = {}, bxOut = [];
