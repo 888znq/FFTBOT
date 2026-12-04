@@ -799,7 +799,7 @@ function buildRowsHtml(list, lockSigs, isBuy, cap) {
     var msg = (bf && bf.active && grpRdy < curP.length)
       ? ("SERVER BACKFILL " + bf.pct + "% (" + grpRdy + "/" + curP.length + ") ...")
       : (sc0.enabled === false ? "CATEGORY SCAN IS OFF" : ((+sc0.scannedPairs || 0) > 0 ? "NO SIGNAL FOUND" : "WAITING FOR SERVER SCAN..."));
-    return '<tr><td colspan="7" style="text-align:center;padding:0;">' + msg + '</td></tr>' + _blankRowsHtml((ALL_PAIRS.length || 37) - 1);
+    return '<tr><td colspan="7" style="text-align:center;padding:0;">' + msg + '</td></tr>' + _blankRowsHtml((ALL_PAIRS.length || 29) - 1);
   }
   var lockArr = Array.isArray(lockSigs) ? lockSigs : (lockSigs ? [lockSigs] : []);
   var lockMap = {};
@@ -827,7 +827,7 @@ function buildRowsHtml(list, lockSigs, isBuy, cap) {
       '<td style="width:11%;text-align:center;">' + d.c1 + '</td>' +
       '<td style="width:11%;text-align:center;">' + d.c2 + '</td>' +
       '<td style="width:11%;text-align:center;">' + d.pct + '%</td></tr>';
-  }).join("") + _blankRowsHtml((ALL_PAIRS.length || 37) - rows.length);
+  }).join("") + _blankRowsHtml((ALL_PAIRS.length || 29) - rows.length);
 }
 
 var _autoSwOn = true;
@@ -4119,7 +4119,7 @@ var MERGE_BOTTOM_BARS = true;
     var sy = srvState.sync || {};
     var bf = srvState.backfill || {};
     var list = (Array.isArray(srvState.allPairs) && srvState.allPairs.length) ? srvState.allPairs : ALL_PAIRS;
-    var total = +sy.totalPairs || list.length || 37;
+    var total = +sy.totalPairs || list.length || 29;
     var nS = 0;
     var ws = !!srvState.wsConnected;
     if (typeof sy.syncedCount === "number") {
