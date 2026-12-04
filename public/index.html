@@ -536,7 +536,13 @@ function _vbRowHtml(x) {
     '<span class="vbC" style="left:65%">' + x.pct + '%</span>' +
     '<span class="vbC" style="left:83%">' + _fmtAge(vbAge) + '</span>';
 }
+var VIEW_BAR_ENABLED = false;
 function _viewBarRender() {
+  if (!VIEW_BAR_ENABLED) {
+    var vbOff = document.getElementById("viewBar");
+    if (vbOff && vbOff.parentNode) vbOff.parentNode.removeChild(vbOff);
+    return;
+  }
   if (!_vbEnsure()) return;
   var vbData = srvState.viewBest || null;
   var vbClosed = (srvState.sync && srvState.sync.closedPairs) || {};

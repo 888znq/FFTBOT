@@ -19,7 +19,9 @@ const FX_CLOSE_SEC = 20 * 3600 + 56 * 60, FX_OPEN_SUN_SEC = 86400;
 const DRV_PAIRS = [
   "1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V"
 ];
-const VIEW_PAIRS = [
+// TEMP: set VIEW_ENABLED to true to bring the 29 view pairs back (fetch, scan and show)
+const VIEW_ENABLED = false;
+const VIEW_PAIRS_FULL = [
   "frxAUDCAD", "frxAUDCHF", "frxAUDJPY", "frxAUDNZD", "frxAUDUSD",
   "cryBTCUSD", "cryETHUSD",
   "frxEURAUD", "frxEURCAD", "frxEURCHF", "frxEURGBP", "frxEURJPY", "frxEURNZD", "frxEURUSD",
@@ -28,6 +30,7 @@ const VIEW_PAIRS = [
   "frxUSDCAD", "frxUSDCHF", "frxUSDJPY", "frxUSDMXN",
   "frxXAGUSD", "frxXAUUSD", "frxXPTUSD"
 ];
+const VIEW_PAIRS = VIEW_ENABLED ? VIEW_PAIRS_FULL : [];
 const ALL_PAIRS = DRV_PAIRS.concat(VIEW_PAIRS);
 const PAIR_GROUPS = { DRV: DRV_PAIRS };
 const PAIR_SET = new Set(ALL_PAIRS);
@@ -393,7 +396,7 @@ const scannerView = createScanner({
   settings: settings.forGroup("DRV"),
   log
 });
-scannerView.start();
+if (VIEW_ENABLED) scannerView.start();
 
 const scanners = { DRV: scannerDrv };
 
@@ -611,7 +614,7 @@ const server = http.createServer(async (req, res) => {
       readyPairs: ALL_PAIRS.filter(p => bfPending[p] === 0 && filled[p] > 0),
       trader: trader.getSnapshot(),
       scan: drvSnap,
-      viewBest: scannerView.getBest(),
+      viewBest: VIEW_ENABLED ? scannerView.getBest() : null,
       viewPairs: VIEW_PAIRS,
       scans: {
         DRV: drvSnap
