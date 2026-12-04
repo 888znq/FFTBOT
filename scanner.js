@@ -114,7 +114,7 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
       }
       const col = Math.floor((baseTs + i) / c);
       const row = (baseTs + i) % c;
-      let newColor, newStreak;
+      let newColor, newStreak, flat = false;
       if (prevP === -1.0) {
         newColor = (p === -1.0 || i < c) ? 0 : 1;
         newStreak = newColor;
@@ -130,9 +130,10 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
       } else {
         newColor = rowColor[row];
         newStreak = 0;
+        flat = true;
       }
 
-      if (newStreak === 1 && rowStreak[row] > 0 && rowColor[row] !== 0 && rowCol[row] === col - 1) {
+      if ((newStreak === 1 || flat) && rowStreak[row] > 0 && rowColor[row] !== 0 && rowCol[row] === col - 1) {
         const s = rowStreak[row];
         if (rowColor[row] === 1) {
           if (s < 2 && !dMG[row] && nG1[row] >= 1 && nG2[row] === nG1[row]) dMG[row] = nG1[row] + 1;
@@ -151,7 +152,7 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
           fR1[row] = baseTs + i;
         }
       }
-      if (newStreak === 1 && rowStreak[row] > 0 && rowColor[row] !== 0 && rowCol[row] === col - 1) {
+      if ((newStreak === 1 || flat) && rowStreak[row] > 0 && rowColor[row] !== 0 && rowCol[row] === col - 1) {
         for (let xl = 1; xl <= SIG_MAX_LVL + 1 && xl <= rowStreak[row]; xl++) {
           if (rowColor[row] === 1) xG[xl * maxC + row]++; else xR[xl * maxC + row]++;
         }

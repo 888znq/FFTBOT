@@ -654,7 +654,7 @@ function _lsWorkerMain() {
   function scanPair(pair, dayArr, preArr, dayEpoch, minC, maxC, ssMin, sess, r0Only, pt, hold) {
     var SB = ssBounds(ssMin, sess), len = SB.b - SB.a, prices = new Float64Array(len).fill(-1.0), copyEnd = Math.min(SB.b, dayArr.length);
     if (dayArr.length <= SB.a) return;
-    var baseTs = dayEpoch + SB.a, pre, preLen, c, i, r, ci, p, prevP, pk, col, row, nc, ns, s, c1, c2, cc, fs, lv, q;
+    var baseTs = dayEpoch + SB.a, pre, preLen, c, i, r, ci, p, prevP, pk, col, row, nc, ns, s, c1, c2, cc, fs, lv, q, fl;
     var rowColor = new Int8Array(maxC), rowStreak = new Int16Array(maxC), rowCol = new Int32Array(maxC);
     var xG = new Int32Array((LV + 2) * maxC), xR = new Int32Array((LV + 2) * maxC);
     var fG = new Float64Array((LV + 2) * maxC), fR = new Float64Array((LV + 2) * maxC);
@@ -673,15 +673,15 @@ function _lsWorkerMain() {
       xG.fill(0); xR.fill(0); fG.fill(0); fR.fill(0);
       row = baseTs % c; col = Math.floor(baseTs / c);
       for (i = 0; i < len; i++) {
-        p = prices[i]; prevP = -1.0;
+        p = prices[i]; prevP = -1.0; fl = false;
         if (i >= c) prevP = prices[i - c];
         else if (pre) { pk = preLen + i - c; if (pk >= 0 && pk < preLen) prevP = pre[pk]; }
         if (prevP === -1.0) { nc = (p === -1.0 || i < c) ? 0 : 1; ns = nc; }
         else if (p === -1.0) { nc = 0; ns = 0; }
         else if (p > prevP) { nc = 1; ns = (rowCol[row] === col - 1 && rowColor[row] === 1 && rowStreak[row] > 0) ? rowStreak[row] + 1 : 1; }
         else if (p < prevP) { nc = 2; ns = (rowCol[row] === col - 1 && rowColor[row] === 2 && rowStreak[row] > 0) ? rowStreak[row] + 1 : 1; }
-        else { nc = rowColor[row]; ns = 0; }
-        if (ns === 1 && rowStreak[row] > 0 && rowColor[row] !== 0 && rowCol[row] === col - 1) {
+        else { nc = rowColor[row]; ns = 0; fl = true; }
+        if ((ns === 1 || fl) && rowStreak[row] > 0 && rowColor[row] !== 0 && rowCol[row] === col - 1) {
           s = rowStreak[row];
           for (q = 1; q <= LV + 1 && q <= s; q++) {
             if (rowColor[row] === 1) xG[q * maxC + row]++; else xR[q * maxC + row]++;
