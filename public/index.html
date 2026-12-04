@@ -2632,7 +2632,7 @@ document.addEventListener("keydown", function (e) {
     var tcTbCnt = function (arr) { return (Array.isArray(arr) ? arr : []).filter(function (zq) { return zq && zq.pair; }).length; };
     var tcTbN = Math.max(1, Math.min(16, Math.max(tcTbCnt((sc.pairTop || {}).REV), tcTbCnt((sc.pairTop || {}).MOM))));
     var pGap = 5;
-    var rowT = (function () { var bE = document.getElementById("tpBal"); return (bE && bE.offsetHeight >= 20) ? bE.offsetHeight : 34; })(), tblH = rowT * tcTbN, HC = Math.max(120, H - tblH - pGap);
+    var rowT = (function () { var bE = document.getElementById("tpBal"); return (bE && bE.offsetHeight >= 20) ? bE.offsetHeight : 34; })(), tblH = 0, HC = Math.max(120, H);
     var tTop = HC + pGap;
     var cbE = document.getElementById("chartBoard"), cbW = cbE ? cbE.offsetWidth : 0;
     var lbRightW = HIDE_CORR_LEGEND ? (cbW ? cbW + 56 : Math.round(Math.max(70, Math.min(150, W * 0.1)))) : 0;
@@ -2896,7 +2896,7 @@ document.addEventListener("keydown", function (e) {
     ctx.font = "600 11px " + MONO; ctx.textAlign = "left"; ctx.textBaseline = "middle";
     ctx.save();
     bxRR(ctx, 0, tTop, W, tblH, 12); ctx.clip();
-    for (tI = 0; tI < 2; tI++) {
+    for (tI = 0; tI < 0; tI++) {
       tL = [];
       var tSrcL = (tI === 0 ? tPt.REV : tPt.MOM) || [], tSeenK = {}, tZi, tZk;
       for (tZi = 0; tZi < tSrcL.length && tL.length < 16; tZi++) {
