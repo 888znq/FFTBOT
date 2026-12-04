@@ -3293,7 +3293,7 @@ document.addEventListener("keydown", function (e) {
       if (focus) {
         proDot(ctx, sr.hx, sr.hy, 5 + ph * 16, sr.col, (1 - ph) * 0.38);
         proDot(ctx, sr.hx, sr.hy, 5.5, "#FFFFFF"); proDot(ctx, sr.hx, sr.hy, 3.2, sr.col);
-      } else { proDot(ctx, sr.hx, sr.hy, 6, sr.col, 0.28); proDot(ctx, sr.hx, sr.hy, 2.8, sr.col); }
+      } else { proDot(ctx, sr.hx, sr.hy, 5 + ph * 9, sr.col, (1 - ph) * 0.35); proDot(ctx, sr.hx, sr.hy, 6, sr.col, 0.28); proDot(ctx, sr.hx, sr.hy, 2.8, sr.col); }
     }
     proLine(ctx, x1 + 0.5, y0, x1 + 0.5, y1, PC.axis);
     ctx.font = "600 10px " + MONO; ctx.textAlign = "left"; ctx.fillStyle = PC.mute;
@@ -3316,17 +3316,21 @@ document.addEventListener("keydown", function (e) {
       for (k = 0; k < lb.length; k++) lb[k].y = Math.max(lb[k].raw, k ? lb[k - 1].y + gap : y0 + gap / 2);
       for (k = lb.length - 1; k >= 0; k--) lb[k].y = Math.min(lb[k].y, k === lb.length - 1 ? y1 - gap / 2 : lb[k + 1].y - gap);
       ctx.font = "700 " + Math.max(7, Math.min(10, Math.floor(gap - 1))) + "px " + MONO; ctx.textAlign = "left";
+      PRO.ly = PRO.ly || {};
       for (k = 0; k < lb.length; k++) {
         var lS = lb[k].s;
         var lT = lS.name + (narrow ? "" : " " + (lS.ev >= 0 ? "+" : "") + lS.ev.toFixed(2));
         var lW = Math.ceil(ctx.measureText(lT).width) + 8;
         var lTip = (lS.hx !== null && lS.hx >= x0 && lS.hx <= x1 + 1);
-        var lAx = lTip ? lS.hx + 14 : x1 + 8;
-        var lSx = lTip ? lS.hx + 6 : x1;
+        var lAx = lTip ? lS.hx + 9 : x1 + 8;
+        var lSx = lTip ? lS.hx + 3 : x1;
         if (lAx + lW > W - 2) lAx = Math.max(lSx + 2, W - 2 - lW);
-        proLine(ctx, lSx, lb[k].raw, lAx, lb[k].y, lS.col, [], 0.75);
-        ctx.fillStyle = lS.col; bxRR(ctx, lAx, lb[k].y - gap / 2 + 0.5, lW, gap - 1, 3); ctx.fill();
-        ctx.fillStyle = PC.ink; ctx.fillText(lT, lAx + 4, lb[k].y + 0.5);
+        var lCy = PRO.ly[lS.p];
+        if (lCy === undefined || Math.abs(lCy - lb[k].y) > 90) lCy = lb[k].y; else lCy += (lb[k].y - lCy) * 0.28;
+        PRO.ly[lS.p] = lCy;
+        proLine(ctx, lSx, lb[k].raw, lAx, lCy, lS.col, [], 0.8);
+        ctx.fillStyle = lS.col; bxRR(ctx, lAx, lCy - gap / 2 + 0.5, lW, gap - 1, 3); ctx.fill();
+        ctx.fillStyle = PC.ink; ctx.fillText(lT, lAx + 4, lCy + 0.5);
       }
     }
     ctx.fillStyle = "rgba(6,9,28,.94)"; ctx.fillRect(0, y1, W, H - y1);
