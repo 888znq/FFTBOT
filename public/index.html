@@ -2644,6 +2644,7 @@ document.addEventListener("keydown", function (e) {
     }
     var nowS = Math.floor(Date.now() / 1000) - currentStartTsUtc, SB = _ssBounds(_ssSel);
     var a = Math.max(0, SB.a), end = Math.min(nowS, Math.min(86400, SB.b) - 1), mode = window._tcCorrMode ? 1 : 0;
+    if (end - a > 300) a = end - 300;
     var TXT = "#dfe6ff", i, j, k, q, p, ap, i0, p0, last, arr, vals, rets, sd, dm, dd, mn = 0, mx = 0, ser = [];
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
