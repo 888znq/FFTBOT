@@ -604,6 +604,11 @@ const server = http.createServer(async (req, res) => {
         return Object.assign({}, x, { locked: false, age: Math.max(0, pbNow - (x.first || pbNow)), eta: null, pk: null, boxLeft: null, boxEnd: null, miss: false });
       });
       drvSnap.pairBest = pbOwn.concat(pbView).sort(pbRank);
+      var vbxBest = scannerView.getBest();
+      var vbxList = [vbxBest.REV, vbxBest.MOM].filter(Boolean).map(function (x) {
+        return Object.assign({}, x, { view: true, locked: false });
+      });
+      drvSnap.boxSigs = (Array.isArray(drvSnap.boxSigs) ? drvSnap.boxSigs : []).concat(vbxList);
     }
     var syncNow = nowSec();
     var syncFxClosed = fxClosedAt(syncNow);
