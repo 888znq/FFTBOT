@@ -2,21 +2,23 @@
 
 const DAY_SECS = 86400;
 const PRE_ROLL_SECS = 900;
+const WIN_A = 1800;
+const WIN_LEN = 72000;
 
 function ssDefSel(nowEpoch, ssMin) {
-  if (ssMin <= 0) return 0;
-  const n = Math.max(1, Math.round(1440 / ssMin));
-  const ss = Math.round(DAY_SECS / n);
-  const ix = Math.floor((nowEpoch % DAY_SECS) / ss);
+  const w = ssMin > 0 ? ssMin : 1200;
+  const n = Math.max(1, Math.round(1200 / w));
+  const ss = Math.round(WIN_LEN / n);
+  const ix = Math.floor(((nowEpoch % DAY_SECS) - WIN_A) / ss);
   return Math.max(1, Math.min(n, ix + 1));
 }
 
 function ssBounds(ssMin, sess) {
-  if (ssMin === 1200) return { a: 1800, b: 73801, n: 1 };
-  const n = ssMin > 0 ? Math.max(1, Math.round(1440 / ssMin)) : 1;
-  if (ssMin <= 0 || sess < 1 || sess > n) return { a: 0, b: DAY_SECS + 1, n };
-  const ss = Math.round(DAY_SECS / n);
-  return { a: (sess - 1) * ss, b: sess === n ? DAY_SECS + 1 : sess * ss + 1, n };
+  const w = ssMin > 0 ? ssMin : 1200;
+  const n = Math.max(1, Math.round(1200 / w));
+  const ss = Math.round(WIN_LEN / n);
+  if (sess < 1 || sess > n) return { a: WIN_A, b: WIN_A + WIN_LEN + 1, n };
+  return { a: WIN_A + (sess - 1) * ss, b: sess === n ? WIN_A + WIN_LEN + 1 : WIN_A + sess * ss + 1, n };
 }
 
 function ssRow(r, c, startTsUtc, ssMin, sess) {

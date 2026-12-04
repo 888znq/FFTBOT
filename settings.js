@@ -1,22 +1,16 @@
 "use strict";
 
 const FB_URL = process.env.SETTINGS_FB_URL || "https://system-data-bf026-default-rtdb.asia-southeast1.firebasedatabase.app/wallspectrum_1s_settings.json";
-const SCHEMA_VER = 8;
+const SCHEMA_VER = 9;
 const GROUP_KEYS = ["DRV"];
 
 const SESSION_OPTIONS = [
-  { value: 10, label: "10m" },
-  { value: 20, label: "20m" },
-  { value: 30, label: "30m" },
   { value: 60, label: "1h" },
   { value: 120, label: "2h" },
-  { value: 180, label: "3h" },
   { value: 240, label: "4h" },
-  { value: 360, label: "6h" },
-  { value: 480, label: "8h" },
-  { value: 720, label: "12h" },
-  { value: 1200, label: "20h 06-02" },
-  { value: 1440, label: "24h" }
+  { value: 300, label: "5h" },
+  { value: 600, label: "10h" },
+  { value: 1200, label: "20h" }
 ];
 
 const SETTINGS_SCHEMA = [
@@ -42,7 +36,7 @@ const DRV_SCHEMA = [
   { key: "minC", label: "CYCLE MIN", scope: "scanner", type: "int", min: 15, max: 900, step: 1, unit: "s", default: 30, persist: true, editable: true, group: "summary" },
   { key: "maxC", label: "CYCLE MAX", scope: "scanner", type: "int", min: 15, max: 900, step: 1, unit: "s", default: 30, persist: true, editable: true, group: "summary" },
   { key: "scanInt", label: "SCAN INT", scope: "scanner", type: "int", min: 5, max: 600, step: 1, unit: "s", default: 30, persist: true, editable: true, group: "summary" },
-  { key: "ssMin", label: "SESSION", scope: "scanner", type: "select", valueType: "int", options: SESSION_OPTIONS, min: 0, max: 1440, default: 1200, persist: true, editable: true, group: "summary" },
+  { key: "ssMin", label: "SESSION", scope: "scanner", type: "select", valueType: "int", options: SESSION_OPTIONS, min: 60, max: 1200, default: 1200, persist: true, editable: true, group: "summary" },
   { key: "lvl", label: "LEVEL", scope: "scanner", type: "int", min: 1, max: 1, step: 1, prefix: "X", default: 1, persist: false, editable: false, group: "extra" },
   { key: "lockMinPct", label: "LOCK MIN %", scope: "scanner", type: "int", min: 0, max: 100, step: 1, unit: "%", default: 60, persist: true, editable: false, group: "extra" },
   { key: "lockMinC1", label: "LOCK MIN C1", scope: "scanner", type: "int", min: 1, max: 500, step: 1, default: 10, persist: true, editable: false, group: "extra" },
@@ -79,9 +73,6 @@ function coerceValue(field, raw) {
     if (Array.isArray(field.options) && field.options.length) {
       const hit = field.options.some(o => o.value === v);
       if (hit) return { ok: true, value: v };
-      if (isInt && typeof field.min === "number" && typeof field.max === "number" && v >= field.min && v <= field.max) {
-        return { ok: true, value: v };
-      }
       return { ok: false, error: "Invalid " + field.label };
     }
     return { ok: true, value: v };
@@ -351,7 +342,7 @@ function createSettings(ctx) {
       if (j.profiles && j.profiles.DRV && typeof j.profiles.DRV === "object") {
         var storedDrv = Object.assign({}, j.profiles.DRV);
         if (ver < 7) delete storedDrv.waitLoss;
-        if (ver < 8) delete storedDrv.ssMin;
+        if (ver < 9) delete storedDrv.ssMin;
         await apply(storedDrv, { group: "DRV", persist: false, source: "firebase", noRescan: true });
         loadedAny = true;
       }
