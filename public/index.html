@@ -1444,10 +1444,20 @@ var momBodyEl = document.getElementById("peaksTableBodyMom");
     var bs = _brkBoxStart(sig);
     return _sigKey(sig) + "|" + (bs === null ? 0 : bs) + "|M" + Date.now();
   }
+  function _brkFocus(x) {
+    if (!x || !x.pair) return;
+    var p = String(x.pair), prev = window._tcFocusPair || "";
+    window._tcFocusSig = x;
+    window._tcFocusPair = p;
+    if (prev !== p && window._tcViewSet) window._tcViewSet("session");
+    syncPair(p);
+    if (window.tcRedraw) window.tcRedraw();
+  }
   function _brkSend(sig, sigId) {
     if (!sig || !sig.pair) return;
     var clean = _brkClean(sig.pair);
     if (!clean) return;
+    try { _brkFocus(sig); } catch (eFc) {}
     var dir = _isBuyDir(sig) ? "BUY" : "SELL";
     if (_brk.last !== clean) { _brk.last = clean; _brkCopy(clean); }
     _brkPost({ trinityOS_pair: clean, trinityOS_dir: dir, forecast: dir, sigId: String(sigId || _brkManualId(sig)) });
@@ -1463,6 +1473,7 @@ var momBodyEl = document.getElementById("peaksTableBodyMom");
     var clean = x ? _brkClean(x.pair) : "";
     if (!clean || _brkSt.preKey === clean) return;
     _brkSt.preKey = clean;
+    try { _brkFocus(x); } catch (eFc2) {}
     _brkPost({ trinityOS_pair: clean });
   }
   function _brkAuto(rows) {
