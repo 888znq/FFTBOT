@@ -66,6 +66,11 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
   const nR2 = new Int32Array(maxC);
   const fG1 = new Float64Array(maxC);
   const fR1 = new Float64Array(maxC);
+  const xNL = SIG_MAX_LVL + 2;
+  const xG = new Int32Array(xNL * maxC);
+  const xR = new Int32Array(xNL * maxC);
+  const fXG = new Float64Array(xNL * maxC);
+  const fXR = new Float64Array(xNL * maxC);
   var dRG = new Int32Array(maxC);
   var dRR = new Int32Array(maxC);
   var dMG = new Int32Array(maxC);
@@ -94,6 +99,10 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
     nR2.fill(0, 0, c);
     fG1.fill(0, 0, c);
     fR1.fill(0, 0, c);
+    xG.fill(0);
+    xR.fill(0);
+    fXG.fill(0);
+    fXR.fill(0);
 
     for (let i = 0; i < len; i++) {
       const p = prices[i];
@@ -142,6 +151,16 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
           fR1[row] = baseTs + i;
         }
       }
+      if (newStreak === 1 && rowStreak[row] > 0 && rowColor[row] !== 0 && rowCol[row] === col - 1) {
+        for (let xl = 1; xl <= SIG_MAX_LVL + 1 && xl <= rowStreak[row]; xl++) {
+          if (rowColor[row] === 1) xG[xl * maxC + row]++; else xR[xl * maxC + row]++;
+        }
+      }
+      if (newStreak >= 1 && newStreak <= SIG_MAX_LVL + 1 && newColor !== 0) {
+        const xfi = newStreak * maxC + row;
+        if (newColor === 1) { if (fXG[xfi] === 0) fXG[xfi] = baseTs + i; }
+        else if (fXR[xfi] === 0) fXR[xfi] = baseTs + i;
+      }
       rowColor[row] = newColor;
       rowStreak[row] = newStreak;
       rowCol[row] = col;
@@ -150,6 +169,9 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
     for (let row = 0; row < c; row++) {
       const liveLen = rowStreak[row];
       if (liveLen < 1 || rowColor[row] === 0) continue;
+      for (let xl = 1; xl <= SIG_MAX_LVL + 1 && xl <= liveLen; xl++) {
+        if (rowColor[row] === 1) xG[xl * maxC + row]++; else xR[xl * maxC + row]++;
+      }
       if (rowColor[row] === 1) {
         nG1[row]++;
         if (liveLen >= 2) { nG2[row]++; if (nG2[row] === 1) dRG[row] = nG1[row]; }
@@ -164,6 +186,23 @@ function scanPairSlice(pair, dayArr, preArr, activeDayEpoch, minC, maxC, ssMin, 
       if (dRR[dz]) { dethRevHist[dRR[dz]] = (dethRevHist[dRR[dz]] || 0) + 1; dethRowAdd(dethRevRows, dRR[dz], c, dz); }
       if (dMG[dz]) { dethMomHist[dMG[dz]] = (dethMomHist[dMG[dz]] || 0) + 1; dethRowAdd(dethMomRows, dMG[dz], c, dz); }
       if (dMR[dz]) { dethMomHist[dMR[dz]] = (dethMomHist[dMR[dz]] || 0) + 1; dethRowAdd(dethMomRows, dMR[dz], c, dz); }
+    }
+
+    for (let r = 0; r < c; r++) {
+      for (let ci = 0; ci < 2; ci++) {
+        const xArr = ci === 0 ? xG : xR;
+        const xfArr = ci === 0 ? fXG : fXR;
+        const xCol = ci === 0 ? "G" : "R";
+        for (let xl = 2; xl <= SIG_MAX_LVL; xl++) {
+          const xc1 = xArr[xl * maxC + r];
+          if (xc1 < 1) break;
+          if (alls.length >= 40000) break;
+          const xc2 = xArr[(xl + 1) * maxC + r];
+          const xfs = xfArr[xl * maxC + r] || 0;
+          alls.push({ pair, c, r, s1: xl, s2: xl + 1, c1: xc1, c2: xc2, pct: 100 - Math.round((xc2 / xc1) * 100), col: xCol, type: "REV", sess, fs: xfs });
+          alls.push({ pair, c, r, s1: xl, s2: xl + 1, c1: xc1, c2: xc2, pct: Math.round((xc2 / xc1) * 100), col: xCol, type: "MOM", sess, fs: xfs });
+        }
+      }
     }
 
     for (let r = 0; r < c; r++) {
@@ -294,6 +333,7 @@ const LOCK_PER_TYPE = 1;
 const LOCKED_LVL = 1;
 const LOCK_FLOOR_C1 = 3;
 const MIN_SIG_PCT = 100;
+const SIG_MAX_LVL = 6;
 
 function wsPctOf(x) {
   return +(x && x.pct) || 0;
@@ -762,7 +802,6 @@ function createScanner(ctx) {
         var scAlls = scanRes.alls || [];
         for (var asi = 0; asi < scAlls.length; asi++) {
           var asx = scAlls[asi];
-          if (+asx.s1 !== LOCKED_LVL) continue;
           if (cfg.r0Only && asx.r !== 0) continue;
           allSigAcc.push(asx);
         }

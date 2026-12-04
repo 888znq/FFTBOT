@@ -622,7 +622,7 @@ renderTables = function () {
 };
 // ── Local scanner (Web Worker): the server only fetches ticks, this page scans ──
 function _lsWorkerMain() {
-  var DAY = 86400, PRE = 900, bestSince = {}, rsig = "", lsess = -1;
+  var DAY = 86400, PRE = 900, LV = 6, bestSince = {}, rsig = "", lsess = -1;
   function ssBounds(ssMin, sess) {
     var w = ssMin > 0 ? ssMin : 1200, n = Math.max(1, Math.round(1200 / w)), ss = Math.round(72000 / n);
     if (sess < 1 || sess > n) return { a: 1800, b: 73801, n: n };
@@ -654,14 +654,14 @@ function _lsWorkerMain() {
   function scanPair(pair, dayArr, preArr, dayEpoch, minC, maxC, ssMin, sess, r0Only, pt, hold) {
     var SB = ssBounds(ssMin, sess), len = SB.b - SB.a, prices = new Float64Array(len).fill(-1.0), copyEnd = Math.min(SB.b, dayArr.length);
     if (dayArr.length <= SB.a) return;
-    var baseTs = dayEpoch + SB.a, pre, preLen, c, i, r, ci, p, prevP, pk, col, row, nc, ns, s, c1, c2, cc, fs;
+    var baseTs = dayEpoch + SB.a, pre, preLen, c, i, r, ci, p, prevP, pk, col, row, nc, ns, s, c1, c2, cc, fs, lv, q;
     var rowColor = new Int8Array(maxC), rowStreak = new Int16Array(maxC), rowCol = new Int32Array(maxC);
-    var nG1 = new Int32Array(maxC), nG2 = new Int32Array(maxC), nR1 = new Int32Array(maxC), nR2 = new Int32Array(maxC);
-    var fG1 = new Float64Array(maxC), fR1 = new Float64Array(maxC);
+    var xG = new Int32Array((LV + 2) * maxC), xR = new Int32Array((LV + 2) * maxC);
+    var fG = new Float64Array((LV + 2) * maxC), fR = new Float64Array((LV + 2) * maxC);
     function cons(type, pct) {
       var k = type + "|" + cc, tb = pt[k], pb = hold.v, o;
       if (tb && pb && pct < tb.pct && pct < pb.pct) return;
-      o = { pair: pair, c: c, r: r, s1: 1, s2: 2, c1: c1, c2: c2, pct: pct, col: cc, type: type, sess: sess, fs: fs };
+      o = { pair: pair, c: c, r: r, s1: lv, s2: lv + 1, c1: c1, c2: c2, pct: pct, col: cc, type: type, sess: sess, fs: fs };
       if (!tb || rankHold(o, tb) < 0) pt[k] = o;
       if (!pb || rankPair(o, pb) < 0) hold.v = o;
     }
@@ -670,8 +670,7 @@ function _lsWorkerMain() {
     preLen = pre ? pre.length : 0;
     for (c = minC; c <= maxC; c++) {
       rowColor.fill(0, 0, c); rowStreak.fill(0, 0, c); rowCol.fill(-2, 0, c);
-      nG1.fill(0, 0, c); nG2.fill(0, 0, c); nR1.fill(0, 0, c); nR2.fill(0, 0, c);
-      fG1.fill(0, 0, c); fR1.fill(0, 0, c);
+      xG.fill(0); xR.fill(0); fG.fill(0); fR.fill(0);
       row = baseTs % c; col = Math.floor(baseTs / c);
       for (i = 0; i < len; i++) {
         p = prices[i]; prevP = -1.0;
@@ -684,12 +683,13 @@ function _lsWorkerMain() {
         else { nc = rowColor[row]; ns = 0; }
         if (ns === 1 && rowStreak[row] > 0 && rowColor[row] !== 0 && rowCol[row] === col - 1) {
           s = rowStreak[row];
-          if (rowColor[row] === 1) { nG1[row]++; if (s >= 2) nG2[row]++; }
-          else { nR1[row]++; if (s >= 2) nR2[row]++; }
+          for (q = 1; q <= LV + 1 && q <= s; q++) {
+            if (rowColor[row] === 1) xG[q * maxC + row]++; else xR[q * maxC + row]++;
+          }
         }
-        if (ns === 1 && nc !== 0) {
-          if (nc === 1) { if (fG1[row] === 0) fG1[row] = baseTs + i; }
-          else if (fR1[row] === 0) fR1[row] = baseTs + i;
+        if (ns >= 1 && ns <= LV + 1 && nc !== 0) {
+          if (nc === 1) { if (fG[ns * maxC + row] === 0) fG[ns * maxC + row] = baseTs + i; }
+          else if (fR[ns * maxC + row] === 0) fR[ns * maxC + row] = baseTs + i;
         }
         rowColor[row] = nc; rowStreak[row] = ns; rowCol[row] = col;
         if (++row === c) { row = 0; col++; }
@@ -697,19 +697,22 @@ function _lsWorkerMain() {
       for (row = 0; row < c; row++) {
         s = rowStreak[row];
         if (s < 1 || rowColor[row] === 0) continue;
-        if (rowColor[row] === 1) { nG1[row]++; if (s >= 2) nG2[row]++; }
-        else { nR1[row]++; if (s >= 2) nR2[row]++; }
+        for (q = 1; q <= LV + 1 && q <= s; q++) {
+          if (rowColor[row] === 1) xG[q * maxC + row]++; else xR[q * maxC + row]++;
+        }
       }
       for (r = 0; r < c; r++) {
         if (r0Only && r !== 0) continue;
         for (ci = 0; ci < 2; ci++) {
-          c1 = ci === 0 ? nG1[r] : nR1[r];
-          if (c1 < 1) continue;
-          c2 = ci === 0 ? nG2[r] : nR2[r];
           cc = ci === 0 ? "G" : "R";
-          fs = (ci === 0 ? fG1[r] : fR1[r]) || 0;
-          cons("REV", 100 - Math.round((c2 / c1) * 100));
-          cons("MOM", Math.round((c2 / c1) * 100));
+          for (lv = 1; lv <= LV; lv++) {
+            c1 = (ci === 0 ? xG : xR)[lv * maxC + r];
+            if (c1 < 1) break;
+            c2 = (ci === 0 ? xG : xR)[(lv + 1) * maxC + r];
+            fs = (ci === 0 ? fG : fR)[lv * maxC + r] || 0;
+            cons("REV", 100 - Math.round((c2 / c1) * 100));
+            cons("MOM", Math.round((c2 / c1) * 100));
+          }
         }
       }
     }
