@@ -859,8 +859,7 @@ setInterval(_lsTick, 1000);
 var _bfSeqSeen = -1;
 async function pollState() {
   try {
-    var dsq = _dethSel ? ("?dt=" + _dethSel.t + "&dl=" + _dethSel.l + "&dp=" + (_dethSel.plus ? 1 : 0) + "&dg=" + _viewMode) : "";
-    var r = await fetch(TICK_SERVER + "/state" + dsq, { cache: "no-store" });
+    var r = await fetch(TICK_SERVER + "/state", { cache: "no-store" });
     if (!r.ok) return false;
     var j = await r.json();
     if (j.dayEpoch && j.dayEpoch !== currentStartTsUtc) {

@@ -983,7 +983,7 @@ function createScanner(ctx) {
         }
         return bxOut;
       })(),
-      deathSigs: (opts && opts.type) ? buildDeathSigs(opts, nowS) : null,
+      deathSigs: null,
       pending: state.pending,
       countdownSec: rem,
       scannedPairs: state.scannedPairs,

@@ -586,12 +586,7 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === "/state") {
     checkRollover();
-    const dsType = String(u.searchParams.get("dt") || "").toUpperCase();
-    const dsLvl = parseInt(u.searchParams.get("dl") || "0", 10);
-    const dsOpt = ((dsType === "REV" || dsType === "MOM") && Number.isFinite(dsLvl) && dsLvl >= 1)
-      ? { type: dsType, lvl: dsLvl, plus: u.searchParams.get("dp") === "1" }
-      : null;
-    const drvSnap = scanners.DRV.getSnapshot(dsOpt || undefined);
+    const drvSnap = scanners.DRV.getSnapshot();
     if (VIEW_ENABLED && scannerView.cfg.enabled && Array.isArray(scannerView.state.pairBest)) {
       var pbNow = nowSec();
       var pbLoss = function (x) { return x.type === "MOM" ? Math.max(0, (+x.c1 || 0) - (+x.c2 || 0)) : (+x.c2 || 0); };
