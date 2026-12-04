@@ -372,6 +372,7 @@ const settings = createSettings({ log });
 
 const scannerDrv = createScanner({
   group: "DRV",
+  scanOff: true,
   pairs: DRV_PAIRS,
   dayTicks,
   preTicks,
@@ -386,6 +387,7 @@ const scannerDrv = createScanner({
 
 const scannerView = createScanner({
   group: "VIEW",
+  scanOff: true,
   disableLock: true,
   pairs: VIEW_PAIRS,
   dayTicks,

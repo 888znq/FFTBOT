@@ -691,7 +691,7 @@ function createScanner(ctx) {
   }
 
   function runScan(reason) {
-    if (state.pending) return;
+    if (state.pending || ctx.scanOff) return;
     const now = ctx.nowSec();
     const dayEpoch = ctx.getDayEpoch();
     if (dayEpoch !== lastDayEpoch) resetForRollover();

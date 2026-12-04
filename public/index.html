@@ -621,6 +621,243 @@ renderTables = function () {
   _vbOrigRender.apply(this, arguments);
   try { _viewBarRender(); } catch (e) {}
 };
+// ── Local scanner (Web Worker): the server only fetches ticks, this page scans ──
+function _lsWorkerMain() {
+  var DAY = 86400, PRE = 900, bestSince = {}, rsig = "", lsess = -1;
+  function ssBounds(ssMin, sess) {
+    var n = ssMin > 0 ? Math.max(1, Math.round(1440 / ssMin)) : 1, ss;
+    if (ssMin <= 0 || sess < 1 || sess > n) return { a: 0, b: DAY + 1, n: n };
+    ss = Math.round(DAY / n);
+    return { a: (sess - 1) * ss, b: sess === n ? DAY + 1 : sess * ss + 1, n: n };
+  }
+  function buildPre(a, dayArr, preArr) {
+    var out = new Float64Array(PRE).fill(-1.0), k, ix;
+    for (k = 0; k < PRE; k++) {
+      ix = a - PRE + k;
+      if (ix >= 0 && ix < dayArr.length) out[k] = dayArr[ix];
+      else if (ix < 0 && preArr && ix + PRE >= 0 && ix + PRE < preArr.length) out[k] = preArr[ix + PRE];
+    }
+    return out;
+  }
+  function pctOf(x) { return +(x && x.pct) || 0; }
+  function c2Of(x) { return x.type === "MOM" ? Math.max(0, (+x.c1 || 0) - (+x.c2 || 0)) : (+x.c2 || 0); }
+  function firstOf(x) { return (x && (x.first || x.fs)) ? (x.first || x.fs) : Number.MAX_SAFE_INTEGER; }
+  function skey(x) { return x.pair + "|" + x.c + "|" + x.r + "|" + x.s1 + "|" + x.col + "|" + x.type + "|S" + (x.sess || 0); }
+  function rankLim(a, b) {
+    return (pctOf(b) - pctOf(a)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (firstOf(a) - firstOf(b)) || ((+a.c || 0) - (+b.c || 0)) || ((+a.r || 0) - (+b.r || 0)) || String(a.pair || "").localeCompare(String(b.pair || "")) || String(a.type || "").localeCompare(String(b.type || "")) || String(a.col || "").localeCompare(String(b.col || ""));
+  }
+  function rankHold(a, b) {
+    return (pctOf(b) - pctOf(a)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (firstOf(a) - firstOf(b)) || rankLim(a, b);
+  }
+  function sinceOf(x) { var h = bestSince[skey(x)]; return h === undefined ? Number.MAX_SAFE_INTEGER : h; }
+  function rankPair(a, b) {
+    return (pctOf(b) - pctOf(a)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (sinceOf(a) - sinceOf(b)) || rankLim(a, b);
+  }
+  function scanPair(pair, dayArr, preArr, dayEpoch, minC, maxC, ssMin, sess, r0Only, pt, hold) {
+    var SB = ssBounds(ssMin, sess), len = SB.b - SB.a, prices = new Float64Array(len).fill(-1.0), copyEnd = Math.min(SB.b, dayArr.length);
+    var baseTs = dayEpoch + SB.a, pre, preLen, c, i, r, ci, p, prevP, pk, col, row, nc, ns, s, c1, c2, cc, fs;
+    var rowColor = new Int8Array(maxC), rowStreak = new Int16Array(maxC), rowCol = new Int32Array(maxC);
+    var nG1 = new Int32Array(maxC), nG2 = new Int32Array(maxC), nR1 = new Int32Array(maxC), nR2 = new Int32Array(maxC);
+    var fG1 = new Float64Array(maxC), fR1 = new Float64Array(maxC);
+    function cons(type, pct) {
+      var k = type + "|" + cc, tb = pt[k], pb = hold.v, o;
+      if (tb && pb && pct < tb.pct && pct < pb.pct) return;
+      o = { pair: pair, c: c, r: r, s1: 1, s2: 2, c1: c1, c2: c2, pct: pct, col: cc, type: type, sess: sess, fs: fs };
+      if (!tb || rankHold(o, tb) < 0) pt[k] = o;
+      if (!pb || rankPair(o, pb) < 0) hold.v = o;
+    }
+    if (copyEnd > SB.a) prices.set(dayArr.subarray(SB.a, copyEnd), 0);
+    pre = SB.a > 0 ? buildPre(SB.a, dayArr, preArr) : preArr;
+    preLen = pre ? pre.length : 0;
+    for (c = minC; c <= maxC; c++) {
+      rowColor.fill(0, 0, c); rowStreak.fill(0, 0, c); rowCol.fill(-2, 0, c);
+      nG1.fill(0, 0, c); nG2.fill(0, 0, c); nR1.fill(0, 0, c); nR2.fill(0, 0, c);
+      fG1.fill(0, 0, c); fR1.fill(0, 0, c);
+      row = baseTs % c; col = Math.floor(baseTs / c);
+      for (i = 0; i < len; i++) {
+        p = prices[i]; prevP = -1.0;
+        if (i >= c) prevP = prices[i - c];
+        else if (pre) { pk = preLen + i - c; if (pk >= 0 && pk < preLen) prevP = pre[pk]; }
+        if (prevP === -1.0) { nc = (p === -1.0 || i < c) ? 0 : 1; ns = nc; }
+        else if (p === -1.0) { nc = 0; ns = 0; }
+        else if (p > prevP) { nc = 1; ns = (rowCol[row] === col - 1 && rowColor[row] === 1 && rowStreak[row] > 0) ? rowStreak[row] + 1 : 1; }
+        else if (p < prevP) { nc = 2; ns = (rowCol[row] === col - 1 && rowColor[row] === 2 && rowStreak[row] > 0) ? rowStreak[row] + 1 : 1; }
+        else { nc = rowColor[row]; ns = 0; }
+        if (ns === 1 && rowStreak[row] > 0 && rowColor[row] !== 0 && rowCol[row] === col - 1) {
+          s = rowStreak[row];
+          if (rowColor[row] === 1) { nG1[row]++; if (s >= 2) nG2[row]++; }
+          else { nR1[row]++; if (s >= 2) nR2[row]++; }
+        }
+        if (ns === 1 && nc !== 0) {
+          if (nc === 1) { if (fG1[row] === 0) fG1[row] = baseTs + i; }
+          else if (fR1[row] === 0) fR1[row] = baseTs + i;
+        }
+        rowColor[row] = nc; rowStreak[row] = ns; rowCol[row] = col;
+        if (++row === c) { row = 0; col++; }
+      }
+      for (row = 0; row < c; row++) {
+        s = rowStreak[row];
+        if (s < 1 || rowColor[row] === 0) continue;
+        if (rowColor[row] === 1) { nG1[row]++; if (s >= 2) nG2[row]++; }
+        else { nR1[row]++; if (s >= 2) nR2[row]++; }
+      }
+      for (r = 0; r < c; r++) {
+        if (r0Only && r !== 0) continue;
+        for (ci = 0; ci < 2; ci++) {
+          c1 = ci === 0 ? nG1[r] : nR1[r];
+          if (c1 < 1) continue;
+          c2 = ci === 0 ? nG2[r] : nR2[r];
+          cc = ci === 0 ? "G" : "R";
+          fs = (ci === 0 ? fG1[r] : fR1[r]) || 0;
+          cons("REV", 100 - Math.round((c2 / c1) * 100));
+          cons("MOM", Math.round((c2 / c1) * 100));
+        }
+      }
+    }
+  }
+  self.onmessage = function (e) {
+    var m = e.data, t0 = Date.now(), now = m.nowS, ptAll = { REV: [], MOM: [] }, pbMap = [], pbNew = {}, pbList = [], all, cnt = { REV: 0, MOM: 0 }, used = {}, bx = [], i, k, kk, pr, o, x, pt, hold;
+    try {
+      if (!(m.minC >= 1) || !(m.maxC >= m.minC)) throw new Error("bad cycle range");
+      if (m.rsig !== rsig) { rsig = m.rsig; bestSince = {}; lsess = m.sess; }
+      else if (m.sess !== lsess) { lsess = m.sess; bestSince = {}; }
+      for (i = 0; i < m.pairs.length; i++) {
+        pr = m.pairs[i]; pt = {}; hold = { v: null };
+        scanPair(pr.pair, pr.day, pr.pre, m.dayEpoch, m.minC, m.maxC, m.ssMin, m.sess, m.r0Only, pt, hold);
+        for (k in pt) { o = pt[k]; ptAll[o.type].push(Object.assign({}, o, { first: o.fs || now })); }
+        if (hold.v) pbMap.push(hold.v);
+      }
+      for (i = 0; i < pbMap.length; i++) {
+        x = pbMap[i]; kk = skey(x); pbNew[kk] = 1;
+        if (bestSince[kk] === undefined) bestSince[kk] = now;
+        pbList.push(Object.assign({}, x, { first: x.fs || now, locked: false, since: bestSince[kk] }));
+      }
+      Object.keys(bestSince).forEach(function (bk) { if (!pbNew[bk]) delete bestSince[bk]; });
+      pbList.sort(rankPair);
+      all = ptAll.REV.concat(ptAll.MOM).sort(rankHold);
+      for (i = 0; i < all.length; i++) {
+        x = all[i];
+        if (!x || !x.pair || used[x.pair] || cnt[x.type] >= 1) continue;
+        used[x.pair] = 1; cnt[x.type]++; bx.push(x);
+      }
+      self.postMessage({ id: m.id, ok: true, dayEpoch: m.dayEpoch, sess: m.sess, rsig: m.rsig, scanned: m.pairs.length, ms: Date.now() - t0, pairBest: pbList, best: bx });
+    } catch (err) {
+      self.postMessage({ id: m.id, ok: false, err: String(err && err.message ? err.message : err) });
+    }
+  };
+}
+
+var _ls = { w: null, pending: false, id: 0, t0: 0, res: null, ms: 0, nextAt: 0, rsig: "", sess: -1, bf: -2, waitAt: 0, req: null };
+function _lsSess(nowS, ssMin) {
+  if (!(ssMin > 0)) return 0;
+  var n = Math.max(1, Math.round(1440 / ssMin)), ss = Math.round(86400 / n), ix = Math.floor((nowS % 86400) / ss);
+  return Math.max(1, Math.min(n, ix + 1));
+}
+function _lsRsig(sc, day) {
+  return [+sc.minC || 0, +sc.maxC || 0, +sc.ssMin || 0, sc.r0Only ? 1 : 0, day].join("|");
+}
+function _lsWorker() {
+  if (_ls.w) return _ls.w;
+  try {
+    var src = "(" + _lsWorkerMain.toString() + ")();";
+    _ls.w = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
+    _ls.w.onmessage = _lsOnMsg;
+    _ls.w.onerror = function () { _ls.pending = false; _ls.w = null; _ls.nextAt = Date.now() + 5000; };
+  } catch (e) { _ls.w = null; }
+  return _ls.w;
+}
+function _lsPbLoss(x) { return x.type === "MOM" ? Math.max(0, (+x.c1 || 0) - (+x.c2 || 0)) : (+x.c2 || 0); }
+function _lsPbRank(a, b) {
+  var sa = (a.since === undefined || a.since === null) ? Number.MAX_SAFE_INTEGER : +a.since;
+  var sb = (b.since === undefined || b.since === null) ? Number.MAX_SAFE_INTEGER : +b.since;
+  return ((+b.pct || 0) - (+a.pct || 0)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (_lsPbLoss(a) - _lsPbLoss(b)) || (sa - sb) || String(a.pair || "").localeCompare(String(b.pair || ""));
+}
+function _lsPush(j) {
+  if (!j || !j.scan) return;
+  var sc0 = (j.scans && j.scans.DRV) || j.scan, nowS = Math.floor(Date.now() / 1000), r = _ls.res, pb = [], bx = [], tg, ti;
+  var ageOf = function (x, extra) {
+    return Object.assign({}, x, { age: Math.max(0, nowS - (x.first || nowS)), eta: null, pk: null, boxLeft: null, boxEnd: null, miss: false, locked: false }, extra || {});
+  };
+  if (r && r.dayEpoch === currentStartTsUtc && r.rsig === _lsRsig(sc0, currentStartTsUtc)) {
+    pb = (r.pairBest || []).map(function (x) { return ageOf(x); }).sort(_lsPbRank);
+    bx = (r.best || []).map(function (x) { return ageOf(x, { view: true }); });
+  }
+  var patch = {
+    pairBest: pb,
+    boxSigs: bx,
+    scannedPairs: r ? (+r.scanned || 0) : 0,
+    pending: !!_ls.pending,
+    countdownSec: Math.max(0, Math.ceil((_ls.nextAt - Date.now()) / 1000)),
+    lastDurationMs: _ls.ms || 0,
+    ssSel: _lsSess(nowS, +sc0.ssMin)
+  };
+  tg = [j.scan, j.scans ? j.scans.DRV : null];
+  for (ti = 0; ti < tg.length; ti++) { if (tg[ti]) Object.assign(tg[ti], patch); }
+}
+function _lsOnMsg(e) {
+  var m = e.data || {}, rq = _ls.req || {}, sc = _curScan();
+  _ls.pending = false;
+  if (!m.ok) { _ls.nextAt = Date.now() + 5000; return; }
+  if (m.dayEpoch !== currentStartTsUtc) { _ls.nextAt = 0; return; }
+  _ls.res = m; _ls.rsig = m.rsig; _ls.sess = m.sess; _ls.bf = rq.bf; _ls.ms = m.ms;
+  _ls.nextAt = Date.now() + Math.max(5, +sc.scanInt || 60) * 1000;
+  _lsPush(srvState);
+  _dropClosedSigs(srvState);
+  renderTables();
+  if (window.tcRedraw) window.tcRedraw();
+}
+function _lsRun() {
+  var sc = _curScan(), w = _lsWorker(), cl = (srvState.sync && srvState.sync.closedPairs) || {}, rdy = srvState.readyPairs || [];
+  var nowS = Math.floor(Date.now() / 1000), nIdx = Math.min(86400, nowS - currentStartTsUtc + 1), use = [], list = [], tr = [], miss = 0, i, p, d, pre, pr;
+  if (!w || _ls.pending || nIdx < 1) return;
+  for (i = 0; i < rdy.length; i++) {
+    p = rdy[i];
+    if (cl[p] || !allPairData[p]) continue;
+    if (!_srvFp[p]) { miss++; continue; }
+    use.push(p);
+  }
+  if (!use.length) return;
+  if (miss > 0) {
+    if (!_ls.waitAt) _ls.waitAt = Date.now();
+    if (Date.now() - _ls.waitAt < 20000) return;
+  }
+  for (i = 0; i < use.length; i++) {
+    p = use[i];
+    d = allPairData[p].prices.slice(0, nIdx);
+    pre = _preArr(p);
+    pr = pre ? pre.slice() : null;
+    list.push({ pair: p, day: d, pre: pr });
+    tr.push(d.buffer);
+    if (pr) tr.push(pr.buffer);
+  }
+  _ls.waitAt = 0;
+  _ls.pending = true;
+  _ls.t0 = Date.now();
+  _ls.req = { rsig: _lsRsig(sc, currentStartTsUtc), sess: _lsSess(nowS, +sc.ssMin), bf: (srvState.sync && typeof srvState.sync.backfillSeq === "number") ? srvState.sync.backfillSeq : -1 };
+  try {
+    w.postMessage({ id: ++_ls.id, pairs: list, dayEpoch: currentStartTsUtc, minC: +sc.minC, maxC: +sc.maxC, ssMin: +sc.ssMin, sess: _ls.req.sess, r0Only: !!sc.r0Only, rsig: _ls.req.rsig, nowS: nowS }, tr);
+  } catch (e) { _ls.pending = false; _ls.nextAt = Date.now() + 5000; }
+}
+function _lsTick() {
+  var sc = _curScan(), nowS, rs, ss, bf;
+  if (_ls.pending) {
+    if (Date.now() - _ls.t0 > 240000) {
+      try { if (_ls.w) _ls.w.terminate(); } catch (e) {}
+      _ls.w = null;
+      _ls.pending = false;
+    }
+    return;
+  }
+  if (!sc || sc.enabled === false || !(+sc.minC > 0)) return;
+  nowS = Math.floor(Date.now() / 1000);
+  rs = _lsRsig(sc, currentStartTsUtc);
+  ss = _lsSess(nowS, +sc.ssMin);
+  bf = (srvState.sync && typeof srvState.sync.backfillSeq === "number") ? srvState.sync.backfillSeq : -1;
+  if (_ls.res && _ls.rsig !== rs) _ls.res = null;
+  if (!_ls.res || rs !== _ls.rsig || ss !== _ls.sess || bf !== _ls.bf || Date.now() >= _ls.nextAt) _lsRun();
+}
+setInterval(_lsTick, 1000);
+
 var _bfSeqSeen = -1;
 async function pollState() {
   try {
@@ -643,6 +880,7 @@ async function pollState() {
         }
       });
     }
+    _lsPush(j);
     _dropClosedSigs(j);
     if (j.sync && typeof j.sync.backfillSeq === "number" && j.sync.backfillSeq !== _bfSeqSeen) {
       if (_bfSeqSeen !== -1) ALL_PAIRS.forEach(function (p) { _srvFp[p] = 0; });
@@ -4375,7 +4613,7 @@ var MERGE_BOTTOM_BARS = true;
         if (window.tcRedraw) window.tcRedraw();
         return;
       }
-      if (act === "rescan") { _ucSend({ action: "rescan", group: _viewMode }); return; }
+      if (act === "rescan") { _ls.nextAt = 0; _lsTick(); return; }
       if (act === "auto") {
         var tgNow = _curTraderGroup();
         if (!tgNow.canTrade) return;
