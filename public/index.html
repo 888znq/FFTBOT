@@ -267,6 +267,15 @@ tr.highlight-gem>td+td{box-shadow:inset var(--bw) 0 0 var(--k);}
 #viewBar .table-wrapper{overflow:hidden;}
 #viewBar table{margin:0!important;border-spacing:0!important;}
 #viewBar tr.highlight-gem>td,#viewBar td[colspan]{height:calc(30px - 2 * var(--bw))!important;}
+.vbCell,#viewBar{display:none!important;}
+#wall-finder-pane table{border-spacing:0 1px!important;margin:0!important;}
+#wall-finder-pane tr.highlight-gem>td,#wall-finder-pane td{height:11px!important;padding-top:0!important;padding-bottom:0!important;font-size:7px!important;line-height:11px!important;letter-spacing:0!important;}
+#wall-finder-pane tr.highlight-gem>td:first-child{padding-left:6px!important;}
+#wall-finder-pane tr.highlight-gem>td:last-child{padding-right:6px!important;}
+#wall-finder-pane td:first-child *{font-size:7px!important;line-height:11px!important;}
+#wall-finder-pane td:first-child>div{gap:3px!important;}
+#wall-finder-pane .lockDot{width:4px!important;height:4px!important;margin-left:2px!important;}
+#wall-finder-pane .tables-split{max-height:46vh!important;}
 </style>
 </head>
 <body>
@@ -3956,6 +3965,13 @@ window.onload = async function () {
     });
   }
   syncActiveChartPairs();
+  setInterval(function () {
+    var vcl = document.querySelectorAll(".vbCell");
+    for (var vci = 0; vci < vcl.length; vci++) {
+      var vcp = vcl[vci].parentNode;
+      if (vcp && vcp.id !== "wall-finder-pane" && vcp.style.display !== "none") vcp.style.setProperty("display", "none", "important");
+    }
+  }, 500);
   setInterval(pollState, 1000);
   setInterval(syncActiveChartPairs, 1000);
   setTimeout(function () {
