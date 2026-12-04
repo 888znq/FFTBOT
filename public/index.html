@@ -283,8 +283,11 @@ tr.highlight-gem>td+td{box-shadow:inset var(--bw) 0 0 var(--k);}
 #main-container #wall-finder-pane .tables-split{grid-column:2;grid-row:1;max-height:none!important;min-height:0;border:var(--bw) solid var(--up);border-radius:12px;overflow:hidden;background:var(--k);}
 #tradeStrip{grid-column:1/-1;grid-row:2;}
 #rangePill{grid-column:1/-1;grid-row:3;}
-#main-container #wall-finder-pane tr.highlight-gem>td,#main-container #wall-finder-pane td{height:14px!important;font-size:9px!important;line-height:14px!important;}
-#main-container #wall-finder-pane td:first-child *{font-size:9px!important;line-height:14px!important;}
+#main-container #wall-finder-pane .table-wrapper{overflow:hidden!important;}
+#main-container #wall-finder-pane table{height:100%!important;}
+#main-container #wall-finder-pane tr.highlight-gem>td,#main-container #wall-finder-pane td{height:1px!important;font-size:clamp(6px,1.2vh,10px)!important;line-height:1!important;padding-top:0!important;padding-bottom:0!important;}
+#main-container #wall-finder-pane td:first-child *{font-size:clamp(6px,1.2vh,10px)!important;line-height:1!important;}
+#main-container #wall-finder-pane tr:not(.highlight-gem)>td{background:var(--k);box-shadow:inset 0 0 0 1px rgba(var(--up-rgb),.18);}
 }
 </style>
 </head>
@@ -742,6 +745,13 @@ function _fmtAge(s) {
 function _isBuyDir(x) {
   return !!x && ((x.type === "REV" && x.col === "R") || (x.type === "MOM" && x.col === "G"));
 }
+function _blankRowsHtml(n) {
+  var bh = "";
+  for (var bi = 0; bi < n; bi++) {
+    bh += '<tr class="blankRow"><td style="width:30%;"></td><td style="width:9%;"></td><td style="width:9%;"></td><td style="width:17%;"></td><td style="width:11%;"></td><td style="width:11%;"></td><td style="width:13%;"></td></tr>';
+  }
+  return bh;
+}
 function buildRowsHtml(list, lockSigs, isBuy, cap) {
   var sc0 = _curScan();
   if (!list || !list.length) {
@@ -755,7 +765,7 @@ function buildRowsHtml(list, lockSigs, isBuy, cap) {
     var msg = (bf && bf.active && grpRdy < curP.length)
       ? ("SERVER BACKFILL " + bf.pct + "% (" + grpRdy + "/" + curP.length + ") ...")
       : (sc0.enabled === false ? "CATEGORY SCAN IS OFF" : ((+sc0.scannedPairs || 0) > 0 ? "NO SIGNAL FOUND" : "WAITING FOR SERVER SCAN..."));
-    return '<tr><td colspan="7" style="text-align:center;padding:16px;">' + msg + '</td></tr>';
+    return '<tr><td colspan="7" style="text-align:center;padding:0;">' + msg + '</td></tr>' + _blankRowsHtml((ALL_PAIRS.length || 37) - 1);
   }
   var lockArr = Array.isArray(lockSigs) ? lockSigs : (lockSigs ? [lockSigs] : []);
   var lockMap = {};
@@ -783,7 +793,7 @@ function buildRowsHtml(list, lockSigs, isBuy, cap) {
       '<td style="width:11%;text-align:center;">' + d.c1 + '</td>' +
       '<td style="width:11%;text-align:center;">' + d.c2 + '</td>' +
       '<td style="width:13%;text-align:center;">' + d.pct + '%</td></tr>';
-  }).join("");
+  }).join("") + _blankRowsHtml((ALL_PAIRS.length || 37) - rows.length);
 }
 
 var _autoSwOn = true;
