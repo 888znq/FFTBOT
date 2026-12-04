@@ -8,7 +8,7 @@ const DV_APP = (process.env.DERIV_APP_ID || "33VdMoKptaW40mOpanwBg").trim();
 const DV_TOK = (process.env.DERIV_API_TOKEN || "pat_4b2171c2b96c25dd073fe246d5111b37325fb67a07b50aa887c384b7c181175f").trim();
 
 // Master switch: set to true to re-enable DRV/MTL auto-trading (placing orders).
-const AUTO_TRADE_ENABLED = true;
+const AUTO_TRADE_ENABLED = false;
 
 const TR_FB_BASE = (process.env.SESSIONS_FB_URL || "https://system-data-bf026-default-rtdb.asia-southeast1.firebasedatabase.app/wallspectrum_1s_sessions") + "/TRADES/DRV";
 
@@ -809,6 +809,7 @@ function createTrader(ctx) {
     var allSc = (ctx.scanners && ctx.scanners.DRV) || ctx.scanner;
     var allDur = Math.round(allSc && allSc.cfg ? allSc.cfg.minC : 60) || 60;
     const pl = ctx.pairs.slice();
+    if (!AUTO_TRADE_ENABLED || !pl.length) return;
     const got = {};
     let nGot = 0, done = false, ws = null, t = null;
 
@@ -859,7 +860,7 @@ function createTrader(ctx) {
       dv.stake = Math.round(Number(drvVals.stake || 0.35) * 100) / 100;
       addLog("Active settings loaded (" + dv.mode.toUpperCase() + ", stake " + dv.stake.toFixed(2) + ")", "SYS");
     }
-    await connect(dv.mode);
+    if (AUTO_TRADE_ENABLED) await connect(dv.mode);
     fetchPayouts();
     setInterval(autoTick, 500).unref();
     setInterval(fetchPayouts, 60000).unref();
@@ -868,6 +869,9 @@ function createTrader(ctx) {
   async function handleControl(body) {
     const action = body && body.action;
     var group = "DRV";
+    if (!AUTO_TRADE_ENABLED && (action === "toggle_mode" || action === "set_mode")) {
+      return { ok: false, error: "Trading is disabled on the server" };
+    }
     if (action === "set_settings") {
       if (!ctx.settings) return { ok: false, error: "Settings engine unavailable" };
       const patch = (body.patch && typeof body.patch === "object") ? body.patch : ((body.settings && typeof body.settings === "object") ? body.settings : body);
@@ -934,7 +938,7 @@ function createTrader(ctx) {
       auto: AUTO_TRADE_ENABLED && !!drvCfg.auto,
       stake: Number(drvCfg.stake || 0.35),
       groups: {
-        DRV: { canTrade: true, auto: AUTO_TRADE_ENABLED && !!drvCfg.auto, stake: Number(drvCfg.stake || 0.35) }
+        DRV: { canTrade: AUTO_TRADE_ENABLED, auto: AUTO_TRADE_ENABLED && !!drvCfg.auto, stake: Number(drvCfg.stake || 0.35) }
       },
       bal: dv.bal,
       cur: dv.cur,

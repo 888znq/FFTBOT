@@ -15,10 +15,12 @@ const WS_URL = "wss://api.derivws.com/trading/v1/options/ws/public?app_id=1089";
 const DAY_SECS = 86400, PRE_ROLL_SECS = 900, CHUNK_SECS = 4999, BACKFILL_CONCURRENCY = 3;
 const FX_CLOSE_SEC = 20 * 3600 + 56 * 60, FX_OPEN_SUN_SEC = 86400;
 
-// Pair groups: only the 8 Deriv 1HZ volatility pairs (DRV) are fetched
-const DRV_PAIRS = [
+// Pair groups: set DRV_ENABLED to true to bring the 8 Deriv 1HZ volatility pairs (DRV) back
+const DRV_ENABLED = false;
+const DRV_PAIRS_FULL = [
   "1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V"
 ];
+const DRV_PAIRS = DRV_ENABLED ? DRV_PAIRS_FULL : [];
 // TEMP: set VIEW_ENABLED to true to bring the 29 view pairs back (fetch, scan and show)
 const VIEW_ENABLED = true;
 const VIEW_PAIRS_FULL = [

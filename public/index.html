@@ -298,6 +298,7 @@ tr.highlight-gem>td+td{box-shadow:inset var(--bw) 0 0 var(--k);}
 #main-container #wall-finder-pane tr:not(.highlight-gem)>td{background:var(--k);box-shadow:inset 0 0 0 1px rgba(var(--up-rgb),.18);}
 }
 #wall-finder-pane{--tb-r:4px;--tb-base:#0C1236;--tb-ln:rgba(157,176,245,.11);--tb-ink:#070B20;--tb-gold:#FFC247;}
+#tradeStrip,#dayPanel{display:none!important;}
 #wall-finder-pane tr.row-green{--rc:#19D98B;--rc-rgb:25,217,139;--rt:#5CF2B4;}
 #wall-finder-pane tr.row-red{--rc:#FF4D6A;--rc-rgb:255,77,106;--rt:#FF8DA1;}
 #wall-finder-pane tr.highlight-gem{--t1:.45;--t2:.45;--t3:.45;--sh:.07;--ring:transparent;--tm:#F4F7FF;--tq:rgba(244,247,255,.82);--tn:#F4F7FF;}
@@ -391,9 +392,7 @@ var TICK_SERVER = (/^https?:/.test(location.protocol) && !/github\.io|localhost|
   : "https://tck-iy0g.onrender.com";
 
 var MTL_PAIRS = [];
-var ALL_PAIRS = MTL_PAIRS.concat([
-  "1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V"
-]);
+var ALL_PAIRS = MTL_PAIRS.concat([]);
 var _viewModes = ["DRV"];
 var _viewMode = "DRV";
 var _allView = { buy: null, sell: null };
@@ -415,7 +414,7 @@ var srvState = {
   trader: {
     ready: false, mode: "demo", auto: false, stake: 0.50,
     groups: {
-      DRV: { canTrade: true, auto: true, stake: 0.35 }
+      DRV: { canTrade: false, auto: false, stake: 0.35 }
     },
     bal: { demo: null, real: null }, cur: { demo: "USD", real: "USD" }
   },
@@ -460,7 +459,7 @@ function _curSchema() {
 function _curTraderGroup() {
   var tg = srvState.trader && srvState.trader.groups;
   if (tg && tg.DRV) return tg.DRV;
-  return { canTrade: true, auto: true, stake: 0.35 };
+  return { canTrade: false, auto: false, stake: 0.35 };
 }
 function _syncViewParams() {
   var sc = _curScan();
@@ -3852,7 +3851,7 @@ var MERGE_BOTTOM_BARS = true;
     if (_viewMode === "ALL") {
       return { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, log: 1 };
     }
-    return { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, stake: 1, bal: 1, log: 1 };
+    return { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, log: 1 };
   }
   var _ucBuiltIn = {
     enabled: 1, mode: 1, auto: 1, stake: 1, minC: 1, maxC: 1, scanInt: 1,
