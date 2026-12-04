@@ -2726,24 +2726,10 @@ document.addEventListener("keydown", function (e) {
       ctx.fillText(tcFmt(a + (end - a) * k / 4, true), x0 + plotW * k / 4, y1 + 10);
     }
     for (i = 0; i < ser.length; i++) {
-      var smV = ser[i].v, smW = Math.max(3, Math.round(K / 50)), smP, smK, smJ, smS, smN, smO;
-      for (smP = 0; smP < 2; smP++) {
-        smO = new Array(K);
-        for (smK = 0; smK < K; smK++) {
-          smS = 0; smN = 0;
-          for (smJ = Math.max(0, smK - smW); smJ <= Math.min(K - 1, smK + smW); smJ++) { smS += smV[smJ]; smN++; }
-          smO[smK] = smS / smN;
-        }
-        smV = smO;
+      ctx.strokeStyle = ser[i].col; ctx.lineWidth = 1.4; ctx.lineJoin = "round"; ctx.beginPath();
+      for (k = 0; k < K; k++) {
+        if (k) ctx.lineTo(xOf(k), yOf(ser[i].v[k])); else ctx.moveTo(xOf(0), yOf(ser[i].v[0]));
       }
-      smV[0] = ser[i].v[0];
-      smV[K - 1] = ser[i].v[K - 1];
-      ctx.strokeStyle = ser[i].col; ctx.lineWidth = 1.4; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.beginPath();
-      ctx.moveTo(xOf(0), yOf(smV[0]));
-      for (k = 1; k < K - 1; k++) {
-        ctx.quadraticCurveTo(xOf(k), yOf(smV[k]), (xOf(k) + xOf(k + 1)) / 2, (yOf(smV[k]) + yOf(smV[k + 1])) / 2);
-      }
-      ctx.lineTo(xOf(K - 1), yOf(smV[K - 1]));
       ctx.stroke();
       ctx.beginPath(); ctx.arc(xOf(K - 1), yOf(ser[i].v[K - 1]), 3, 0, 6.283); ctx.fillStyle = ser[i].col; ctx.fill();
     }
@@ -3114,7 +3100,7 @@ document.addEventListener("keydown", function (e) {
   function tcDraw() { if (!TC._rq) TC._rq = requestAnimationFrame(function () { TC._rq = 0; tcDrawNow(); }); }
   window.tcRedraw = tcDraw;
   window._tcCorr = true;
-  window._tcCorrMode = 1;
+  window._tcCorrMode = 0;
   (function () {
     var host = TC.wrap;
     if (!host) return;
