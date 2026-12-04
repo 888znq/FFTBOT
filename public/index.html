@@ -1327,6 +1327,7 @@ function renderTables() {
     _chartSig = cd ? _allView[cd] : null;
     _chartLocked = false;
     document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(allRows, _chartSig ? [_chartSig] : [], null, dsSigs ? Math.max(1, allRows.length) : topLimit * 2);
+    if (window._brkAuto) { try { window._brkAuto(allRows); } catch (eBrk2) {} }
     return;
   }
   var pt = sc.pairTop || {};
@@ -1375,9 +1376,10 @@ function renderTables() {
   }
   if (!cs) cs = topLk;
   _chartSig = cs;
-  _chartLocked = !!cs && !!lockedKeyMap[_sigKey(cs)];
-  document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(pairRows, cs ? [cs] : [], null, Math.max(1, pairRows.length));
-  var momBodyEl = document.getElementById("peaksTableBodyMom");
+_chartLocked = !!cs && !!lockedKeyMap[_sigKey(cs)];
+document.getElementById("peaksTableBodyRev").innerHTML = buildRowsHtml(pairRows, cs ? [cs] : [], null, Math.max(1, pairRows.length));
+if (window._brkAuto) { try { window._brkAuto(pairRows); } catch (eBrk1) {} }
+var momBodyEl = document.getElementById("peaksTableBodyMom");
   if (momBodyEl) {
     var momColEl = momBodyEl.closest ? momBodyEl.closest(".table-col") : null;
     if (momColEl) momColEl.style.display = "none";
@@ -1423,12 +1425,54 @@ function renderTables() {
       try { w.postMessage(msg, "*"); } catch (e2) {}
     }
   }
-  function _brkSend(pair) {
-    var clean = _brkClean(pair);
-    if (!clean) return;
-    if (_brk.last !== clean) { _brk.last = clean; _brkCopy(clean); }
-    _brkPost({ trinityOS_pair: clean });
+  var BRK_FRESH = 25;
+  var _brkDone = {}, _brkDoneN = 0;
+  function _brkBoxStart(x) {
+    if (!x) return null;
+    var be = x.boxEnd;
+    if (be === null || be === undefined || !isFinite(+be)) return null;
+    var c = +x.c || 0;
+    if (!(c > 0)) return null;
+    return currentStartTsUtc + (+be) - c;
   }
+  function _brkManualId(sig) {
+    var bs = _brkBoxStart(sig);
+    return _sigKey(sig) + "|" + (bs === null ? 0 : bs) + "|M" + Date.now();
+  }
+  function _brkSend(sig, sigId) {
+    if (!sig || !sig.pair) return;
+    var clean = _brkClean(sig.pair);
+    if (!clean) return;
+    var dir = _isBuyDir(sig) ? "BUY" : "SELL";
+    if (_brk.last !== clean) { _brk.last = clean; _brkCopy(clean); }
+    _brkPost({ trinityOS_pair: clean, trinityOS_dir: dir, forecast: dir, sigId: String(sigId || _brkManualId(sig)) });
+  }
+  function _brkPrune(nowS) {
+    var k;
+    for (k in _brkDone) {
+      if (nowS - _brkDone[k] > 3600) { delete _brkDone[k]; _brkDoneN--; }
+    }
+  }
+  function _brkAuto(rows) {
+    if (!Array.isArray(rows) || !rows.length) return;
+    var nowS = Math.floor(Date.now() / 1000), i, x, bs, lf, id;
+    for (i = 0; i < rows.length; i++) {
+      x = rows[i];
+      if (!x || !x.pair || x.pk !== "FIRED") continue;
+      bs = _brkBoxStart(x);
+      if (bs === null) continue;
+      if (nowS - bs > BRK_FRESH || nowS < bs - 2) continue;
+      lf = _sigBoxLeft(x);
+      if (lf === null || !(lf > 0)) continue;
+      id = _sigKey(x) + "|" + bs;
+      if (_brkDone[id]) continue;
+      _brkDone[id] = nowS;
+      _brkDoneN++;
+      if (_brkDoneN > 300) _brkPrune(nowS);
+      try { _brkSend(x, id); } catch (eSend) {}
+    }
+  }
+  window._brkAuto = _brkAuto;
   function bindAllRowClick(tbodyId) {
     var tb = document.getElementById(tbodyId);
     if (!tb) return;
@@ -1438,7 +1482,7 @@ function renderTables() {
       var k = tr.getAttribute("data-k");
       var sig = k && window._wpTmrMap ? window._wpTmrMap[k] : null;
       if (!sig) return;
-      try { _brkSend(sig.pair); } catch (e) {}
+      try { _brkSend(sig, _brkManualId(sig)); } catch (e) {}
       var isBuy = tr.classList.contains("row-green");
       if (_viewMode === "ALL") {
         _allView[isBuy ? "buy" : "sell"] = sig;
