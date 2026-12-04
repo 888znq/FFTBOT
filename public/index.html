@@ -739,14 +739,14 @@ function _lsWorkerMain() {
         if (!x || !x.pair || used[x.pair] || cnt[x.type] >= 1) continue;
         used[x.pair] = 1; cnt[x.type]++; bx.push(x);
       }
-      self.postMessage({ id: m.id, ok: true, dayEpoch: m.dayEpoch, sess: m.sess, rsig: m.rsig, scanned: m.pairs.length, ms: Date.now() - t0, pairBest: pbList, best: bx });
+      self.postMessage({ id: m.id, ok: true, dayEpoch: m.dayEpoch, sess: m.sess, rsig: m.rsig, scanned: m.pairs.length, ms: Date.now() - t0, pairBest: pbList, best: bx, cand: all });
     } catch (err) {
       self.postMessage({ id: m.id, ok: false, err: String(err && err.message ? err.message : err) });
     }
   };
 }
 
-var _ls = { w: null, pending: false, id: 0, t0: 0, res: null, ms: 0, nextAt: 0, rsig: "", sess: -1, bf: -2, waitAt: 0, req: null };
+var _ls = { w: null, ws: [], url: "", asg: {}, parts: null, left: 0, pending: false, id: 0, t0: 0, res: null, ms: 0, nextAt: 0, rsig: "", sess: -1, bf: -2, waitAt: 0, req: null };
 function _lsSess(nowS, ssMin) {
   var w = ssMin > 0 ? ssMin : 1200, n = Math.max(1, Math.round(1200 / w)), ss = Math.round(72000 / n), ix = Math.floor(((nowS % 86400) - 1800) / ss);
   return Math.max(1, Math.min(n, ix + 1));
@@ -754,15 +754,78 @@ function _lsSess(nowS, ssMin) {
 function _lsRsig(sc, day) {
   return [+sc.minC || 0, +sc.maxC || 0, +sc.ssMin || 0, sc.r0Only ? 1 : 0, day].join("|");
 }
+function _lsCores() {
+  var hc = 0;
+  try { hc = +navigator.hardwareConcurrency || 0; } catch (e) {}
+  return Math.max(1, (hc || 2) - 1);
+}
+function _lsKill() {
+  var i;
+  for (i = 0; i < _ls.ws.length; i++) {
+    try { _ls.ws[i].terminate(); } catch (e) {}
+  }
+  _ls.ws = [];
+  _ls.asg = {};
+  _ls.w = null;
+}
+function _lsOnErr() {
+  _lsKill();
+  _ls.parts = null;
+  _ls.pending = false;
+  _ls.nextAt = Date.now() + 5000;
+}
+function _lsPool(n) {
+  var w;
+  n = Math.max(1, Math.min(_lsCores(), n || 1));
+  if (!_ls.url) {
+    try { _ls.url = URL.createObjectURL(new Blob(["(" + _lsWorkerMain.toString() + ")();"], { type: "text/javascript" })); } catch (e) { return _ls.ws; }
+  }
+  while (_ls.ws.length < n) {
+    try {
+      w = new Worker(_ls.url);
+      w.onmessage = _lsPart;
+      w.onerror = _lsOnErr;
+      _ls.ws.push(w);
+    } catch (e) { break; }
+  }
+  _ls.w = _ls.ws[0] || null;
+  return _ls.ws;
+}
 function _lsWorker() {
-  if (_ls.w) return _ls.w;
-  try {
-    var src = "(" + _lsWorkerMain.toString() + ")();";
-    _ls.w = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
-    _ls.w.onmessage = _lsOnMsg;
-    _ls.w.onerror = function () { _ls.pending = false; _ls.w = null; _ls.nextAt = Date.now() + 5000; };
-  } catch (e) { _ls.w = null; }
-  return _ls.w;
+  return _lsPool(1)[0] || null;
+}
+function _lsPart(e) {
+  var m = e.data || {}, ps = _ls.parts;
+  if (!ps || !_ls.pending || m.id !== _ls.id) return;
+  if (!m.ok) { _ls.parts = null; _lsOnMsg({ data: m }); return; }
+  ps.push(m);
+  if (ps.length < _ls.left) return;
+  _ls.parts = null;
+  _lsOnMsg({ data: _lsMerge(ps) });
+}
+function _lsHoldRank(a, b) {
+  var fa = (a.first || a.fs) || Number.MAX_SAFE_INTEGER, fb = (b.first || b.fs) || Number.MAX_SAFE_INTEGER;
+  return ((+b.pct || 0) - (+a.pct || 0)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (_lsPbLoss(a) - _lsPbLoss(b)) || (fa - fb) || ((+a.c || 0) - (+b.c || 0)) || ((+a.r || 0) - (+b.r || 0)) || String(a.pair || "").localeCompare(String(b.pair || "")) || String(a.type || "").localeCompare(String(b.type || "")) || String(a.col || "").localeCompare(String(b.col || ""));
+}
+function _lsMerge(ps) {
+  var pb = [], cd = [], bx = [], used = {}, cnt = {}, sc = 0, i, j, q, a1, a2, x;
+  for (i = 0; i < ps.length; i++) {
+    q = ps[i];
+    a1 = q.pairBest || [];
+    a2 = q.cand || [];
+    for (j = 0; j < a1.length; j++) pb.push(a1[j]);
+    for (j = 0; j < a2.length; j++) cd.push(a2[j]);
+    sc += +q.scanned || 0;
+  }
+  cd.sort(_lsHoldRank);
+  for (i = 0; i < cd.length; i++) {
+    x = cd[i];
+    if (!x || !x.pair || used[x.pair] || cnt[x.type]) continue;
+    used[x.pair] = 1;
+    cnt[x.type] = 1;
+    bx.push(x);
+  }
+  return { id: ps[0].id, ok: true, dayEpoch: ps[0].dayEpoch, sess: ps[0].sess, rsig: ps[0].rsig, scanned: sc, ms: Date.now() - _ls.t0, pairBest: pb, best: bx };
 }
 function _lsPbLoss(x) { return x.type === "MOM" ? Math.max(0, (+x.c1 || 0) - (+x.c2 || 0)) : (+x.c2 || 0); }
 function _lsPbRank(a, b) {
@@ -805,9 +868,9 @@ function _lsOnMsg(e) {
   if (window.tcRedraw) window.tcRedraw();
 }
 function _lsRun() {
-  var sc = _curScan(), w = _lsWorker(), cl = (srvState.sync && srvState.sync.closedPairs) || {}, rdy = srvState.readyPairs || [];
-  var nowS = Math.floor(Date.now() / 1000), nIdx = Math.min(86400, nowS - currentStartTsUtc + 1), use = [], list = [], tr = [], miss = 0, i, p, d, pre, pr;
-  if (!w || _ls.pending || nIdx < 1) return;
+  var sc = _curScan(), ws, nw, cl = (srvState.sync && srvState.sync.closedPairs) || {}, rdy = srvState.readyPairs || [];
+  var nowS = Math.floor(Date.now() / 1000), nIdx = Math.min(86400, nowS - currentStartTsUtc + 1), use = [], grp = [], trs = [], cnt = [], miss = 0, i, k, p, d, pre, pr, wi, rid;
+  if (_ls.pending || nIdx < 1) return;
   for (i = 0; i < rdy.length; i++) {
     p = rdy[i];
     if (cl[p] || !allPairData[p]) continue;
@@ -819,29 +882,51 @@ function _lsRun() {
     if (!_ls.waitAt) _ls.waitAt = Date.now();
     if (Date.now() - _ls.waitAt < 20000) return;
   }
+  ws = _lsPool(use.length);
+  nw = ws.length;
+  if (!nw) return;
+  for (wi = 0; wi < nw; wi++) { cnt[wi] = 0; grp[wi] = []; trs[wi] = []; }
+  for (i = 0; i < use.length; i++) {
+    wi = _ls.asg[use[i]];
+    if (wi !== undefined && wi < nw) cnt[wi]++;
+  }
   for (i = 0; i < use.length; i++) {
     p = use[i];
+    wi = _ls.asg[p];
+    if (wi === undefined || wi >= nw) {
+      wi = 0;
+      for (k = 1; k < nw; k++) { if (cnt[k] < cnt[wi]) wi = k; }
+      _ls.asg[p] = wi;
+      cnt[wi]++;
+    }
     d = allPairData[p].prices.slice(0, nIdx);
     pre = _preArr(p);
     pr = pre ? pre.slice() : null;
-    list.push({ pair: p, day: d, pre: pr });
-    tr.push(d.buffer);
-    if (pr) tr.push(pr.buffer);
+    grp[wi].push({ pair: p, day: d, pre: pr });
+    trs[wi].push(d.buffer);
+    if (pr) trs[wi].push(pr.buffer);
   }
   _ls.waitAt = 0;
   _ls.pending = true;
   _ls.t0 = Date.now();
   _ls.req = { rsig: _lsRsig(sc, currentStartTsUtc), sess: _lsSess(nowS, +sc.ssMin), bf: (srvState.sync && typeof srvState.sync.backfillSeq === "number") ? srvState.sync.backfillSeq : -1 };
+  rid = ++_ls.id;
+  _ls.parts = [];
+  _ls.left = 0;
+  for (wi = 0; wi < nw; wi++) { if (grp[wi].length) _ls.left++; }
   try {
-    w.postMessage({ id: ++_ls.id, pairs: list, dayEpoch: currentStartTsUtc, minC: +sc.minC, maxC: +sc.maxC, ssMin: +sc.ssMin, sess: _ls.req.sess, r0Only: !!sc.r0Only, rsig: _ls.req.rsig, nowS: nowS }, tr);
-  } catch (e) { _ls.pending = false; _ls.nextAt = Date.now() + 5000; }
+    for (wi = 0; wi < nw; wi++) {
+      if (!grp[wi].length) continue;
+      ws[wi].postMessage({ id: rid, pairs: grp[wi], dayEpoch: currentStartTsUtc, minC: +sc.minC, maxC: +sc.maxC, ssMin: +sc.ssMin, sess: _ls.req.sess, r0Only: !!sc.r0Only, rsig: _ls.req.rsig, nowS: nowS }, trs[wi]);
+    }
+  } catch (e) { _lsKill(); _ls.parts = null; _ls.pending = false; _ls.nextAt = Date.now() + 5000; }
 }
 function _lsTick() {
   var sc = _curScan(), nowS, rs, ss, bf;
   if (_ls.pending) {
     if (Date.now() - _ls.t0 > 240000) {
-      try { if (_ls.w) _ls.w.terminate(); } catch (e) {}
-      _ls.w = null;
+      _lsKill();
+      _ls.parts = null;
       _ls.pending = false;
     }
     return;
