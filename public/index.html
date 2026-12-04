@@ -2726,22 +2726,26 @@ document.addEventListener("keydown", function (e) {
       ctx.fillText(tcFmt(a + (end - a) * k / 4, true), x0 + plotW * k / 4, y1 + 10);
     }
     for (i = 0; i < ser.length; i++) {
-      var arX0 = xOf(0), arY0 = yOf(ser[i].v[0]), arX1 = xOf(K - 1), arY1 = yOf(ser[i].v[K - 1]);
-      var arDx = arX1 - arX0, arDy = arY1 - arY0, arL = Math.sqrt(arDx * arDx + arDy * arDy);
-      if (!(arL > 1)) continue;
-      var arUx = arDx / arL, arUy = arDy / arL, arH = Math.min(11, arL * 0.5);
-      var arBx = arX1 - arUx * arH, arBy = arY1 - arUy * arH, arPx = -arUy, arPy = arUx;
-      ctx.fillStyle = ser[i].col;
-      ctx.beginPath();
-      ctx.moveTo(arX0 + arPx * 1.1, arY0 + arPy * 1.1);
-      ctx.lineTo(arBx + arPx * 1.1, arBy + arPy * 1.1);
-      ctx.lineTo(arBx + arPx * 4.5, arBy + arPy * 4.5);
-      ctx.lineTo(arX1, arY1);
-      ctx.lineTo(arBx - arPx * 4.5, arBy - arPy * 4.5);
-      ctx.lineTo(arBx - arPx * 1.1, arBy - arPy * 1.1);
-      ctx.lineTo(arX0 - arPx * 1.1, arY0 - arPy * 1.1);
-      ctx.closePath();
-      ctx.fill();
+      var smV = ser[i].v, smW = Math.max(3, Math.round(K / 50)), smP, smK, smJ, smS, smN, smO;
+      for (smP = 0; smP < 2; smP++) {
+        smO = new Array(K);
+        for (smK = 0; smK < K; smK++) {
+          smS = 0; smN = 0;
+          for (smJ = Math.max(0, smK - smW); smJ <= Math.min(K - 1, smK + smW); smJ++) { smS += smV[smJ]; smN++; }
+          smO[smK] = smS / smN;
+        }
+        smV = smO;
+      }
+      smV[0] = ser[i].v[0];
+      smV[K - 1] = ser[i].v[K - 1];
+      ctx.strokeStyle = ser[i].col; ctx.lineWidth = 1.4; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.beginPath();
+      ctx.moveTo(xOf(0), yOf(smV[0]));
+      for (k = 1; k < K - 1; k++) {
+        ctx.quadraticCurveTo(xOf(k), yOf(smV[k]), (xOf(k) + xOf(k + 1)) / 2, (yOf(smV[k]) + yOf(smV[k + 1])) / 2);
+      }
+      ctx.lineTo(xOf(K - 1), yOf(smV[K - 1]));
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(xOf(K - 1), yOf(ser[i].v[K - 1]), 3, 0, 6.283); ctx.fillStyle = ser[i].col; ctx.fill();
     }
     if (HIDE_CORR_LEGEND) {
       var lbA = [], lbI, lbMin = 16;
