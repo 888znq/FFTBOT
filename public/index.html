@@ -276,6 +276,16 @@ tr.highlight-gem>td+td{box-shadow:inset var(--bw) 0 0 var(--k);}
 #wall-finder-pane td:first-child>div{gap:3px!important;}
 #wall-finder-pane .lockDot{width:4px!important;height:4px!important;margin-left:2px!important;}
 #wall-finder-pane .tables-split{max-height:46vh!important;}
+@media(min-width:701px){
+#main-container{grid-template-columns:minmax(0,1fr) clamp(300px,27vw,440px)!important;grid-template-rows:minmax(0,1fr) auto auto!important;}
+#wall-finder-pane{display:contents!important;}
+#canvas-viewport{grid-column:1;grid-row:1;}
+#main-container #wall-finder-pane .tables-split{grid-column:2;grid-row:1;max-height:none!important;min-height:0;}
+#tradeStrip{grid-column:1/-1;grid-row:2;}
+#rangePill{grid-column:1/-1;grid-row:3;}
+#main-container #wall-finder-pane tr.highlight-gem>td,#main-container #wall-finder-pane td{height:14px!important;font-size:9px!important;line-height:14px!important;}
+#main-container #wall-finder-pane td:first-child *{font-size:9px!important;line-height:14px!important;}
+}
 </style>
 </head>
 <body>
