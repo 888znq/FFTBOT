@@ -20,7 +20,7 @@ const DRV_PAIRS = [
   "1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V"
 ];
 // TEMP: set VIEW_ENABLED to true to bring the 29 view pairs back (fetch, scan and show)
-const VIEW_ENABLED = false;
+const VIEW_ENABLED = true;
 const VIEW_PAIRS_FULL = [
   "frxAUDCAD", "frxAUDCHF", "frxAUDJPY", "frxAUDNZD", "frxAUDUSD",
   "cryBTCUSD", "cryETHUSD",
@@ -588,6 +588,23 @@ const server = http.createServer(async (req, res) => {
       ? { type: dsType, lvl: dsLvl, plus: u.searchParams.get("dp") === "1" }
       : null;
     const drvSnap = scanners.DRV.getSnapshot(dsOpt || undefined);
+    if (VIEW_ENABLED && scannerView.cfg.enabled && Array.isArray(scannerView.state.pairBest)) {
+      var pbNow = nowSec();
+      var pbLoss = function (x) { return x.type === "MOM" ? Math.max(0, (+x.c1 || 0) - (+x.c2 || 0)) : (+x.c2 || 0); };
+      var pbSince = function (x) { return (x.since === undefined || x.since === null) ? Number.MAX_SAFE_INTEGER : +x.since; };
+      var pbRank = function (a, b) {
+        return ((+b.pct || 0) - (+a.pct || 0))
+          || ((+b.c1 || 0) - (+a.c1 || 0))
+          || (pbLoss(a) - pbLoss(b))
+          || (pbSince(a) - pbSince(b))
+          || String(a.pair || "").localeCompare(String(b.pair || ""));
+      };
+      var pbOwn = Array.isArray(drvSnap.pairBest) ? drvSnap.pairBest : [];
+      var pbView = scannerView.state.pairBest.map(function (x) {
+        return Object.assign({}, x, { locked: false, age: Math.max(0, pbNow - (x.first || pbNow)), eta: null, pk: null, boxLeft: null, boxEnd: null, miss: false });
+      });
+      drvSnap.pairBest = pbOwn.concat(pbView).sort(pbRank);
+    }
     var syncNow = nowSec();
     var syncFxClosed = fxClosedAt(syncNow);
     var syncedCount = 0;
