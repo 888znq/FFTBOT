@@ -701,6 +701,7 @@ function syncActiveChartPairs() {
     (Array.isArray(lk.sells) ? lk.sells.slice(0, lim) : [lk.sell]).forEach(function (x) { if (x) addP(x.pair); });
   }
   if (_chartSig) addP(_chartSig.pair);
+  if (window._tcFocusPair && allPairData[window._tcFocusPair]) addP(window._tcFocusPair);
   var topCap = _viewMode === "ALL" ? 12 : 16;
   (sc.buyTop || []).slice(0, topCap).forEach(function (x) { if (x) addP(x.pair); });
   (sc.sellTop || []).slice(0, topCap).forEach(function (x) { if (x) addP(x.pair); });
@@ -2608,7 +2609,7 @@ document.addEventListener("keydown", function (e) {
   function tcCorrDraw(ctx, W, H, dpr) {
     var sc = _curScan(), pl = (Array.isArray(sc.gridPairs) && sc.gridPairs.length) ? sc.gridPairs : _curPairs();
     var plAll = pl, fcP = window._tcFocusPair || "";
-    if (fcP && plAll.indexOf(fcP) >= 0) pl = [fcP];
+    if (fcP && (plAll.indexOf(fcP) >= 0 || allPairData[fcP])) pl = [fcP];
     else {
       var lkCl = (srvState.sync && srvState.sync.closedPairs) || {}, lkUse = (Array.isArray(sc.chartPairs) ? sc.chartPairs : []).filter(function (lp) { return plAll.indexOf(lp) >= 0 && !lkCl[lp]; });
       if (lkUse.length) pl = pl.filter(function (lp2) { return lkUse.indexOf(lp2) >= 0; });
