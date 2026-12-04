@@ -600,7 +600,8 @@ const server = http.createServer(async (req, res) => {
       };
       var pbOwn = Array.isArray(drvSnap.pairBest) ? drvSnap.pairBest : [];
       var pbView = scannerView.state.pairBest.map(function (x) {
-        return Object.assign({}, x, { locked: false, age: Math.max(0, pbNow - (x.first || pbNow)), eta: null, pk: null, boxLeft: null, boxEnd: null, miss: false });
+        var pvPl = (typeof scannerView.planOf === "function") ? scannerView.planOf(x, pbNow) : null;
+        return Object.assign({}, x, { locked: false, age: Math.max(0, pbNow - (x.first || pbNow)), eta: pvPl ? pvPl.eta : null, pk: pvPl ? pvPl.pk : null, boxLeft: pvPl ? pvPl.boxLeft : null, boxEnd: pvPl ? pvPl.boxEnd : null, miss: pvPl ? !!pvPl.miss : false });
       });
       drvSnap.pairBest = pbOwn.concat(pbView).sort(pbRank);
       var vbxBest = scannerView.getBest();

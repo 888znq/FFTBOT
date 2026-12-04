@@ -840,7 +840,12 @@ function _lsPush(j) {
   if (!j || !j.scan) return;
   var sc0 = (j.scans && j.scans.DRV) || j.scan, nowS = Math.floor(Date.now() / 1000), r = _ls.res, pb = [], bx = [], tg, ti;
   var ageOf = function (x, extra) {
-    return Object.assign({}, x, { age: Math.max(0, nowS - (x.first || nowS)), eta: null, pk: null, boxLeft: null, boxEnd: null, miss: false, locked: false }, extra || {});
+    var pl = null, pkV = null, etaV = null, blV = null, beV = null, msV = false, cV = +x.c || 0;
+    try { pl = (x && x.pair && cV > 0) ? _champPlan(x) : null; } catch (ePl) { pl = null; }
+    if (pl && pl.kind === "FIRED") { pkV = "FIRED"; beV = pl.idx + cV; blV = Math.max(0, beV - pl.nowSec); }
+    else if (pl && pl.kind === "FUT") { pkV = "FUT"; etaV = Math.max(0, pl.idx - pl.nowSec); }
+    else if (pl) { pkV = "NONE"; msV = !!pl.missed; }
+    return Object.assign({}, x, { age: Math.max(0, nowS - (x.first || nowS)), eta: etaV, pk: pkV, boxLeft: blV, boxEnd: beV, miss: msV, locked: false }, extra || {});
   };
   if (r && r.dayEpoch === currentStartTsUtc && r.rsig === _lsRsig(sc0, currentStartTsUtc)) {
     pb = (r.pairBest || []).map(function (x) { return ageOf(x); }).sort(_lsPbRank);
@@ -1453,24 +1458,53 @@ var momBodyEl = document.getElementById("peaksTableBodyMom");
       if (nowS - _brkDone[k] > 3600) { delete _brkDone[k]; _brkDoneN--; }
     }
   }
+  var _brkSt = { mode: "TRACK", lockEnd: 0, preKey: "" };
+  function _brkPre(x) {
+    var clean = x ? _brkClean(x.pair) : "";
+    if (!clean || _brkSt.preKey === clean) return;
+    _brkSt.preKey = clean;
+    _brkPost({ trinityOS_pair: clean });
+  }
   function _brkAuto(rows) {
     if (!Array.isArray(rows) || !rows.length) return;
-    var nowS = Math.floor(Date.now() / 1000), i, x, bs, lf, id;
+    var nowS = Math.floor(Date.now() / 1000), i, x, bs, lf, id, ae, fx = null, fxBs = 0, fxId = "", nx = null, nxEta = Infinity;
+    if (_brkSt.mode === "LOCK") {
+      if (nowS < _brkSt.lockEnd) return;
+      _brkSt.mode = "TRACK";
+      _brkSt.lockEnd = 0;
+      _brkSt.preKey = "";
+    }
     for (i = 0; i < rows.length; i++) {
       x = rows[i];
-      if (!x || !x.pair || x.pk !== "FIRED") continue;
-      bs = _brkBoxStart(x);
-      if (bs === null) continue;
-      if (nowS - bs > BRK_FRESH || nowS < bs - 2) continue;
-      lf = _sigBoxLeft(x);
-      if (lf === null || !(lf > 0)) continue;
-      id = _sigKey(x) + "|" + bs;
-      if (_brkDone[id]) continue;
-      _brkDone[id] = nowS;
+      if (!x || !x.pair) continue;
+      if (x.pk === "FIRED") {
+        bs = _brkBoxStart(x);
+        if (bs === null) continue;
+        if (nowS - bs > BRK_FRESH || nowS < bs - 2) continue;
+        lf = _sigBoxLeft(x);
+        if (lf === null || !(lf > 0)) continue;
+        id = _sigKey(x) + "|" + bs;
+        if (_brkDone[id]) continue;
+        if (!fx || bs > fxBs) { fx = x; fxBs = bs; fxId = id; }
+        continue;
+      }
+      if (x.pk !== "FUT") continue;
+      ae = _sigEta(x);
+      if (ae === null || ae < -2) continue;
+      ae = Math.max(0, ae);
+      if (ae < nxEta) { nx = x; nxEta = ae; }
+    }
+    if (fx) {
+      _brkDone[fxId] = nowS;
       _brkDoneN++;
       if (_brkDoneN > 300) _brkPrune(nowS);
-      try { _brkSend(x, id); } catch (eSend) {}
+      _brkSt.mode = "LOCK";
+      _brkSt.lockEnd = fxBs + (+fx.c || 0);
+      _brkSt.preKey = _brkClean(fx.pair);
+      try { _brkSend(fx, fxId); } catch (eSend) {}
+      return;
     }
+    if (nx) { try { _brkPre(nx); } catch (ePre) {} }
   }
   window._brkAuto = _brkAuto;
   function bindAllRowClick(tbodyId) {

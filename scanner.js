@@ -1072,7 +1072,11 @@ function createScanner(ctx) {
     return out;
   }
 
-  return { cfg, state, start, runScan, resetForRollover, getSnapshot, getBest, evalSignalPlan, tcLastReal };
+  function planOf(x, nowS) {
+    return sigEta(x, nowS || ctx.nowSec());
+  }
+
+  return { cfg, state, start, runScan, resetForRollover, getSnapshot, getBest, evalSignalPlan, tcLastReal, planOf };
 }
 
 module.exports = { createScanner, evalSignalPlan, tcLastReal, ssBounds, ssDefSel, DETH_FB_BASE };
