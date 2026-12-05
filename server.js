@@ -37,22 +37,13 @@ function ssDefSel(nowEpoch, ssMin) {
   return Math.max(1, Math.min(n, ix + 1));
 }
 
-function fmtIstTime(ms) {
-  const d = new Date((ms || Date.now()) + 19800000);
-  const p2 = n => (n < 10 ? "0" + n : "" + n);
-  return p2(d.getUTCHours()) + ":" + p2(d.getUTCMinutes()) + ":" + p2(d.getUTCSeconds());
-}
-
 const startedAtIso = new Date().toISOString(), startedAtEpoch = nowSec();
-const recentEvents = [], consoleLogs = [];
+const recentEvents = [];
 function log(type, reason) {
   const ts = new Date().toISOString();
   const e = { ts, epoch: nowSec(), type, reason };
   recentEvents.push(e);
   if (recentEvents.length > 120) recentEvents.shift();
-  const cat = /ERR|FAIL|UNCAUGHT|UNHANDLED|CLOSED|RETRY/i.test(type) ? "ERR" : "SYS";
-  consoleLogs.push({ t: fmtIstTime(Date.now()), c: cat, m: "[" + type + "] " + reason });
-  if (consoleLogs.length > 400) consoleLogs.shift();
   console.log(`[${ts}] [${type}] ${reason}`);
 }
 process.on("uncaughtException", e => log("UNCAUGHT_EXCEPTION", e && e.stack ? e.stack : String(e)));
@@ -378,7 +369,6 @@ async function handleControl(body) {
     return await settings.apply(patch, { source: "control" });
   }
   if (action === "reset_settings") return await settings.reset({ source: "control" });
-  if (action === "clear_logs") { consoleLogs.length = 0; return { ok: true }; }
   if (action === "rescan") return { ok: true };
   return { ok: false, error: "Unknown action" };
 }
@@ -583,8 +573,7 @@ const server = http.createServer(async (req, res) => {
         liveN,
         bfN,
         bfPending
-      },
-      logs: consoleLogs
+      }
     });
     return;
   }

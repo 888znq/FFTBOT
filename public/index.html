@@ -66,73 +66,12 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 #tradePill>.ucBtn.lgSyncDown{color:var(--sig-dn);}
 #tradePill>.ucBtn.ucErr{background:var(--sig-dn);color:#FFFFFF;}
 #tradePill>.ucBtn.ucDrag{background:var(--elev);color:var(--up);cursor:grabbing;box-shadow:inset 0 0 0 var(--bw) var(--up);}
-@keyframes psIn{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:none;}}
-#logPanel{display:none;position:fixed;inset:10px 10px 44px 10px;z-index:9000;flex-direction:column;background:var(--k);border:var(--bw) solid var(--elev);border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,.78);overflow:hidden;color:#FFFFFF;font:600 11px 'Roboto Mono',monospace;}
-#logPanel.open{display:flex;animation:psIn .12s ease-out;}
-#logPanel .lpTop{display:none;flex:0 0 auto;padding:8px 12px 0;}
-#logPanel .lpTopR{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;}
-#logPanel .lpTopR>*{min-width:0;height:36px;padding:0 7px;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:11px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
-#logPanel .lpPill{border:1px solid var(--elev);background:var(--surf2);letter-spacing:.06em;}
-#logPanel .lpPill.up{border-color:var(--pf-up);color:var(--pf-up);}
-#logPanel .lpPill.dn{border-color:var(--pf-dn);color:var(--pf-dn);}
-#logPanel .lpBtn{height:24px;padding:0 8px;background:var(--elev);border:1px solid rgba(255,255,255,.15);border-radius:6px;color:#FFFFFF;font:600 11px 'Roboto Mono',monospace;letter-spacing:.06em;cursor:pointer;outline:none;}
-#logPanel .lpBtn.on{background:var(--blue);border-color:var(--up);color:#FFFFFF;}
-#logPanel .lpBtn.dn{border-color:var(--pf-dn);color:var(--pf-dn);}
-#logPanel .lpSummary{display:none;flex:0 0 auto;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:6px 12px;}
-#logPanel .lpKv{padding:6px 8px;background:var(--surf);border:1px solid var(--elev);border-radius:10px;display:flex;flex-direction:column;gap:2px;min-width:0;}
-#logPanel .lpK{font-size:10px;font-weight:600;letter-spacing:.08em;color:rgba(255,255,255,.50);white-space:nowrap;}
-#logPanel .lpV{font-size:11px;font-weight:600;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-#logPanel .lpKv.ed{cursor:pointer;transition:background .12s,box-shadow .12s;}
-#logPanel .lpKv.ed:hover{background:var(--elev);}
-#logPanel .lpKv.ed.editing{background:rgba(2,111,211,.22);box-shadow:inset 0 0 0 var(--bw) var(--up);}
-#logPanel .lpKv.ed .lpK{display:flex;align-items:center;justify-content:space-between;gap:4px;}
-#logPanel .lpKv.ed .lpK::after{content:"EDIT";font-size:10px;letter-spacing:.06em;color:var(--up);}
-#logPanel .lpEditor{display:none;}
-#logPanel[data-view="INFO"] .lpTop{display:block;}
-#logPanel[data-view="INFO"] .lpSummary{display:grid;}
-#logPanel[data-view="INFO"] .lpEditor.open{display:flex;flex:0 0 auto;flex-wrap:wrap;align-items:center;gap:6px;margin:0 12px 6px;padding:7px 10px;border:1px solid var(--up);border-radius:8px;background:var(--surf);color:#FFFFFF;}
-#logPanel .lpEdLbl{font-size:11px;font-weight:600;letter-spacing:.08em;white-space:nowrap;}
-#logPanel .lpEdIn,#logPanel .lpEdSel{height:26px;min-width:74px;max-width:130px;padding:0 8px;background:var(--k);border:1px solid var(--up);border-radius:6px;color:#FFFFFF;font:600 11px 'Roboto Mono',monospace;outline:none;}
-#logPanel .lpEdMsg{font-size:11px;font-weight:600;letter-spacing:.05em;margin-left:auto;}
-#logPanel .lpEdMsg.err{color:var(--pf-dn);}
-#logPanel .lpEdMsg.ok{color:var(--pf-up);}
-#logPanel .lpMain{flex:1 1 0;min-height:0;display:flex;flex-direction:column;overflow:hidden;}
-#logPanel .lpSecB{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:none;padding:4px 12px 8px;}
-#logPanel .lpSecB::-webkit-scrollbar{display:none;}
-#logPanel .lpEv{display:flex;align-items:flex-start;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.10);line-height:1.35;}
-#logPanel .lpEvT{flex:0 0 auto;color:rgba(255,255,255,.50);font-variant-numeric:tabular-nums;}
-#logPanel .lpEvC{flex:0 0 auto;padding:0 5px;border:1px solid currentColor;border-radius:4px;font-size:11px;font-weight:600;}
-#logPanel .lpEvM{flex:1 1 0;min-width:0;white-space:pre-wrap;word-break:break-word;}
-#logPanel .lpEv.dn{color:var(--pf-dn);}
-#logPanel .lpEmpty{padding:18px 8px;text-align:center;color:rgba(255,255,255,.50);letter-spacing:.12em;}
-#logPanel .lpSyncRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.10);font-variant-numeric:tabular-nums;white-space:nowrap;}
-#logPanel .lpSyncRow.up{color:var(--pf-up);}
-#logPanel .lpSyncRow.dn{color:var(--pf-dn);}
-#logPanel .lpSyncRow.wrap{white-space:normal;flex-wrap:wrap;}
-#logPanel .lpSyncRow span:last-child{overflow:hidden;text-overflow:ellipsis;text-align:right;}
-#logPanel .lpSyncRow.wrap span:last-child{text-align:left;}
-#logPanel .lpSyncH{padding:8px 0 3px;font-size:11px;font-weight:600;letter-spacing:.1em;border-bottom:1px solid rgba(255,255,255,.15);}
-#logPanel .lpSyncG{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:4px;padding:4px 0;}
-#logPanel .lpBar{flex:0 0 auto;display:flex;align-items:stretch;height:34px;margin:6px 10px 8px;border:1px solid var(--elev);border-radius:17px;overflow:hidden;background:var(--surf);}
-#logPanel .lpBar .lpBtn{flex:1 1 0;min-width:0;height:auto;padding:0 6px;border:0;border-left:1px solid rgba(255,255,255,.15);border-radius:0;background:var(--surf);display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.08em;}
-#logPanel .lpBar .lpBtn:first-child{border-left:0;}
-#logPanel .lpBar .lpBtn[data-lf="INFO"]{color:var(--up);}
-#logPanel .lpBar .lpBtn[data-lf="INFO"].on{background:var(--blue);color:#FFFFFF;}
-#logPanel .lpBar .lpBtn[data-lf="SYNC"]{color:#FFFFFF;}
-#logPanel .lpBar .lpBtn[data-lf="SYNC"].on{background:var(--blue);color:#FFFFFF;}
-#logPanel .lpBar .lpBtn[data-lf="ERR"]{color:var(--pf-dn);}
-#logPanel .lpBar .lpBtn[data-lf="ERR"].on{background:var(--pf-dn);color:#FFFFFF;}
-#logPanel .lpBar .lpBtn[data-lf="SYS"]{color:var(--pf-up);}
-#logPanel .lpBar .lpBtn[data-lf="SYS"].on{background:var(--pf-up);color:#FFFFFF;}
-#logPanel .lpBadge{padding:0 5px;border:1px solid currentColor;border-radius:8px;font-size:11px;font-weight:600;line-height:14px;font-variant-numeric:tabular-nums;}
 #bootOverlay{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;background:var(--k);}
 #bootOverlay>div:first-child{width:min(540px,94vw);text-align:center;font-size:11px;font-weight:600;letter-spacing:.2em;color:#FFFFFF;background:var(--surf);border:1px solid var(--elev);padding:6px 12px;border-radius:14px;}
 #bootLogBox{width:min(540px,94vw);height:150px;padding:10px;overflow-y:auto;background:var(--surf);border:1px solid var(--elev);border-radius:14px;color:#FFFFFF;font-size:10px;line-height:1.5;scrollbar-width:none;}
 #bootLogBox::-webkit-scrollbar{display:none;}
 @media(max-width:760px){
   #tradePill>*{flex:0 0 64px;width:64px;min-width:64px;font-size:11px;}
-  #logPanel{inset:6px 6px 44px 6px;}
-  #logPanel .lpTopR,#logPanel .lpSummary{grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 @media(min-width:701px){
   #main-container{grid-template-columns:minmax(0,1fr) clamp(300px,27vw,440px)!important;grid-template-rows:minmax(0,1fr) auto!important;}
@@ -223,8 +162,7 @@ var srvState = {
   settings: {},
   settingsSchema: [],
   settingsVersion: 0,
-  sync: null,
-  logs: []
+  sync: null
 };
 var PAL = { k: "#1C1F2D", up: "#2B99FF", dn: "#FF6251", sUp: "#0FAF59", sDn: "#FF6251" };
 window._wpTmrMap = {};
@@ -271,7 +209,6 @@ function _fmtAge(s) {
 function _isBuyDir(x) {
   return !!x && ((x.type === "REV" && x.col === "R") || (x.type === "MOM" && x.col === "G"));
 }
-function _istSod(sec) { return (((Math.floor(sec) + 19800) % 86400) + 86400) % 86400; }
 function bootLog(msg) {
   var b = document.getElementById("bootLogLines");
   if (!b) return;
@@ -648,8 +585,6 @@ async function pollState() {
     if (window._ucRender) window._ucRender();
     renderTables();
     if (window.tcRedraw) window.tcRedraw();
-    _logEnsure();
-    _logRender();
     return true;
   } catch (e) {
     return false;
@@ -971,11 +906,7 @@ setInterval(function () {
   });
 }, 1000);
 
-// ── Server Console, Sync & Settings Modal ──
-var _logFilt = "INFO";
-var _lpEditKey = null;
-var _lpEditState = {};
-
+// ── Settings Helpers ──
 function _lpFindField(key) {
   var sc = srvState.settingsSchema || [];
   for (var i = 0; i < sc.length; i++) if (sc[i].key === key) return sc[i];
@@ -988,272 +919,6 @@ function _lpSettingVal(key) {
   var f = _lpFindField(key);
   return f ? f.default : "";
 }
-function _lpCloseEditor() {
-  _lpEditKey = null;
-  _lpEditState = {};
-  var ed = document.getElementById("lpEditor");
-  if (ed) { ed.classList.remove("open"); ed.innerHTML = ""; }
-}
-function _lpOpenEditor(key) {
-  var ed = document.getElementById("lpEditor");
-  if (!ed) return;
-  if (_lpEditKey === key) { _lpCloseEditor(); _logRender(); return; }
-  _lpEditKey = key;
-  _lpEditState = {};
-  var html = "";
-  if (key === "cycle") {
-    var fMin = _lpFindField("minC") || { min: 15, max: 900, step: 1 };
-    var fMax = _lpFindField("maxC") || { min: 15, max: 900, step: 1 };
-    html = '<span class="lpEdLbl">CYCLE RANGE (' + fMin.min + '-' + fMax.max + 's)</span>' +
-      '<input id="lpEdMinC" class="lpEdIn" type="number" min="' + fMin.min + '" max="' + fMin.max + '" step="' + (fMin.step || 1) + '" value="' + _esc(_lpSettingVal("minC")) + '" placeholder="MIN">' +
-      '<span class="lpEdLbl">TO</span>' +
-      '<input id="lpEdMaxC" class="lpEdIn" type="number" min="' + fMax.min + '" max="' + fMax.max + '" step="' + (fMax.step || 1) + '" value="' + _esc(_lpSettingVal("maxC")) + '" placeholder="MAX">' +
-      '<button type="button" class="lpBtn on" data-ed="apply">APPLY</button>' +
-      '<button type="button" class="lpBtn dn" data-ed="cancel">CANCEL</button>' +
-      '<span id="lpEdMsg" class="lpEdMsg"></span>';
-  } else {
-    var f = _lpFindField(key);
-    if (!f) { _lpCloseEditor(); return; }
-    var val = _lpSettingVal(key);
-    var hint = (typeof f.min === "number" && typeof f.max === "number") ? (" (" + f.min + "-" + f.max + (f.unit || "") + ")") : "";
-    html = '<span class="lpEdLbl">' + _esc(f.label) + _esc(hint) + '</span>';
-    if (f.type === "bool") {
-      _lpEditState.boolVal = !!val;
-      html += '<button type="button" class="lpBtn' + (val ? " on" : "") + '" data-ed-bool="1">ON</button>' +
-        '<button type="button" class="lpBtn' + (!val ? " on" : "") + '" data-ed-bool="0">OFF</button>';
-    } else if (f.type === "select" && Array.isArray(f.options)) {
-      html += '<select id="lpEdVal" class="lpEdSel">' + f.options.map(function (o) {
-        return '<option value="' + _esc(o.value) + '"' + (String(o.value) === String(val) ? ' selected' : '') + '>' + _esc(o.label) + '</option>';
-      }).join("") + '</select>';
-    } else {
-      html += '<input id="lpEdVal" class="lpEdIn" type="number"' +
-        (typeof f.min === "number" ? ' min="' + f.min + '"' : '') +
-        (typeof f.max === "number" ? ' max="' + f.max + '"' : '') +
-        (typeof f.step === "number" ? ' step="' + f.step + '"' : '') +
-        ' value="' + _esc(val) + '">';
-    }
-    html += '<button type="button" class="lpBtn on" data-ed="apply">APPLY</button>' +
-      '<button type="button" class="lpBtn dn" data-ed="cancel">CANCEL</button>' +
-      '<span id="lpEdMsg" class="lpEdMsg"></span>';
-  }
-  ed.innerHTML = html;
-  ed.classList.add("open");
-  var inp = ed.querySelector("input,select");
-  if (inp) { inp.focus(); if (inp.select) inp.select(); }
-  _logRender();
-}
-async function _lpApplyEditor() {
-  if (!_lpEditKey) return;
-  var msgEl = document.getElementById("lpEdMsg");
-  var patch = {};
-  if (_lpEditKey === "cycle") {
-    var i1 = document.getElementById("lpEdMinC"), i2 = document.getElementById("lpEdMaxC");
-    var v1 = i1 ? Number(i1.value) : NaN, v2 = (i2 && String(i2.value).trim() !== "") ? Number(i2.value) : v1;
-    patch = { minC: v1, maxC: v2 };
-  } else {
-    var f = _lpFindField(_lpEditKey);
-    if (!f) return;
-    if (f.type === "bool") patch[_lpEditKey] = !!_lpEditState.boolVal;
-    else {
-      var elVal = document.getElementById("lpEdVal");
-      if (!elVal) return;
-      patch[_lpEditKey] = (f.type === "int" || f.type === "number" || f.valueType === "int") ? Number(elVal.value) : elVal.value;
-    }
-  }
-  if (msgEl) { msgEl.className = "lpEdMsg"; msgEl.textContent = "SAVING..."; }
-  var res = await srvControl({ action: "set_settings", patch: patch });
-  if (res && res.ok) {
-    if (msgEl) { msgEl.className = res.saved === false ? "lpEdMsg err" : "lpEdMsg ok"; msgEl.textContent = res.saved === false ? "APPLIED - NOT SAVED" : "SYNCED TO SERVER"; }
-    setTimeout(function () { _lpCloseEditor(); _logRender(); }, 450);
-  } else if (msgEl) {
-    msgEl.className = "lpEdMsg err";
-    msgEl.textContent = (res && res.error) ? res.error : "UPDATE FAILED";
-  }
-}
-
-function _tpBox(lbl, val, col) {
-  return '<div style="display:flex;flex-direction:column;gap:2px;padding:5px 8px;border:1px solid ' + col + ';border-radius:6px;color:' + col + ';min-width:0"><span style="font-size:9px;letter-spacing:.1em;opacity:.72;white-space:nowrap">' + lbl + '</span><span style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + val + '</span></div>';
-}
-
-function _lpSyncH() {
-  var sy = srvState.sync;
-  if (!sy) return '<div class="lpEmpty">WAITING FOR SERVER SYNC DATA...</div>';
-  var bf = srvState.backfill || {}, sc = srvState.scan || {};
-  var list = ALL_PAIRS.length ? ALL_PAIRS : (srvState.pairs || []);
-  var fil = sy.filled || {}, pend = sy.bfPending || {}, lt = sy.lastTickTime || {}, ln = sy.liveN || {}, bn = sy.bfN || {};
-  var drift = (Date.now() - (window._rxAt || Date.now())) / 1000, base = +sy.nowSec || Math.floor(Date.now() / 1000);
-  var ws = !!srvState.wsConnected, fxC = !!sy.fxClosed, el0 = +sy.elapsed || 0;
-  var nB = 0, nL = 0, nS = 0, rows = "", i, p, total = list.length;
-  for (i = 0; i < total; i++) {
-    p = list[i];
-    var pe = +pend[p] || 0, fl = +fil[p] || 0, closed = sy.closedPairs ? !!sy.closedPairs[p] : (fxC && /^frx/i.test(p));
-    var bfOk = pe === 0 && (fl > 0 || closed);
-    var last = lt[p], age = last ? Math.max(0, base - last + drift) : null;
-    var liveOk = false, liveTxt = "";
-    if (closed) { liveOk = true; liveTxt = "MARKET CLOSED"; }
-    else if (!ws) { liveTxt = "WS DOWN"; }
-    else if (age === null) { liveTxt = "NO TICK"; }
-    else if (age <= 90) { liveOk = true; liveTxt = "LIVE " + Math.round(age) + "s"; }
-    else { liveTxt = "STALE " + Math.round(age) + "s"; }
-    var ok = bfOk && liveOk;
-    if (bfOk) nB++;
-    if (liveOk) nL++;
-    if (ok) nS++;
-    var bTxt = pe > 0 ? ("BF PEND " + pe) : (bfOk ? "BF OK" : "BF EMPTY");
-    var cov = el0 > 0 ? Math.min(100, Math.round(fl / el0 * 100)) : 0;
-    rows += '<div class="lpSyncRow ' + (ok ? "up" : "dn") + '"><span>' + _esc(getPairDisplayName(p)) + '</span><span>' + bTxt + ' · ' + liveTxt + ' · L' + (+ln[p] || 0) + ' B' + (+bn[p] || 0) + ' · ' + cov + '%</span></div>';
-  }
-  var allOk = total > 0 && nS === total && !bf.active;
-  var G = PAL.sUp, R = PAL.sDn, Y = "#FF8A00";
-  var mn = +sc.minC || 30, mx = +sc.maxC || mn;
-  var boxes =
-    _tpBox("29 PAIRS", _esc(allOk ? "BACKFILLED + LIVE" : "SYNCING"), allOk ? G : Y) +
-    _tpBox("BACKFILLED", _esc(nB + "/" + total + (bf.active ? (" · " + bf.pct + "%") : " · DONE")), (nB === total && !bf.active) ? G : Y) +
-    _tpBox("LIVE", _esc(nL + "/" + total), nL === total ? G : R) +
-    _tpBox("SYNCED", _esc(nS + "/" + total), nS === total ? G : Y) +
-    _tpBox("DERIV WS", _esc((ws ? "UP" : "DOWN") + " · SUBS " + (+sy.subscribedCount || 0) + "/" + (+sy.totalPairs || total)), ws ? G : R) +
-    _tpBox("FEED", _esc(srvState.feedState || "--"), srvState.feedState === "LIVE" ? G : Y) +
-    _tpBox("WORKERS", _esc((_ls.ws.length || 0) + " · " + (_ls.ms || 0) + "ms"), G) +
-    _tpBox("LIVE TICKS", _esc((+sy.totalLive || 0).toLocaleString()), G) +
-    _tpBox("BF TICKS", _esc((+sy.totalBf || 0).toLocaleString()), G) +
-    _tpBox("UPTIME", _esc(_fmtAge(sy.uptime)), G);
-  var paramTxt = "CYC " + (mn === mx ? (mn + "s") : (mn + "-" + mx + "s")) + " · SCAN " + (+sc.scanInt || 30) + "s · SESS " + _ssLbl(sc.ssMin) + " (S" + (sc.ssSel || 1) + ") · R0 " + (sc.r0Only ? "ON" : "OFF") + " · v" + (srvState.settingsVersion || 0);
-  return '<div class="lpSyncH" style="color:' + (allOk ? G : Y) + '">' + (allOk ? "ALL PAIRS BACKFILLED AND SYNCED LIVE" : "SYNC STATUS · NOT ALL PAIRS READY") + '</div>' +
-    '<div class="lpSyncG">' + boxes + '</div>' +
-    '<div class="lpSyncH">ACTIVE SCANNER PARAMETERS</div>' +
-    '<div class="lpSyncRow wrap"><span>29-PAIR VIEW</span><span>' + _esc(paramTxt) + '</span></div>' +
-    '<div class="lpSyncH">PAIRS (BACKFILL · LIVE · L=LIVE TICKS B=BACKFILLED · COVERAGE)</div>' + rows;
-}
-
-function _logEnsure() {
-  var el = document.getElementById("logPanel");
-  if (!el) { el = document.createElement("div"); el.id = "logPanel"; document.body.appendChild(el); }
-  if (el._init) return el;
-  el._init = true;
-  el.innerHTML =
-    '<div class="lpTop"><div class="lpTopR"><span id="lpWs" class="lpPill">--</span><span id="lpScan" class="lpPill">--</span><button type="button" class="lpBtn" data-lp="rescan">SCAN NOW</button><button type="button" class="lpBtn dn" data-lp="reset">RESET CFG</button></div></div>' +
-    '<div id="lpSummary" class="lpSummary"></div>' +
-    '<div id="lpEditor" class="lpEditor"></div>' +
-    '<div class="lpMain"><div id="lpEvents" class="lpSecB"></div></div>' +
-    '<div class="lpBar">' +
-      '<button type="button" class="lpBtn on" data-lf="INFO"><span>INFO</span></button>' +
-      '<button type="button" class="lpBtn" data-lf="SYNC"><span>SYNC</span></button>' +
-      '<button type="button" class="lpBtn" data-lf="ERR"><span>ERR</span><span class="lpBadge" id="lpCnErr">0</span></button>' +
-      '<button type="button" class="lpBtn" data-lf="SYS"><span>SYS</span><span class="lpBadge" id="lpCnSys">0</span></button>' +
-      '<button type="button" class="lpBtn dn" data-lp="clr"><span>CLR</span></button>' +
-    '</div>';
-  el.addEventListener("keydown", function (ev) {
-    if (ev.key === "Enter" && ev.target && ev.target.closest && ev.target.closest("#lpEditor")) {
-      ev.preventDefault();
-      _lpApplyEditor();
-    }
-  });
-  el.addEventListener("click", function (ev) {
-    var ek = ev.target && ev.target.closest ? ev.target.closest("[data-edit-key]") : null;
-    if (ek) { _lpOpenEditor(ek.getAttribute("data-edit-key")); return; }
-    var b = ev.target && ev.target.closest ? ev.target.closest("button") : null;
-    if (!b) return;
-    var edAct = b.getAttribute("data-ed");
-    if (edAct === "apply") { _lpApplyEditor(); return; }
-    if (edAct === "cancel") { _lpCloseEditor(); _logRender(); return; }
-    var edBool = b.getAttribute("data-ed-bool");
-    if (edBool !== null) {
-      _lpEditState.boolVal = edBool === "1";
-      el.querySelectorAll("[data-ed-bool]").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-ed-bool") === edBool); });
-      return;
-    }
-    var act = b.getAttribute("data-lp"), f = b.getAttribute("data-lf");
-    if (act === "clr") { srvControl({ action: "clear_logs" }); return; }
-    if (act === "rescan") { _ls.nextAt = 0; _lsTick(); _logRender(); return; }
-    if (act === "reset") { srvControl({ action: "reset_settings" }); return; }
-    if (f) {
-      if (f !== "INFO") _lpCloseEditor();
-      _logFilt = f;
-      el.querySelectorAll("[data-lf]").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-lf") === f); });
-      _logRender();
-    }
-  });
-  return el;
-}
-
-function _logRender() {
-  var el = document.getElementById("logPanel");
-  if (!el || !el._init) return;
-  el.setAttribute("data-view", _logFilt);
-  var sc = srvState.scan || {};
-  var wsEl = document.getElementById("lpWs"), scEl = document.getElementById("lpScan");
-  if (wsEl) {
-    wsEl.textContent = srvState.wsConnected ? ("WS " + (srvState.feedState || "LIVE")) : "WS DOWN";
-    wsEl.className = "lpPill " + (srvState.wsConnected ? "up" : "dn");
-  }
-  if (scEl) scEl.textContent = sc.pending ? "SCANNING..." : ("SCAN " + (sc.countdownSec || 0) + "s");
-
-  var cycMin = sc.minC || sc.cycle || 30, cycMax = sc.maxC || cycMin;
-  var cycTxt = cycMin === cycMax ? (cycMin + "s") : (cycMin + "-" + cycMax + "s");
-  var ssMinVal = (sc.ssMin !== undefined && sc.ssMin !== null) ? +sc.ssMin : 1200;
-  var ssTxt = _ssLbl(ssMinVal) + " (S" + (sc.ssSel || 1) + ")";
-  var rdyLen = (srvState.readyPairs || []).length;
-  var kvs = [
-    ["FEED", srvState.feedState || "--", ""],
-    ["PAIRS", rdyLen + "/" + (ALL_PAIRS.length || 29) + " READY", ""],
-    ["CYCLE", cycTxt, "cycle"],
-    ["SCAN INT", (sc.scanInt || 30) + "s", "scanInt"],
-    ["SESSION", ssTxt, "ssMin"],
-    ["R0 ONLY", sc.r0Only ? "ON" : "OFF", "r0Only"]
-  ];
-  document.getElementById("lpSummary").innerHTML = kvs.map(function (kv) {
-    var ek = kv[2];
-    var cls = "lpKv" + (ek ? " ed" : "") + (ek && _lpEditKey === ek ? " editing" : "");
-    return '<div class="' + cls + '"' + (ek ? ' data-edit-key="' + ek + '"' : '') + '><span class="lpK">' + _esc(kv[0]) + '</span><span class="lpV">' + _esc(kv[1]) + '</span></div>';
-  }).join("");
-
-  var lg = srvState.logs || [], cnE = 0, cnS = 0, i;
-  for (i = 0; i < lg.length; i++) {
-    if (lg[i].c === "ERR") cnE++;
-    else if (lg[i].c === "SYS") cnS++;
-  }
-  var ceE = document.getElementById("lpCnErr"), ceS = document.getElementById("lpCnSys");
-  if (ceE) ceE.textContent = cnE;
-  if (ceS) ceS.textContent = cnS;
-
-  var evBox = document.getElementById("lpEvents");
-  if (!evBox) return;
-  if (_logFilt === "INFO" || _logFilt === "SYNC") {
-    evBox.innerHTML = _lpSyncH();
-    return;
-  }
-  var nowS = Date.now() / 1000;
-  var evs = lg.filter(function (x) { return x.c === _logFilt; }).map(function (x) {
-    var p = String(x.t || "").split(":"), sod = (+p[0] || 0) * 3600 + (+p[1] || 0) * 60 + (+p[2] || 0);
-    var ago = ((_istSod(nowS) - sod) % 86400 + 86400) % 86400;
-    return {
-      ts: nowS - ago,
-      h: '<div class="lpEv ' + (x.c === "ERR" ? "dn" : "") + '"><span class="lpEvT">' + _esc(x.t) + '</span><span class="lpEvC">' + _esc(x.c) + '</span><span class="lpEvM">' + _esc(x.m) + '</span></div>'
-    };
-  });
-  evs.sort(function (a, b) { return b.ts - a.ts; });
-  evBox.innerHTML = evs.map(function (x) { return x.h; }).join("") || '<div class="lpEmpty">NO EVENTS MATCH FILTER</div>';
-}
-
-function _logToggle() {
-  var el = _logEnsure();
-  if (el.classList.contains("open")) { el.classList.remove("open"); return; }
-  el.classList.add("open");
-  _logRender();
-}
-document.addEventListener("pointerdown", function (e) {
-  var el = document.getElementById("logPanel");
-  if (!el || !el.classList.contains("open")) return;
-  if (el.contains(e.target) || e.target.id === "logBtn") return;
-  el.classList.remove("open");
-}, true);
-document.addEventListener("keydown", function (e) {
-  var el = document.getElementById("logPanel");
-  if (e.key === "Escape" && el && el.classList.contains("open")) {
-    if (_lpEditKey) { _lpCloseEditor(); _logRender(); }
-    else el.classList.remove("open");
-  }
-});
 // ── Interactive 29-Pair & Focus Canvas Chart ──
 (function () {
   var TC = { W: 0, H: 0, dpr: 1, _rq: 0 };
@@ -1312,7 +977,7 @@ document.addEventListener("keydown", function (e) {
   window._tcFocusPair = "";
   window._tcFocusSig = null;
   document.addEventListener("click", function (fe) {
-    if (fe.target && fe.target.closest && (fe.target.closest("#rangePill") || fe.target.closest("#logPanel"))) return;
+    if (fe.target && fe.target.closest && fe.target.closest("#rangePill")) return;
     if (TC.wrap && TC.wrap.contains(fe.target) && ((fe.target.closest && fe.target.closest("[data-tcc]")) || Date.now() < (window._tcGestureUntil || 0))) return;
     var fRow = fe.target && fe.target.closest ? fe.target.closest("tr.highlight-gem[data-k]") : null;
     var inChartOrTbl = !!(fRow || (TC.wrap && TC.wrap.contains(fe.target)) || (fe.target && fe.target.closest && fe.target.closest(".tables-split")));
@@ -1981,9 +1646,9 @@ document.addEventListener("keydown", function (e) {
     var ws = !!srvState.wsConnected;
     var allOk = typeof sy.allSynced === "boolean" ? sy.allSynced : (total > 0 && nS === total && !bf.active);
     return {
-      txt: "LOG " + nS + "/" + total,
+      txt: "SYNC " + nS + "/" + total,
       cls: !ws ? "lgSyncDown" : (allOk ? "lgSyncOk" : "lgSyncWarn"),
-      title: "Click: Server Console | Live Synced: " + nS + "/" + total + " (" + (allOk ? "ALL LIVE" : (ws ? "SYNCING" : "WS DOWN")) + ") | Hold: Move"
+      title: "Click: Rescan Now | Live Synced: " + nS + "/" + total + " (" + (allOk ? "ALL LIVE" : (ws ? "SYNCING" : "WS DOWN")) + ") | Hold: Move"
     };
   }
   function _ucApplyLogBtn(btn, info) {
@@ -2101,7 +1766,7 @@ document.addEventListener("keydown", function (e) {
         srvControl({ action: "set_settings", patch: patch });
         return;
       }
-      if (act === "log") _logToggle();
+      if (act === "log") { _ls.nextAt = 0; _lsTick(); }
     });
   }
 
