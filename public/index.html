@@ -151,7 +151,9 @@ var currentStartTsUtc = Math.floor(Date.now() / 1000) - (Math.floor(Date.now() /
 var CYCLE = 30, _ssMin = 1200, _ssSel = 1;
 var _chartPick = null;
 var allPairData = {};
-var _lmx = {}, _preRoll = {}, _srvBp = {}, _srvFp = {};
+var _lmx = {}, _preRoll = {}, _srvBp = {}, _srvFp = {}, _pairVer = {};
+var _srvSeq = 0, _srvBoot = "", _srvBatchBusy = false, _bfNeedRescan = false;
+var _staticPairs = [], _staticSchema = [];
 var srvState = {
   feedState: "CONNECTING",
   wsConnected: false,
@@ -180,6 +182,7 @@ function initBuffers() {
     _preRoll[p] = { ts: currentStartTsUtc, a: new Float64Array(PRE_ROLL_SECS).fill(-1.0) };
     _lmx[p] = 0;
     _srvFp[p] = 0;
+    _pairVer[p] = (_pairVer[p] || 0) + 1;
   });
 }
 
@@ -576,11 +579,17 @@ setInterval(_lsTick, 1000);
 var _bfSeqSeen = -1;
 async function pollState() {
   try {
-    var r = await fetch(TICK_SERVER + "/state", { cache: "no-store" });
+    var wantSlim = _staticPairs.length > 0 && _staticSchema.length > 0;
+    var r = await fetch(TICK_SERVER + (wantSlim ? "/state?slim=1" : "/state"), { cache: "no-store" });
     if (!r.ok) return false;
     var j = await r.json();
+    if (Array.isArray(j.pairs) && j.pairs.length) _staticPairs = j.pairs;
+    else if (_staticPairs.length) j.pairs = _staticPairs;
+    if (Array.isArray(j.settingsSchema) && j.settingsSchema.length) _staticSchema = j.settingsSchema;
+    else if (_staticSchema.length) j.settingsSchema = _staticSchema;
     if (j.dayEpoch && j.dayEpoch !== currentStartTsUtc) {
       currentStartTsUtc = j.dayEpoch;
+      _srvSeq = 0; _srvBoot = "";
       initBuffers();
     }
     if (Array.isArray(j.pairs) && j.pairs.length) {
@@ -589,14 +598,15 @@ async function pollState() {
         if (!allPairData[p]) {
           allPairData[p] = { prices: new Float64Array(86401).fill(-1.0) };
           _preRoll[p] = { ts: currentStartTsUtc, a: new Float64Array(PRE_ROLL_SECS).fill(-1.0) };
-          _lmx[p] = 0; _srvFp[p] = 0;
+          _lmx[p] = 0; _srvFp[p] = 0; _pairVer[p] = 1;
         }
       });
     }
     _lsPush(j);
     _dropClosedSigs(j);
+    var bfChanged = false;
     if (j.sync && typeof j.sync.backfillSeq === "number" && j.sync.backfillSeq !== _bfSeqSeen) {
-      if (_bfSeqSeen !== -1) ALL_PAIRS.forEach(function (p) { _srvFp[p] = 0; });
+      if (_bfSeqSeen !== -1) { _bfNeedRescan = true; bfChanged = true; }
       _bfSeqSeen = j.sync.backfillSeq;
     }
     srvState = j;
@@ -605,6 +615,7 @@ async function pollState() {
     if (window._ucRender) window._ucRender();
     renderTables();
     if (window.tcRedraw) window.tcRedraw();
+    if (bfChanged) syncBatchTicks();
     return true;
   } catch (e) {
     return false;
@@ -619,50 +630,123 @@ function _dropClosedSigs(j) {
   if (Array.isArray(j.scan.boxSigs)) j.scan.boxSigs = j.scan.boxSigs.filter(keep);
 }
 
-// ── Tick Sync from /ticks ──
-async function srvGet(pair, from, pre) {
-  var r = await fetch(TICK_SERVER + "/ticks?pair=" + encodeURIComponent(pair) + "&from=" + from + "&day=" + currentStartTsUtc + (pre ? "&pre=1" : ""), { cache: "no-store" });
-  if (!r.ok || +r.headers.get("X-Day-Epoch") !== currentStartTsUtc) return null;
-  var ab = await r.arrayBuffer();
-  return { buf: new Float64Array(ab), pl: +r.headers.get("X-Pre-Length") || 0, from: +r.headers.get("X-From-Index") || 0 };
+// ── Batched Tick Sync from /ticks-batch (dirty-range delta + auto full recovery) ──
+function _applyBatchDelta(ab) {
+  if (ab.byteLength < 8) return false;
+  var dv = new DataView(ab), magic = dv.getUint32(0, true), count = dv.getUint32(4, true);
+  if (magic !== 0x57534244 || ab.byteLength < 8 + count * 16) return false;
+  var changed = false, touched = {}, k, off, pi, idx, val, p, pd, pr, pSlot;
+  for (k = 0; k < count; k++) {
+    off = 8 + k * 16;
+    pi = dv.getInt32(off, true);
+    idx = dv.getInt32(off + 4, true);
+    val = dv.getFloat64(off + 8, true);
+    p = ALL_PAIRS[pi];
+    if (!p || !allPairData[p] || val === -1) continue;
+    pd = allPairData[p];
+    if (idx >= 0 && idx < pd.prices.length) {
+      if (pd.prices[idx] !== val) { pd.prices[idx] = val; changed = true; touched[p] = 1; }
+      if (idx > _lmx[p]) _lmx[p] = idx;
+    } else if (idx >= -PRE_ROLL_SECS && idx < 0) {
+      pr = _preArr(p);
+      if (!pr) { _preRoll[p] = { ts: currentStartTsUtc, a: new Float64Array(PRE_ROLL_SECS).fill(-1.0) }; pr = _preRoll[p].a; }
+      pSlot = PRE_ROLL_SECS + idx;
+      if (pr[pSlot] !== val) { pr[pSlot] = val; changed = true; touched[p] = 1; }
+    }
+  }
+  for (p in touched) _pairVer[p] = (_pairVer[p] || 0) + 1;
+  return changed;
 }
 
-async function syncPair(pair) {
-  if (_srvBp[pair] || !allPairData[pair]) return;
-  _srvBp[pair] = true;
-  try {
-    var pd = allPairData[pair];
-    var full = !_srvFp[pair] || (Date.now() - _srvFp[pair] > 300000);
-    var mx0 = _lmx[pair] || 0;
-    var g = await srvGet(pair, full ? 0 : Math.max(0, mx0 - 20), full);
-    if (!g) return;
-    if (full) {
-      _srvFp[pair] = Date.now();
-      if (g.pl > 0) {
-        var pre = new Float64Array(PRE_ROLL_SECS).fill(-1.0);
-        for (var i = 0; i < g.pl && i < PRE_ROLL_SECS; i++) pre[i] = g.buf[i];
-        _preRoll[pair] = { ts: currentStartTsUtc, a: pre };
+function _applyBatchFull(ab) {
+  if (ab.byteLength < 8) return false;
+  var dv = new DataView(ab), magic = dv.getUint32(0, true), nItems = dv.getUint32(4, true);
+  if (magic !== 0x57534246) return false;
+  var seen = {}, off = 8, k, pi, pLen, dLen, p, pd, pre, dayView, nowMs = Date.now();
+  for (k = 0; k < nItems; k++) {
+    if (off + 16 > ab.byteLength) break;
+    pi = dv.getUint32(off, true);
+    pLen = dv.getUint32(off + 4, true);
+    dLen = dv.getUint32(off + 8, true);
+    off += 16;
+    p = ALL_PAIRS[pi];
+    if (p && allPairData[p]) {
+      seen[p] = 1;
+      pd = allPairData[p];
+      if (pLen > 0) {
+        pre = new Float64Array(PRE_ROLL_SECS).fill(-1.0);
+        pre.set(new Float64Array(ab, off, Math.min(pLen, PRE_ROLL_SECS)), 0);
+        _preRoll[p] = { ts: currentStartTsUtc, a: pre };
+      } else {
+        _preRoll[p] = { ts: currentStartTsUtc, a: new Float64Array(PRE_ROLL_SECS).fill(-1.0) };
       }
+      if (dLen > 0) {
+        dayView = new Float64Array(ab, off + pLen * 8, Math.min(dLen, pd.prices.length));
+        pd.prices.set(dayView, 0);
+        if (dayView.length < pd.prices.length) pd.prices.fill(-1.0, dayView.length);
+        _lmx[p] = dayView.length - 1;
+      } else {
+        pd.prices.fill(-1.0);
+        _lmx[p] = 0;
+      }
+      _pairVer[p] = (_pairVer[p] || 0) + 1;
     }
-    var changed = false;
-    for (var j = g.pl; j < g.buf.length; j++) {
-      var v = g.buf[j], ix = g.from + j - g.pl;
-      if (v === -1 || ix < 0 || ix >= pd.prices.length) continue;
-      if (pd.prices[ix] !== v) { pd.prices[ix] = v; changed = true; }
-      if (ix > _lmx[pair]) _lmx[pair] = ix;
+    off += (pLen + dLen) * 8;
+  }
+  for (k = 0; k < ALL_PAIRS.length; k++) {
+    p = ALL_PAIRS[k];
+    if (!seen[p] && allPairData[p]) {
+      allPairData[p].prices.fill(-1.0);
+      _preRoll[p] = { ts: currentStartTsUtc, a: new Float64Array(PRE_ROLL_SECS).fill(-1.0) };
+      _lmx[p] = 0;
+      _pairVer[p] = (_pairVer[p] || 0) + 1;
     }
+    _srvFp[p] = nowMs;
+  }
+  return true;
+}
+
+async function syncBatchTicks() {
+  if (_srvBatchBusy || !ALL_PAIRS.length) return;
+  _srvBatchBusy = true;
+  try {
+    var url = TICK_SERVER + "/ticks-batch?day=" + currentStartTsUtc + "&since=" + _srvSeq + "&boot=" + encodeURIComponent(_srvBoot);
+    var r = await fetch(url, { cache: "no-store" });
+    if (!r.ok && r.status !== 204) return;
+    var rDay = Number(r.headers.get("X-Day-Epoch") || 0);
+    var rSeq = Number(r.headers.get("X-Tick-Seq") || 0);
+    var rMode = String(r.headers.get("X-Batch-Mode") || "");
+    var rBoot = String(r.headers.get("X-Boot-Id") || "");
+    if (rDay && rDay !== currentStartTsUtc) {
+      currentStartTsUtc = rDay;
+      _srvSeq = 0; _srvBoot = "";
+      initBuffers();
+      if (rMode !== "full") return;
+    }
+    if (r.status === 204 || rMode === "none") {
+      if (Number.isFinite(rSeq)) _srvSeq = rSeq;
+      if (rBoot) _srvBoot = rBoot;
+      if (_bfNeedRescan) { _bfNeedRescan = false; _ls.nextAt = 0; _lsTick(); }
+      return;
+    }
+    var ab = await r.arrayBuffer();
+    var changed = rMode === "delta" ? _applyBatchDelta(ab) : (rMode === "full" ? _applyBatchFull(ab) : false);
+    if (Number.isFinite(rSeq)) _srvSeq = rSeq;
+    if (rBoot) _srvBoot = rBoot;
+    if (_bfNeedRescan) { _bfNeedRescan = false; _ls.nextAt = 0; _lsTick(); }
     if (changed && window.tcRedraw) window.tcRedraw();
   } catch (e) {} finally {
-    _srvBp[pair] = false;
+    _srvBatchBusy = false;
   }
 }
 
+async function syncPair(pair) {
+  if (!pair || !allPairData[pair]) return;
+  await syncBatchTicks();
+}
+
 function syncActiveChartPairs() {
-  var needed = [];
-  var addP = function (p) { if (p && needed.indexOf(p) < 0) needed.push(p); };
-  if (window._tcFocusPair && allPairData[window._tcFocusPair]) addP(window._tcFocusPair);
-  ALL_PAIRS.forEach(addP);
-  needed.forEach(syncPair);
+  syncBatchTicks();
 }
 
 // ── 29-Pair REV/MOM Table ──
@@ -901,13 +985,23 @@ function _champPlan(sig) {
   return { kind: kind, need: need, idx: idx, missed: (kind === "NONE" && color === colCode && streak > sig.s1), nowSec: nowSec };
 }
 
-setInterval(function () {
+function _refreshAges() {
   var base = window._rxAt || Date.now();
   var el = (Date.now() - base) / 1000;
   document.querySelectorAll("b.ageT").forEach(function (b) {
     b.textContent = _fmtAge((+b.getAttribute("data-age") || 0) + el);
   });
+}
+setInterval(function () {
+  if (document.hidden) return;
+  _refreshAges();
 }, 500);
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden) {
+    _refreshAges();
+    if (window.tcRedraw) window.tcRedraw();
+  }
+});
 
 var _wpEvPh = false;
 setInterval(function () {
@@ -1010,7 +1104,7 @@ function _lpSettingVal(key) {
     tcDraw();
   }, true);
 
-  var PRO = { follow: true, fit: false, span: 180, left: 0, yZ: 1, vel: 0, at: 0, view: null, yr: null, yk: "", sm: {}, dir: {}, hover: null, ses: "", g: null, ptr: {}, bLive: null, bSes: null, bs: "" };
+  var PRO = { follow: true, fit: false, span: 180, left: 0, yZ: 1, vel: 0, at: 0, view: null, yr: null, yk: "", sm: {}, dir: {}, hover: null, ses: "", g: null, ptr: {}, bLive: null, bSes: null, bs: "", pc: {}, plc: {}, plcN: 0 };
   var PC = { text: "#FFFFFF", mute: "#73829B", grid: "rgba(115,130,155,.16)", axis: "rgba(255,255,255,.15)", line: "#2B99FF", up: "#0FAF59", dn: "#FF6251", gold: "#FF8A00", ink: "#1C1F2D", panel: "rgba(43,48,64,.94)", btn: "#353A4D" };
 
   function proSet(kind) {
@@ -1098,29 +1192,43 @@ function _lpSettingVal(key) {
     var sv = function (s, v) { return focus ? v : (v - s.base) / s.base * 100; };
     var i0 = Math.max(sLo, Math.floor(tL)), i1 = Math.min(end, Math.ceil(tR));
     var stp = Math.max(1, Math.floor((i1 - i0) / (focus ? 2600 : Math.max(220, plotW * 0.8))));
-    var ser = [], serBy = {}, mn = Infinity, mx = -Infinity, i, k, j, q, p, ap, lr, sr, sm, pj, bj;
+    var ser = [], serBy = {}, mn = Infinity, mx = -Infinity, i, k, j, q, p, ap, lr, sr, sm, pj, bj, pck, pc, baseVal, pts, bMn, bMx;
     for (i = 0; i < list.length && end - sLo >= 5; i++) {
       p = list[i];
       ap = allPairData[p] ? allPairData[p].prices : null;
       if (!ap) continue;
-      lr = proLast(ap, end, sLo);
-      if (lr < 0) continue;
+      pck = (_pairVer[p] || 0) + "|" + currentStartTsUtc + "|" + (focus ? 1 : 0) + "|" + sLo + "|" + end + "|" + i0 + "|" + i1 + "|" + stp;
+      pc = PRO.pc[p];
+      if (!pc || pc.k !== pck) {
+        lr = proLast(ap, end, sLo);
+        if (lr < 0) { PRO.pc[p] = { k: pck, lr: -1 }; continue; }
+        pj = proLast(ap, lr - 1, Math.max(0, lr - 60));
+        if (pj >= 0 && ap[pj] !== ap[lr]) PRO.dir[p] = ap[lr] > ap[pj] ? 1 : -1;
+        bj = Math.max(0, Math.min(i0, lr));
+        while (bj < lr && ap[bj] === -1) bj++;
+        baseVal = ap[bj]; pts = []; bMn = Infinity; bMx = -Infinity;
+        for (k = Math.floor(i0 / stp); k * stp <= i1; k++) {
+          j = proLast(ap, Math.min(i1, k * stp + stp - 1, lr - 1), Math.max(i0, k * stp));
+          if (j >= 0) pts.push(j);
+        }
+        if (focus && stp > 1) {
+          for (j = i0; j < Math.min(i1, lr); j++) { q = ap[j]; if (q !== -1) { if (q < bMn) bMn = q; if (q > bMx) bMx = q; } }
+        }
+        for (k = 0; k < pts.length; k++) {
+          q = focus ? ap[pts[k]] : (ap[pts[k]] - baseVal) / baseVal * 100;
+          if (q < bMn) bMn = q;
+          if (q > bMx) bMx = q;
+        }
+        pc = { k: pck, lr: lr, base: baseVal, pts: pts, bMn: bMn, bMx: bMx };
+        PRO.pc[p] = pc;
+      } else if (pc.lr < 0) continue;
+      lr = pc.lr;
       sm = PRO.sm[p];
       if (sm === undefined || Math.abs(sm - ap[lr]) > Math.abs(ap[lr]) * 0.004) sm = ap[lr]; else sm += (ap[lr] - sm) * 0.35;
       PRO.sm[p] = sm;
-      pj = proLast(ap, lr - 1, Math.max(0, lr - 60));
-      if (pj >= 0 && ap[pj] !== ap[lr]) PRO.dir[p] = ap[lr] > ap[pj] ? 1 : -1;
-      bj = Math.max(0, Math.min(i0, lr));
-      while (bj < lr && ap[bj] === -1) bj++;
-      sr = { p: p, ap: ap, lr: lr, sm: sm, dir: PRO.dir[p] || 1, base: ap[bj], pts: [], head: lr <= tR && lr >= tL - 2, hx: null, hy: 0, ev: null, name: getPairDisplayName(p), col: focus ? PC.line : "hsl(" + Math.round((Math.max(0, all.indexOf(p)) * 137.508 + 212) % 360) + ",82%,68%)" };
-      for (k = Math.floor(i0 / stp); k * stp <= i1; k++) {
-        j = proLast(ap, Math.min(i1, k * stp + stp - 1, lr - 1), Math.max(i0, k * stp));
-        if (j >= 0) sr.pts.push(j);
-      }
-      if (focus && stp > 1) {
-        for (j = i0; j < Math.min(i1, lr); j++) { q = ap[j]; if (q !== -1) { if (q < mn) mn = q; if (q > mx) mx = q; } }
-      }
-      for (k = 0; k < sr.pts.length; k++) { q = sv(sr, ap[sr.pts[k]]); if (q < mn) mn = q; if (q > mx) mx = q; }
+      sr = { p: p, ap: ap, lr: lr, sm: sm, dir: PRO.dir[p] || 1, base: pc.base, pts: pc.pts, head: lr <= tR && lr >= tL - 2, hx: null, hy: 0, ev: null, name: getPairDisplayName(p), col: focus ? PC.line : "hsl(" + Math.round((Math.max(0, all.indexOf(p)) * 137.508 + 212) % 360) + ",82%,68%)" };
+      if (pc.bMn < mn) mn = pc.bMn;
+      if (pc.bMx > mx) mx = pc.bMx;
       if (sr.head) { q = sv(sr, sm); sr.ev = q; if (q < mn) mn = q; if (q > mx) mx = q; }
       else if (sr.pts.length) sr.ev = sv(sr, ap[sr.pts[sr.pts.length - 1]]);
       ser.push(sr); serBy[p] = sr;
@@ -1191,7 +1299,14 @@ function _lpSettingVal(key) {
     if (focus && fS && fS.pair === fcP) boxSrc = [fS];
     else boxSrc = (Array.isArray(sc.boxSigs) ? sc.boxSigs : []).filter(function (b) { return b && b.view && (!focus || b.pair === fcP); });
     var drawSig = function (g, s) {
-      var c = +g.c, pl = tcPlan(g, s.ap, Math.min(nowS - 1, s.ap.length - 1, 86399), 86400, s.lr);
+      var c = +g.c;
+      var plk = _sigKey(g) + "|" + (_pairVer[g.pair] || 0) + "|" + nowS + "|" + s.lr + "|" + currentStartTsUtc + "|" + _ssMin + "|" + _ssSel;
+      var pl = PRO.plc[plk];
+      if (!pl) {
+        if (PRO.plcN > 32) { PRO.plc = {}; PRO.plcN = 0; }
+        pl = tcPlan(g, s.ap, Math.min(nowS - 1, s.ap.length - 1, 86399), 86400, s.lr);
+        PRO.plc[plk] = pl; PRO.plcN++;
+      }
       var up = _isBuyDir(g), way = up ? PC.up : PC.dn;
       var out = { sg: g, up: up, w: 0, l: 0 };
       var n, h, ex, res, live, col, xs, xe, bl, bh, f, m, ms, ya, yb, ey, cx, ly, my, rr, lab, fx;
@@ -1457,6 +1572,7 @@ function _lpSettingVal(key) {
   })();
 
   function tcDrawNow() {
+    if (document.hidden) return;
     var W = TC.wrap.clientWidth, H = TC.wrap.clientHeight;
     if (W < 80 || H < 80) return;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1474,9 +1590,9 @@ function _lpSettingVal(key) {
     } finally { ctx.restore(); }
   }
 
-  function tcDraw() { if (!TC._rq) TC._rq = requestAnimationFrame(function () { TC._rq = 0; tcDrawNow(); }); }
+  function tcDraw() { if (!TC._rq && !document.hidden) TC._rq = requestAnimationFrame(function () { TC._rq = 0; tcDrawNow(); }); }
   window.tcRedraw = tcDraw;
-  setInterval(tcDraw, 40);
+  setInterval(function () { if (!document.hidden) tcDraw(); }, 40);
   window.addEventListener("resize", tcDraw);
   window.addEventListener("orientationchange", function () { setTimeout(tcDraw, 120); });
   if (window.ResizeObserver) new ResizeObserver(tcDraw).observe(TC.wrap);

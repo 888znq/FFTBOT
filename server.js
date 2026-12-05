@@ -50,15 +50,25 @@ process.on("uncaughtException", e => log("UNCAUGHT_EXCEPTION", e && e.stack ? e.
 process.on("unhandledRejection", e => log("UNHANDLED_REJECTION", e && e.stack ? e.stack : String(e)));
 
 // ── buffers: one slot per second, -1 = empty ──
+const SERVER_BOOT_ID = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const PAIR_INDEX = {};
+for (let i = 0; i < ALL_PAIRS.length; i++) PAIR_INDEX[ALL_PAIRS[i]] = i;
+const TICK_LOG_CAP = 65536, TICK_LOG_MASK = TICK_LOG_CAP - 1;
+const tlSeq = new Float64Array(TICK_LOG_CAP), tlPair = new Uint8Array(TICK_LOG_CAP);
+const tlIdx = new Int32Array(TICK_LOG_CAP), tlVal = new Float64Array(TICK_LOG_CAP);
+let tickSeq = 0, dayStartSeq = 0;
+
 let activeDayEpoch = calcDayEpoch(nowSec());
 const dayTicks = {}, preTicks = {}, lastTickTime = {};
-const filled = {}, liveN = {}, bfN = {}, bfPending = {};
+const filled = {}, liveN = {}, bfN = {}, bfPending = {}, maxIdxWritten = {}, hasPre = {};
 let totalLive = 0, totalBf = 0;
 for (const p of ALL_PAIRS) {
   dayTicks[p] = new Float64Array(DAY_SECS).fill(-1);
   preTicks[p] = new Float64Array(PRE_ROLL_SECS).fill(-1);
   lastTickTime[p] = null;
   filled[p] = liveN[p] = bfN[p] = bfPending[p] = 0;
+  maxIdxWritten[p] = -1;
+  hasPre[p] = false;
 }
 
 function checkRollover() {
@@ -66,12 +76,18 @@ function checkRollover() {
   if (cur === activeDayEpoch) return;
   const adjacent = cur - activeDayEpoch === DAY_SECS;
   for (const p of ALL_PAIRS) {
-    if (adjacent) preTicks[p].set(dayTicks[p].subarray(DAY_SECS - PRE_ROLL_SECS, DAY_SECS));
-    else preTicks[p].fill(-1);
+    let preAny = false;
+    if (adjacent) {
+      preTicks[p].set(dayTicks[p].subarray(DAY_SECS - PRE_ROLL_SECS, DAY_SECS));
+      for (let k = 0; k < PRE_ROLL_SECS; k++) { if (preTicks[p][k] !== -1) { preAny = true; break; } }
+    } else preTicks[p].fill(-1);
     dayTicks[p].fill(-1);
     filled[p] = liveN[p] = bfN[p] = 0;
+    maxIdxWritten[p] = -1;
+    hasPre[p] = preAny;
   }
   totalLive = totalBf = 0;
+  dayStartSeq = tickSeq;
   log("ROLLOVER", `05:30 IST rollover ${activeDayEpoch} -> ${cur}`);
   activeDayEpoch = cur;
 }
@@ -82,15 +98,28 @@ function recordTick(pair, epochSec, price, src) {
   if (!Number.isFinite(ts) || !Number.isFinite(val)) return;
   checkRollover();
   const idx = ts - activeDayEpoch;
-  let wasEmpty;
+  let wasEmpty, prevVal;
   if (idx >= 0 && idx < DAY_SECS) {
-    wasEmpty = dayTicks[pair][idx] === -1;
+    prevVal = dayTicks[pair][idx];
+    wasEmpty = prevVal === -1;
     if (wasEmpty) filled[pair]++;
     dayTicks[pair][idx] = val;
+    if (val !== prevVal && idx > maxIdxWritten[pair]) maxIdxWritten[pair] = idx;
   } else if (idx >= -PRE_ROLL_SECS && idx < 0) {
-    wasEmpty = preTicks[pair][PRE_ROLL_SECS + idx] === -1;
-    preTicks[pair][PRE_ROLL_SECS + idx] = val;
+    const pSlot = PRE_ROLL_SECS + idx;
+    prevVal = preTicks[pair][pSlot];
+    wasEmpty = prevVal === -1;
+    preTicks[pair][pSlot] = val;
+    if (val !== prevVal) hasPre[pair] = true;
   } else return;
+  if (val !== prevVal) {
+    tickSeq++;
+    const slot = tickSeq & TICK_LOG_MASK;
+    tlSeq[slot] = tickSeq;
+    tlPair[slot] = PAIR_INDEX[pair];
+    tlIdx[slot] = idx;
+    tlVal[slot] = val;
+  }
   lastTickTime[pair] = Math.max(lastTickTime[pair] || 0, ts);
   if (src === "L") { liveN[pair]++; totalLive++; } else if (src === "B" && wasEmpty) { bfN[pair]++; totalBf++; }
 }
@@ -151,39 +180,87 @@ let backfillState = { active: false, pct: 100, doneChunks: 0, totalChunks: 0, cu
 let queuedReason = null, queuedForce = null, queuedOnly = null, backfillSeq = 0, gapRetryCount = 0;
 const preBackfillDay = {};
 
-function fetchChunk(pair, t0, t1) {
-  return new Promise(resolve => {
-    let times = null, prices = null;
-    let settled = false, ws = null;
-    const done = (ok, closedMarket, rateLimited) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      if (ws) { try { ws.terminate(); } catch {} }
-      resolve({ ok: !!ok, closedMarket: !!closedMarket, rateLimited: !!rateLimited, times, prices });
-    };
-    const timer = setTimeout(() => done(false, false, false), 25000);
-    try {
-      ws = new WebSocket(WS_URL);
-      ws.on("open", () => ws.send(JSON.stringify({ ticks_history: pair, start: t0, end: t1, count: 5000, style: "ticks" })));
-      ws.on("message", raw => {
+function createBackfillSlot() {
+  let ws = null, nextReqId = 1;
+  const closeWs = () => {
+    if (ws) { try { ws.terminate(); } catch {} ws = null; }
+  };
+  const ensureOpen = () => {
+    if (ws && ws.readyState === WebSocket.OPEN) return Promise.resolve(ws);
+    closeWs();
+    return new Promise((resolve, reject) => {
+      let settled = false, sock = null;
+      const fin = (err, s) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(t);
+        if (sock) {
+          sock.removeListener("open", onOpen);
+          sock.removeListener("error", onFail);
+          sock.removeListener("close", onFail);
+        }
+        if (err) {
+          try { if (sock) sock.terminate(); } catch {}
+          if (ws === sock) ws = null;
+          reject(err);
+        } else {
+          resolve(s);
+        }
+      };
+      const onOpen = () => fin(null, sock);
+      const onFail = () => fin(new Error("ws open failed"));
+      const t = setTimeout(() => fin(new Error("ws open timeout")), 15000);
+      try {
+        sock = new WebSocket(WS_URL);
+        ws = sock;
+        sock.on("open", onOpen);
+        sock.on("error", onFail);
+        sock.on("close", onFail);
+      } catch (e) { fin(e); }
+    });
+  };
+  const fetch = async (pair, t0, t1) => {
+    let sock;
+    try { sock = await ensureOpen(); } catch { return { ok: false, closedMarket: false, rateLimited: false, times: null, prices: null }; }
+    const reqId = nextReqId++;
+    return new Promise(resolve => {
+      let settled = false;
+      const done = (ok, closedMarket, rateLimited, times, prices, dropSock) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        sock.removeListener("message", onMsg);
+        sock.removeListener("error", onErr);
+        sock.removeListener("close", onClose);
+        if (dropSock) closeWs();
+        resolve({ ok: !!ok, closedMarket: !!closedMarket, rateLimited: !!rateLimited, times: times || null, prices: prices || null });
+      };
+      const onMsg = raw => {
         try {
           const d = JSON.parse(raw.toString());
+          if (d.req_id != null && Number(d.req_id) !== reqId) return;
           if (d.history && Array.isArray(d.history.times) && Array.isArray(d.history.prices)) {
-            times = d.history.times;
-            prices = d.history.prices;
-            done(true, false, false);
+            done(true, false, false, d.history.times, d.history.prices, false);
           } else if (d.error) {
             const code = d.error.code || "";
             const closedMkt = code === "MarketIsClosed" || code === "InvalidSymbol";
-            done(closedMkt, closedMkt, code === "RateLimit");
+            const rateLim = code === "RateLimit";
+            done(closedMkt, closedMkt, rateLim, null, null, !closedMkt && !rateLim);
           }
-        } catch { done(false, false, false); }
-      });
-      ws.on("error", () => done(false, false, false));
-      ws.on("close", () => done(false, false, false));
-    } catch { done(false, false, false); }
-  });
+        } catch { done(false, false, false, null, null, true); }
+      };
+      const onErr = () => done(false, false, false, null, null, true);
+      const onClose = () => done(false, false, false, null, null, true);
+      const timer = setTimeout(() => done(false, false, false, null, null, true), 25000);
+      sock.on("message", onMsg);
+      sock.on("error", onErr);
+      sock.on("close", onClose);
+      try {
+        sock.send(JSON.stringify({ ticks_history: pair, start: t0, end: t1, count: 5000, style: "ticks", req_id: reqId }));
+      } catch { done(false, false, false, null, null, true); }
+    });
+  };
+  return { fetch, close: closeWs };
 }
 
 function findPairGaps(pair, dayEpoch, endSec, forceFromSec) {
@@ -243,33 +320,38 @@ async function runBackfill(reason, forceFromSec, onlyPairs) {
   const closed = {};
   let cursor = 0, failedChunks = 0;
   const slot = async n => {
-    if (n) await sleep(n * 450);
-    while (activeDayEpoch === targetDay) {
-      const t = queue[cursor++];
-      if (!t) return;
-      backfillState.currentPair = t.pair;
-      if (!closed[t.pair]) {
-        let res = { ok: false, closedMarket: false, rateLimited: false, times: null, prices: null };
-        for (let tr = 0; tr <= 5; tr++) {
-          if (tr) {
-            const baseWait = res.rateLimited ? 3000 : 1500;
-            await sleep(Math.min(20000, baseWait * Math.pow(2, tr - 1)));
+    const conn = createBackfillSlot();
+    try {
+      if (n) await sleep(n * 450);
+      while (activeDayEpoch === targetDay && !shuttingDown) {
+        const t = queue[cursor++];
+        if (!t) return;
+        backfillState.currentPair = t.pair;
+        if (!closed[t.pair]) {
+          let res = { ok: false, closedMarket: false, rateLimited: false, times: null, prices: null };
+          for (let tr = 0; tr <= 5; tr++) {
+            if (tr) {
+              const baseWait = res.rateLimited ? 3000 : 1500;
+              await sleep(Math.min(20000, baseWait * Math.pow(2, tr - 1)));
+            }
+            res = await conn.fetch(t.pair, t.s, t.e);
+            if (res.ok) break;
           }
-          res = await fetchChunk(t.pair, t.s, t.e);
-          if (res.ok) break;
+          if (!res.ok) failedChunks++;
+          if (res.closedMarket) closed[t.pair] = true;
+          if (res.times && res.prices) {
+            const len = Math.min(res.times.length, res.prices.length);
+            for (let i = 0; i < len; i++) recordTick(t.pair, +res.times[i], +res.prices[i], "B");
+          }
+          if (res.ok && t.e < targetDay) preBackfillDay[t.pair] = targetDay;
+          await sleep(150);
         }
-        if (!res.ok) failedChunks++;
-        if (res.closedMarket) closed[t.pair] = true;
-        if (res.times && res.prices) {
-          const len = Math.min(res.times.length, res.prices.length);
-          for (let i = 0; i < len; i++) recordTick(t.pair, +res.times[i], +res.prices[i], "B");
-        }
-        if (res.ok && t.e < targetDay) preBackfillDay[t.pair] = targetDay;
-        await sleep(150);
+        if (bfPending[t.pair] > 0) bfPending[t.pair]--;
+        backfillState.doneChunks++;
+        backfillState.pct = Math.min(100, Math.round(backfillState.doneChunks / backfillState.totalChunks * 100));
       }
-      if (bfPending[t.pair] > 0) bfPending[t.pair]--;
-      backfillState.doneChunks++;
-      backfillState.pct = Math.min(100, Math.round(backfillState.doneChunks / backfillState.totalChunks * 100));
+    } finally {
+      conn.close();
     }
   };
   await Promise.all(Array.from({ length: BACKFILL_CONCURRENCY }, (_, i) => slot(i)));
@@ -422,71 +504,100 @@ function getIndexCache() {
 }
 
 let stateCache = null;
-function getStatePayload() {
+function getStatePayload(slim) {
   checkRollover();
   const syncNow = nowSec();
   const sv = settings.getVersion();
   const key = `${syncNow}|${activeDayEpoch}|${sv}|${backfillSeq}|${wsConnected ? 1 : 0}|${backfillState.active ? 1 : 0}|${backfillState.doneChunks}|${subscribed.size}`;
-  if (stateCache && stateCache.key === key) return stateCache;
-  const syncFxClosed = fxClosedAt(syncNow);
-  const closedPairs = {};
-  let syncedCount = 0;
-  const readyPairs = [];
-  for (let i = 0; i < ALL_PAIRS.length; i++) {
-    const sp = ALL_PAIRS[i];
-    const spClosed = pairClosedAt(sp, syncNow);
-    if (spClosed) closedPairs[sp] = 1;
-    const spPend = bfPending[sp] || 0;
-    const spFill = filled[sp] || 0;
-    if (spPend === 0 && spFill > 0) readyPairs.push(sp);
-    const spBfOk = spPend === 0 && (spFill > 0 || spClosed);
-    const spLast = lastTickTime[sp];
-    const spLiveOk = spClosed || (wsConnected && spLast != null && (syncNow - spLast) <= 90);
-    if (spBfOk && spLiveOk) syncedCount++;
-  }
-  const cfg = settings.getValues();
-  const raw = Buffer.from(JSON.stringify({
-    dayEpoch: activeDayEpoch,
-    feedState: feedState(),
-    wsConnected,
-    backfill: backfillState,
-    pairs: ALL_PAIRS,
-    readyPairs,
-    scan: {
-      cycle: cfg.minC,
-      minC: cfg.minC,
-      maxC: cfg.maxC,
-      scanInt: cfg.scanInt,
-      ssMin: cfg.ssMin,
-      ssSel: ssDefSel(syncNow, cfg.ssMin),
-      r0Only: !!cfg.r0Only
-    },
-    settings: cfg,
-    settingsSchema: STATIC_SCHEMA,
-    settingsVersion: sv,
-    sync: {
-      nowSec: syncNow,
-      uptime: Math.floor(process.uptime()),
-      subscribedCount: subscribed.size,
-      totalPairs: ALL_PAIRS.length,
-      syncedCount,
-      allSynced: ALL_PAIRS.length > 0 && syncedCount === ALL_PAIRS.length && !backfillState.active,
-      backfillSeq,
-      elapsed: Math.min(DAY_SECS, syncNow - activeDayEpoch + 1),
-      fxClosed: syncFxClosed,
-      closedPairs,
-      totalLive,
-      totalBf,
-      lastTickTime,
-      filled,
-      liveN,
-      bfN,
-      bfPending
+  if (!stateCache || stateCache.key !== key) {
+    const syncFxClosed = fxClosedAt(syncNow);
+    const closedPairs = {};
+    let syncedCount = 0;
+    const readyPairs = [];
+    for (let i = 0; i < ALL_PAIRS.length; i++) {
+      const sp = ALL_PAIRS[i];
+      const spClosed = pairClosedAt(sp, syncNow);
+      if (spClosed) closedPairs[sp] = 1;
+      const spPend = bfPending[sp] || 0;
+      const spFill = filled[sp] || 0;
+      if (spPend === 0 && spFill > 0) readyPairs.push(sp);
+      const spBfOk = spPend === 0 && (spFill > 0 || spClosed);
+      const spLast = lastTickTime[sp];
+      const spLiveOk = spClosed || (wsConnected && spLast != null && (syncNow - spLast) <= 90);
+      if (spBfOk && spLiveOk) syncedCount++;
     }
-  }));
-  const gz = zlib.gzipSync(raw, { level: 1 });
-  stateCache = { key, raw, gz };
-  return stateCache;
+    const cfg = settings.getValues();
+    const baseObj = {
+      dayEpoch: activeDayEpoch,
+      feedState: feedState(),
+      wsConnected,
+      backfill: backfillState,
+      readyPairs,
+      scan: {
+        cycle: cfg.minC,
+        minC: cfg.minC,
+        maxC: cfg.maxC,
+        scanInt: cfg.scanInt,
+        ssMin: cfg.ssMin,
+        ssSel: ssDefSel(syncNow, cfg.ssMin),
+        r0Only: !!cfg.r0Only
+      },
+      settings: cfg,
+      settingsVersion: sv,
+      sync: {
+        nowSec: syncNow,
+        uptime: Math.floor(process.uptime()),
+        subscribedCount: subscribed.size,
+        totalPairs: ALL_PAIRS.length,
+        syncedCount,
+        allSynced: ALL_PAIRS.length > 0 && syncedCount === ALL_PAIRS.length && !backfillState.active,
+        backfillSeq,
+        elapsed: Math.min(DAY_SECS, syncNow - activeDayEpoch + 1),
+        fxClosed: syncFxClosed,
+        closedPairs,
+        totalLive,
+        totalBf
+      }
+    };
+    stateCache = { key, baseObj, fullRaw: null, fullGz: null, slimRaw: null, slimGz: null };
+  }
+  if (slim) {
+    if (!stateCache.slimRaw) {
+      stateCache.slimRaw = Buffer.from(JSON.stringify(stateCache.baseObj));
+      stateCache.slimGz = zlib.gzipSync(stateCache.slimRaw, { level: 1 });
+    }
+    return { raw: stateCache.slimRaw, gz: stateCache.slimGz };
+  }
+  if (!stateCache.fullRaw) {
+    const fullSync = Object.assign({}, stateCache.baseObj.sync, { lastTickTime, filled, liveN, bfN, bfPending });
+    const fullObj = Object.assign({}, stateCache.baseObj, { pairs: ALL_PAIRS, settingsSchema: STATIC_SCHEMA, sync: fullSync });
+    stateCache.fullRaw = Buffer.from(JSON.stringify(fullObj));
+    stateCache.fullGz = zlib.gzipSync(stateCache.fullRaw, { level: 1 });
+  }
+  return { raw: stateCache.fullRaw, gz: stateCache.fullGz };
+}
+
+function sendBinaryBatch(req, res, rawBuf, curDay, curSeq, mode) {
+  const hdrs = {
+    "Content-Type": "application/octet-stream",
+    "Cache-Control": "no-store",
+    "X-Day-Epoch": String(curDay),
+    "X-Tick-Seq": String(curSeq),
+    "X-Batch-Mode": mode,
+    "X-Boot-Id": SERVER_BOOT_ID
+  };
+  const useGz = rawBuf.length >= 128 && /\bgzip\b/i.test(String(req.headers["accept-encoding"] || ""));
+  if (!useGz) {
+    res.writeHead(200, hdrs);
+    res.end(rawBuf);
+    return;
+  }
+  zlib.gzip(rawBuf, { level: 1 }, (err, gz) => {
+    if (err) { sendJson(res, 500, { error: "Compression error" }); return; }
+    hdrs["Content-Encoding"] = "gzip";
+    res.writeHead(200, hdrs);
+    res.end(gz);
+  });
 }
 
 const MONITOR_PAGE = String.raw`<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>WallSpectrum Server Monitor</title>
@@ -571,7 +682,7 @@ const server = http.createServer(async (req, res) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Api-Token");
-    res.setHeader("Access-Control-Expose-Headers", "X-Day-Epoch, X-From-Index, X-To-Index, X-Pre-Length");
+    res.setHeader("Access-Control-Expose-Headers", "X-Day-Epoch, X-From-Index, X-To-Index, X-Pre-Length, X-Tick-Seq, X-Batch-Mode, X-Boot-Id");
     res.setHeader("Access-Control-Max-Age", "86400");
   }
   if (req.method === "OPTIONS") { res.writeHead(204); res.end(); return; }
@@ -635,7 +746,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === "/state") {
-    const sp = getStatePayload();
+    const sp = getStatePayload(u.searchParams.get("slim") === "1");
     const useGz = /\bgzip\b/i.test(String(req.headers["accept-encoding"] || ""));
     const hdrs = {
       "Content-Type": "application/json; charset=utf-8",
@@ -645,6 +756,79 @@ const server = http.createServer(async (req, res) => {
     if (useGz) hdrs["Content-Encoding"] = "gzip";
     res.writeHead(200, hdrs);
     res.end(useGz ? sp.gz : sp.raw);
+    return;
+  }
+
+  if (pathname === "/ticks-batch") {
+    checkRollover();
+    const curDay = activeDayEpoch, curSeq = tickSeq;
+    const clientDay = Number(u.searchParams.get("day") || 0);
+    const clientSince = Number(u.searchParams.get("since") || 0);
+    const clientBoot = String(u.searchParams.get("boot") || "");
+    const bootOk = clientBoot === SERVER_BOOT_ID && clientDay === curDay && Number.isFinite(clientSince) && clientSince >= dayStartSeq;
+    if (bootOk && clientSince === curSeq) {
+      res.writeHead(204, {
+        "Cache-Control": "no-store",
+        "X-Day-Epoch": String(curDay),
+        "X-Tick-Seq": String(curSeq),
+        "X-Batch-Mode": "none",
+        "X-Boot-Id": SERVER_BOOT_ID
+      });
+      res.end();
+      return;
+    }
+    if (bootOk && clientSince < curSeq && (curSeq - clientSince) <= TICK_LOG_CAP) {
+      const firstSlot = (clientSince + 1) & TICK_LOG_MASK;
+      if (tlSeq[firstSlot] === clientSince + 1) {
+        const count = curSeq - clientSince;
+        const rawBuf = Buffer.allocUnsafe(8 + count * 16);
+        rawBuf.writeUInt32LE(0x57534244, 0);
+        rawBuf.writeUInt32LE(count, 4);
+        for (let k = 0; k < count; k++) {
+          const s = clientSince + 1 + k;
+          const slot = s & TICK_LOG_MASK;
+          const off = 8 + k * 16;
+          rawBuf.writeInt32LE(tlPair[slot], off);
+          rawBuf.writeInt32LE(tlIdx[slot], off + 4);
+          rawBuf.writeDoubleLE(tlVal[slot], off + 8);
+        }
+        sendBinaryBatch(req, res, rawBuf, curDay, curSeq, "delta");
+        return;
+      }
+    }
+    const items = [];
+    let totalBytes = 8;
+    for (let pi = 0; pi < ALL_PAIRS.length; pi++) {
+      const p = ALL_PAIRS[pi];
+      const pLen = hasPre[p] ? PRE_ROLL_SECS : 0;
+      const dLen = maxIdxWritten[p] >= 0 ? (maxIdxWritten[p] + 1) : 0;
+      if (pLen === 0 && dLen === 0) continue;
+      items.push({ pi, p, pLen, dLen });
+      totalBytes += 16 + (pLen + dLen) * 8;
+    }
+    const rawBuf = Buffer.allocUnsafe(totalBytes);
+    rawBuf.writeUInt32LE(0x57534246, 0);
+    rawBuf.writeUInt32LE(items.length, 4);
+    let off = 8;
+    for (let k = 0; k < items.length; k++) {
+      const it = items[k];
+      rawBuf.writeUInt32LE(it.pi, off);
+      rawBuf.writeUInt32LE(it.pLen, off + 4);
+      rawBuf.writeUInt32LE(it.dLen, off + 8);
+      rawBuf.writeUInt32LE(0, off + 12);
+      off += 16;
+      if (it.pLen > 0) {
+        const pb = Buffer.from(preTicks[it.p].buffer, preTicks[it.p].byteOffset, it.pLen * 8);
+        pb.copy(rawBuf, off);
+        off += it.pLen * 8;
+      }
+      if (it.dLen > 0) {
+        const db = Buffer.from(dayTicks[it.p].buffer, dayTicks[it.p].byteOffset, it.dLen * 8);
+        db.copy(rawBuf, off);
+        off += it.dLen * 8;
+      }
+    }
+    sendBinaryBatch(req, res, rawBuf, curDay, curSeq, "full");
     return;
   }
 
