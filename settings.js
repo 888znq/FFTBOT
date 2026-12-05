@@ -1,7 +1,7 @@
 "use strict";
 
 const FB_URL = process.env.SETTINGS_FB_URL || "https://system-data-bf026-default-rtdb.asia-southeast1.firebasedatabase.app/wallspectrum_1s_settings.json";
-const SCHEMA_VER = 10;
+const SCHEMA_VER = 9;
 
 const SESSION_OPTIONS = [
   { value: 60, label: "1h" },
@@ -12,7 +12,7 @@ const SESSION_OPTIONS = [
   { value: 1200, label: "20h" }
 ];
 
-const VIEW_SCHEMA = [
+const SETTINGS_SCHEMA = [
   { key: "minC", label: "CYCLE MIN", type: "int", min: 15, max: 900, step: 1, unit: "s", default: 30, persist: true, editable: true },
   { key: "maxC", label: "CYCLE MAX", type: "int", min: 15, max: 900, step: 1, unit: "s", default: 30, persist: true, editable: true },
   { key: "scanInt", label: "SCAN INT", type: "int", min: 5, max: 600, step: 1, unit: "s", default: 30, persist: true, editable: true },
@@ -20,8 +20,10 @@ const VIEW_SCHEMA = [
   { key: "r0Only", label: "R0 ONLY", type: "bool", default: false, persist: true, editable: true }
 ];
 
-const SCHEMA_MAP = {};
-for (let i = 0; i < VIEW_SCHEMA.length; i++) SCHEMA_MAP[VIEW_SCHEMA[i].key] = VIEW_SCHEMA[i];
+const FIELD_MAP = {};
+for (let i = 0; i < SETTINGS_SCHEMA.length; i++) {
+  FIELD_MAP[SETTINGS_SCHEMA[i].key] = SETTINGS_SCHEMA[i];
+}
 
 function coerceValue(field, raw) {
   if (field.type === "bool") {
@@ -43,7 +45,11 @@ function coerceValue(field, raw) {
   if (field.type === "int" || field.type === "number") {
     const n = Number(raw);
     if (!Number.isFinite(n)) return { ok: false, error: field.label + " must be a valid number" };
-    const v = field.type === "int" ? Math.round(n) : n;
+    let v = field.type === "int" ? Math.round(n) : n;
+    if (typeof field.decimals === "number") {
+      const p = Math.pow(10, field.decimals);
+      v = Math.round(v * p) / p;
+    }
     if (typeof field.min === "number" && v < field.min) return { ok: false, error: field.label + " min is " + field.min };
     if (typeof field.max === "number" && v > field.max) return { ok: false, error: field.label + " max is " + field.max };
     return { ok: true, value: v };
@@ -55,41 +61,53 @@ function createSettings(ctx) {
   const log = (ctx && typeof ctx.log === "function") ? ctx.log : () => {};
   const fbUrl = (ctx && ctx.fbUrl) || FB_URL;
   const values = {};
-  for (let i = 0; i < VIEW_SCHEMA.length; i++) values[VIEW_SCHEMA[i].key] = VIEW_SCHEMA[i].default;
-
+  const listeners = [];
   let version = 1;
   let loaded = false;
   let storeReady = false;
   let retryTimer = null;
 
+  for (let i = 0; i < SETTINGS_SCHEMA.length; i++) {
+    values[SETTINGS_SCHEMA[i].key] = SETTINGS_SCHEMA[i].default;
+  }
+
   function getValues() { return Object.assign({}, values); }
-  function getSchema() { return VIEW_SCHEMA.map(f => Object.assign({}, f)); }
+  function getSchema() { return SETTINGS_SCHEMA.map(f => Object.assign({}, f)); }
+  function get(key) { return values[key]; }
   function getVersion() { return version; }
   function isLoaded() { return loaded; }
+  function onChange(fn) { if (typeof fn === "function") listeners.push(fn); }
 
   function validate(patch) {
     if (!patch || typeof patch !== "object") return { ok: false, error: "Invalid settings payload" };
     const cur = getValues();
     const next = Object.assign({}, cur);
     const touched = {};
-    for (const k of Object.keys(patch)) {
+    const keys = Object.keys(patch);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
       if (k === "action" || k === "patch" || k === "settings" || k === "group") continue;
-      const f = SCHEMA_MAP[k];
+      const f = FIELD_MAP[k];
       if (!f || f.editable === false) continue;
       const c = coerceValue(f, patch[k]);
       if (!c.ok) return { ok: false, error: c.error };
       next[k] = c.value;
       touched[k] = 1;
     }
+
     if (touched.minC && !touched.maxC && next.minC > next.maxC) next.maxC = next.minC;
     if (touched.maxC && !touched.minC && next.maxC < next.minC) next.minC = next.maxC;
-    if (next.minC > next.maxC) { const tmp = next.minC; next.minC = next.maxC; next.maxC = tmp; }
+    if (next.minC > next.maxC) {
+      const tmp = next.minC;
+      next.minC = next.maxC;
+      next.maxC = tmp;
+    }
     if (next.maxC - next.minC > 300) return { ok: false, error: "Cycle range span max is 300s" };
 
     const changed = {};
-    for (let i = 0; i < VIEW_SCHEMA.length; i++) {
-      const k = VIEW_SCHEMA[i].key;
-      if (next[k] !== cur[k]) changed[k] = next[k];
+    for (let j = 0; j < SETTINGS_SCHEMA.length; j++) {
+      const key = SETTINGS_SCHEMA[j].key;
+      if (next[key] !== cur[key]) changed[key] = next[key];
     }
     return { ok: true, next, changed };
   }
@@ -107,14 +125,18 @@ function createSettings(ctx) {
       return Promise.resolve(false);
     }
     const cfg = {};
-    for (let i = 0; i < VIEW_SCHEMA.length; i++) {
-      const f = VIEW_SCHEMA[i];
+    for (let i = 0; i < SETTINGS_SCHEMA.length; i++) {
+      const f = SETTINGS_SCHEMA[i];
       if (f.persist) cfg[f.key] = values[f.key];
     }
-    const payload = { schemaVer: SCHEMA_VER, view: cfg, updatedAt: Date.now() };
+    const payload = {
+      schemaVer: SCHEMA_VER,
+      profiles: { DRV: cfg },
+      updatedAt: Date.now()
+    };
     const retrySave = () => {
       if ((attempt || 0) < 3) {
-        const rt = setTimeout(() => save((attempt || 0) + 1), 5000);
+        const rt = setTimeout(() => { save((attempt || 0) + 1); }, 5000);
         if (rt.unref) rt.unref();
       }
     };
@@ -124,7 +146,11 @@ function createSettings(ctx) {
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(6000)
     }).then(r => {
-      if (!r.ok) { log("SETTINGS", "save failed: HTTP " + r.status); retrySave(); return false; }
+      if (!r.ok) {
+        log("SETTINGS", "save failed: HTTP " + r.status);
+        retrySave();
+        return false;
+      }
       return true;
     }).catch(e => {
       log("SETTINGS", "save failed: " + (e && e.message ? e.message : String(e)));
@@ -140,17 +166,32 @@ function createSettings(ctx) {
     const changedKeys = Object.keys(v.changed);
     if (!changedKeys.length) return { ok: true, changed: {}, settings: getValues(), version };
 
+    const prev = getValues();
     Object.assign(values, v.next);
+    try {
+      for (let i = 0; i < listeners.length; i++) {
+        await listeners[i](v.changed, values, prev, opts);
+      }
+    } catch (e) {
+      Object.assign(values, prev);
+      return { ok: false, error: e && e.message ? e.message : String(e) };
+    }
+
     version++;
-    const saved = opts.persist !== false ? await save() : true;
-    log("SETTINGS", (opts.source || "update") + ": " + changedKeys.map(k => k + "=" + values[k]).join(", "));
+    const shouldPersist = opts.persist !== false && changedKeys.some(k => FIELD_MAP[k] && FIELD_MAP[k].persist);
+    const saved = shouldPersist ? await save() : true;
+    const summary = changedKeys.map(k => k + "=" + values[k]).join(", ");
+    log("SETTINGS", (opts.source || "update") + ": " + summary);
     return { ok: true, changed: v.changed, saved, settings: getValues(), version };
   }
 
   async function reset(opts) {
     const patch = {};
-    for (let i = 0; i < VIEW_SCHEMA.length; i++) patch[VIEW_SCHEMA[i].key] = VIEW_SCHEMA[i].default;
-    return apply(patch, Object.assign({ source: "reset" }, opts));
+    for (let i = 0; i < SETTINGS_SCHEMA.length; i++) {
+      const f = SETTINGS_SCHEMA[i];
+      if (f.editable !== false) patch[f.key] = f.default;
+    }
+    return apply(patch, Object.assign({ source: "reset" }, opts || {}));
   }
 
   async function load() {
@@ -161,16 +202,23 @@ function createSettings(ctx) {
       const j = await r.json();
       storeReady = true;
       if (!j || typeof j !== "object") return false;
-      const src = (j.view && typeof j.view === "object") ? j.view : (j.profiles && j.profiles.DRV && typeof j.profiles.DRV === "object" ? j.profiles.DRV : null);
-      if (src) await apply(src, { persist: false, source: "firebase" });
-      if ((Number(j.schemaVer) || 1) < SCHEMA_VER) save();
-      return !!src;
+      const ver = Number(j.schemaVer) || 1;
+      const src = (j.profiles && j.profiles.DRV && typeof j.profiles.DRV === "object") ? j.profiles.DRV : null;
+      let loadedAny = false;
+      if (src) {
+        const stored = Object.assign({}, src);
+        if (ver < 9) delete stored.ssMin;
+        await apply(stored, { persist: false, source: "firebase" });
+        loadedAny = true;
+      }
+      if (ver < SCHEMA_VER) save();
+      return loadedAny;
     } catch {}
     if (!storeReady) scheduleLoadRetry();
     return false;
   }
 
-  return { values, getValues, getSchema, getVersion, isLoaded, apply, reset, load, save };
+  return { values, schema: SETTINGS_SCHEMA, get, getValues, getSchema, getVersion, isLoaded, onChange, validate, apply, reset, load, save };
 }
 
-module.exports = { createSettings, VIEW_SCHEMA, FB_URL };
+module.exports = { createSettings, SETTINGS_SCHEMA, SESSION_OPTIONS, FB_URL };
