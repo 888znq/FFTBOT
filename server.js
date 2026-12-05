@@ -1,5 +1,4 @@
 "use strict";
-// WallSpectrum All-in-One Server: 1s tick ingestion, backfill, server-side C60 scanner, Deriv auto-trader, and thin-client hosting.
 const fs = require("fs");
 const path = require("path");
 const http = require("http");
@@ -7,23 +6,17 @@ try { require("./devpatch").attach(http); } catch (e) { console.error("[DEVPATCH
 const zlib = require("zlib");
 const WebSocket = require("ws");
 const { createSettings } = require("./settings");
-const { createScanner, DETH_FB_BASE } = require("./scanner");
-const { createTrader } = require("./trader");
 
 const PORT = Number(process.env.PORT) || 3000;
 const WS_URL = "wss://api.derivws.com/trading/v1/options/ws/public?app_id=1089";
-const DAY_SECS = 86400, PRE_ROLL_SECS = 900, CHUNK_SECS = 4999, BACKFILL_CONCURRENCY = 3;
-const FX_CLOSE_SEC = 20 * 3600 + 56 * 60, FX_OPEN_SUN_SEC = 86400;
+const DAY_SECS = 86400;
+const PRE_ROLL_SECS = 900;
+const CHUNK_SECS = 4999;
+const BACKFILL_CONCURRENCY = 3;
+const FX_CLOSE_SEC = 20 * 3600 + 56 * 60;
+const FX_OPEN_SUN_SEC = 86400;
 
-// Pair groups: set DRV_ENABLED to true to bring the 8 Deriv 1HZ volatility pairs (DRV) back
-const DRV_ENABLED = false;
-const DRV_PAIRS_FULL = [
-  "1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V"
-];
-const DRV_PAIRS = DRV_ENABLED ? DRV_PAIRS_FULL : [];
-// TEMP: set VIEW_ENABLED to true to bring the 29 view pairs back (fetch, scan and show)
-const VIEW_ENABLED = true;
-const VIEW_PAIRS_FULL = [
+const VIEW_PAIRS = [
   "frxAUDCAD", "frxAUDCHF", "frxAUDJPY", "frxAUDNZD", "frxAUDUSD",
   "cryBTCUSD", "cryETHUSD",
   "frxEURAUD", "frxEURCAD", "frxEURCHF", "frxEURGBP", "frxEURJPY", "frxEURNZD", "frxEURUSD",
@@ -32,16 +25,17 @@ const VIEW_PAIRS_FULL = [
   "frxUSDCAD", "frxUSDCHF", "frxUSDJPY", "frxUSDMXN",
   "frxXAGUSD", "frxXAUUSD", "frxXPTUSD"
 ];
-const VIEW_PAIRS = VIEW_ENABLED ? VIEW_PAIRS_FULL : [];
-const ALL_PAIRS = DRV_PAIRS.concat(VIEW_PAIRS);
-const PAIR_GROUPS = { DRV: DRV_PAIRS };
-const PAIR_SET = new Set(ALL_PAIRS);
+const PAIR_SET = new Set(VIEW_PAIRS);
+
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const nowSec = () => Math.floor(Date.now() / 1000);
 const calcDayEpoch = sec => sec - (sec % DAY_SECS);
 const isFxPair = p => /^frx/i.test(String(p));
 
-const startedAtIso = new Date().toISOString(), startedAtEpoch = nowSec(), recentEvents = [];
+const startedAtIso = new Date().toISOString();
+const startedAtEpoch = nowSec();
+const recentEvents = [];
+
 function log(type, reason) {
   const e = { ts: new Date().toISOString(), epoch: nowSec(), type, reason };
   recentEvents.push(e);
@@ -51,12 +45,13 @@ function log(type, reason) {
 process.on("uncaughtException", e => log("UNCAUGHT_EXCEPTION", e && e.stack ? e.stack : String(e)));
 process.on("unhandledRejection", e => log("UNHANDLED_REJECTION", e && e.stack ? e.stack : String(e)));
 
-// ── buffers: one slot per second, -1 = empty ──
+// ── 1s tick buffers (-1 = empty) ──
 let activeDayEpoch = calcDayEpoch(nowSec());
 const dayTicks = {}, preTicks = {}, lastTickTime = {};
 const filled = {}, liveN = {}, bfN = {}, bfPending = {};
 let totalLive = 0, totalBf = 0;
-for (const p of ALL_PAIRS) {
+
+for (const p of VIEW_PAIRS) {
   dayTicks[p] = new Float64Array(DAY_SECS).fill(-1);
   preTicks[p] = new Float64Array(PRE_ROLL_SECS).fill(-1);
   lastTickTime[p] = null;
@@ -67,7 +62,7 @@ function checkRollover() {
   const cur = calcDayEpoch(nowSec());
   if (cur === activeDayEpoch) return;
   const adjacent = cur - activeDayEpoch === DAY_SECS;
-  for (const p of ALL_PAIRS) {
+  for (const p of VIEW_PAIRS) {
     if (adjacent) preTicks[p].set(dayTicks[p].subarray(DAY_SECS - PRE_ROLL_SECS, DAY_SECS));
     else preTicks[p].fill(-1);
     dayTicks[p].fill(-1);
@@ -76,9 +71,6 @@ function checkRollover() {
   totalLive = totalBf = 0;
   log("ROLLOVER", `05:30 IST rollover ${activeDayEpoch} -> ${cur}`);
   activeDayEpoch = cur;
-  if (scanners) {
-    scanners.DRV.resetForRollover();
-  }
 }
 setInterval(checkRollover, 1000);
 
@@ -98,7 +90,8 @@ function recordTick(pair, epochSec, price, src) {
     preTicks[pair][PRE_ROLL_SECS + idx] = val;
   } else return;
   lastTickTime[pair] = Math.max(lastTickTime[pair] || 0, ts);
-  if (src === "L") { liveN[pair]++; totalLive++; } else if (src === "B" && wasEmpty) { bfN[pair]++; totalBf++; }
+  if (src === "L") { liveN[pair]++; totalLive++; }
+  else if (src === "B" && wasEmpty) { bfN[pair]++; totalBf++; }
 }
 
 // ── load sampler ──
@@ -110,12 +103,13 @@ setInterval(() => {
   prevCpu = c; prevAt = n; lagMs = lagMax; lagMax = 0;
 }, 5000).unref();
 
-// ── FX weekly hours measured on Deriv: last price Fri 20:55 UTC (Sat 02:25 IST), reopens Mon 00:00 UTC (05:30 IST); 1HZ and crypto run 24x7 ──
+// ── FX & Metals market hours ──
 function fxClosedAt(sec) {
   const d = new Date(sec * 1000), dow = d.getUTCDay();
   const s = d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds();
   return dow === 6 || (dow === 5 && s >= FX_CLOSE_SEC) || (dow === 0 && s < FX_OPEN_SUN_SEC);
 }
+
 function fxFetchEnd(pair, endSec) {
   if (!isFxPair(pair) || !fxClosedAt(endSec)) return endSec;
   const dayStart = endSec - (endSec % DAY_SECS);
@@ -123,17 +117,18 @@ function fxFetchEnd(pair, endSec) {
   return -1;
 }
 
-// ── Metals (XAU/XAG/XPT) extra closures: daily 1h break at 17:00 New York time (follows US daylight saving), plus holiday/early closes detected when all metals go silent while other FX keeps ticking ──
 const METAL_RE = /^frx(XAU|XAG|XPT)/i;
 let NY_HOUR_FMT = null;
-try { NY_HOUR_FMT = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }); } catch (e) { NY_HOUR_FMT = null; }
+try { NY_HOUR_FMT = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }); } catch {}
+
 function metalBreakAt(sec) {
   if (!NY_HOUR_FMT) return false;
   return Number(NY_HOUR_FMT.format(new Date(sec * 1000))) === 17;
 }
+
 function metalsSilent(sec) {
   let fxLive = false;
-  for (const p of ALL_PAIRS) {
+  for (const p of VIEW_PAIRS) {
     if (!isFxPair(p)) continue;
     const t = lastTickTime[p];
     if (METAL_RE.test(p)) { if (t != null && sec - t <= 300) return false; }
@@ -141,6 +136,7 @@ function metalsSilent(sec) {
   }
   return fxLive;
 }
+
 function pairClosedAt(pair, sec) {
   if (!isFxPair(pair)) return false;
   if (fxClosedAt(sec)) return true;
@@ -225,7 +221,7 @@ async function runBackfill(reason, forceFromSec, onlyPairs) {
   checkRollover();
   if (reason !== "gap-retry") gapRetryCount = 0;
   const targetDay = activeDayEpoch, endSec = nowSec(), queue = [];
-  for (const pair of ALL_PAIRS) {
+  for (const pair of VIEW_PAIRS) {
     if (onlyPairs && onlyPairs.indexOf(pair) < 0) continue;
     const pairEnd = fxFetchEnd(pair, endSec);
     if (pairEnd < 0) continue;
@@ -235,12 +231,11 @@ async function runBackfill(reason, forceFromSec, onlyPairs) {
   }
   if (!queue.length) {
     log("BACKFILL_COMPLETE", `complete (${reason}) - 0 missing chunks`);
-    scanners.DRV.runScan("backfill-0");
     return;
   }
   backfillState = { active: true, pct: 0, doneChunks: 0, totalChunks: queue.length, currentPair: queue[0].pair, reason };
   log("BACKFILL_START", `start (${reason}): ${queue.length} chunks (concurrency ${BACKFILL_CONCURRENCY})`);
-  for (const p of ALL_PAIRS) bfPending[p] = 0;
+  for (const p of VIEW_PAIRS) bfPending[p] = 0;
   for (const q of queue) bfPending[q.pair]++;
   const closed = {};
   let cursor = 0, failedChunks = 0;
@@ -253,10 +248,7 @@ async function runBackfill(reason, forceFromSec, onlyPairs) {
       if (!closed[t.pair]) {
         let res = { ok: false, closedMarket: false, rateLimited: false, map: {} };
         for (let tr = 0; tr <= 5; tr++) {
-          if (tr) {
-            const baseWait = res.rateLimited ? 3000 : 1500;
-            await sleep(Math.min(20000, baseWait * Math.pow(2, tr - 1)));
-          }
+          if (tr) await sleep(Math.min(20000, (res.rateLimited ? 3000 : 1500) * Math.pow(2, tr - 1)));
           res = await fetchChunk(t.pair, t.s, t.e);
           if (res.ok) break;
         }
@@ -274,9 +266,8 @@ async function runBackfill(reason, forceFromSec, onlyPairs) {
   await Promise.all(Array.from({ length: BACKFILL_CONCURRENCY }, (_, i) => slot(i)));
   backfillState = { active: false, pct: 100, doneChunks: backfillState.doneChunks, totalChunks: queue.length, currentPair: null, reason: null };
   backfillSeq++;
-  for (const p of ALL_PAIRS) bfPending[p] = 0;
+  for (const p of VIEW_PAIRS) bfPending[p] = 0;
   log("BACKFILL_COMPLETE", `complete (${reason}) - ${backfillState.doneChunks}/${queue.length} chunks` + (failedChunks ? ` (${failedChunks} failed)` : ""));
-  scanners.DRV.runScan("backfill-done");
   if (queuedReason) {
     const next = queuedReason, nextForce = queuedForce, nextOnly = queuedOnly;
     queuedReason = null; queuedForce = null; queuedOnly = null;
@@ -296,7 +287,7 @@ function clearTimers() { clearInterval(pingTimer); clearInterval(resubTimer); pi
 
 async function subscribeAll(ws) {
   let id = 1;
-  for (const pair of ALL_PAIRS) {
+  for (const pair of VIEW_PAIRS) {
     if (ws !== liveWs || ws.readyState !== WebSocket.OPEN) return;
     if (subscribed.has(pair) || (isFxPair(pair) && fxClosedAt(nowSec()))) continue;
     try { ws.send(JSON.stringify({ ticks: pair, subscribe: 1, req_id: id++ })); } catch {}
@@ -325,7 +316,7 @@ function connectLiveWs(isReconnect) {
     const missedFrom = downAt;
     downAt = null;
     attempts = 0;
-    log("DERIV_OPEN", `connected; subscribing to ${ALL_PAIRS.length} pairs`);
+    log("DERIV_OPEN", `connected; subscribing to ${VIEW_PAIRS.length} pairs`);
     subscribeAll(ws);
     pingTimer = setInterval(() => {
       if (ws.readyState === WebSocket.OPEN) { try { ws.ping(); ws.send(JSON.stringify({ ping: 1 })); } catch {} }
@@ -336,9 +327,9 @@ function connectLiveWs(isReconnect) {
       ticks++;
       const fxClosed = fxClosedAt(nowSec()), fxJustOpened = fxWasClosed && !fxClosed;
       fxWasClosed = fxClosed;
-      if (fxClosed) for (const p of ALL_PAIRS) if (isFxPair(p)) subscribed.delete(p);
-      if (fxJustOpened || (ticks % 10 === 0 && subscribed.size < ALL_PAIRS.length)) subscribeAll(ws);
-      if (fxJustOpened) runBackfill("fx-open", activeDayEpoch, ALL_PAIRS.filter(isFxPair));
+      if (fxClosed) for (const p of VIEW_PAIRS) if (isFxPair(p)) subscribed.delete(p);
+      if (fxJustOpened || (ticks % 10 === 0 && subscribed.size < VIEW_PAIRS.length)) subscribeAll(ws);
+      if (fxJustOpened) runBackfill("fx-open", activeDayEpoch, VIEW_PAIRS.filter(isFxPair));
     }, 30000);
     if (isReconnect) runBackfill("reconnect-recovery", missedFrom || (nowSec() - 300));
   });
@@ -367,57 +358,7 @@ function connectLiveWs(isReconnect) {
   });
 }
 
-// ── initialize unified settings, DRV scanner & trader ──
 const settings = createSettings({ log });
-
-const scannerDrv = createScanner({
-  group: "DRV",
-  scanOff: true,
-  pairs: DRV_PAIRS,
-  dayTicks,
-  preTicks,
-  filled,
-  bfPending,
-  nowSec,
-  getDayEpoch: () => activeDayEpoch,
-  isPairClosed: pair => pairClosedAt(pair, nowSec()),
-  settings: settings.forGroup("DRV"),
-  log
-});
-
-const scannerView = createScanner({
-  group: "VIEW",
-  scanOff: true,
-  disableLock: true,
-  pairs: VIEW_PAIRS,
-  dayTicks,
-  preTicks,
-  filled,
-  bfPending,
-  nowSec,
-  getDayEpoch: () => activeDayEpoch,
-  isPairClosed: pair => pairClosedAt(pair, nowSec()),
-  settings: settings.forGroup("DRV"),
-  log
-});
-if (VIEW_ENABLED) scannerView.start();
-
-const scanners = { DRV: scannerDrv };
-
-const trader = createTrader({
-  pairs: DRV_PAIRS,
-  pairGroups: PAIR_GROUPS,
-  dayTicks,
-  preTicks,
-  bfPending,
-  nowSec,
-  getDayEpoch: () => activeDayEpoch,
-  isWsConnected: () => wsConnected,
-  scanner: scannerDrv,
-  scanners,
-  settings,
-  log
-});
 
 // ── HTTP helpers ──
 function sendJson(res, code, obj) {
@@ -442,7 +383,7 @@ function readJsonBody(req) {
 
 const INDEX_HTML_PATH = path.join(__dirname, "public", "index.html");
 
-const MONITOR_PAGE = String.raw`<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>WallSpectrum Server Monitor</title>
+const MONITOR_PAGE = String.raw`<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>WallSpectrum 29-Pair Monitor</title>
 <style>
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden;background:#0b0f1a;color:#dfe6ff;font:11px/1.3 ui-monospace,Menlo,Consolas,monospace}
@@ -459,7 +400,7 @@ body{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;height:100vh
 </style>
 <body><div id=pg></div><div id=lg></div>
 <script>
-let prev = null, lr = 0, br = 0, np = 8;
+let prev = null, lr = 0, br = 0, np = 29;
 const f = n => Number(n).toLocaleString();
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const dur = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm ' + (s % 60) + 's'; };
@@ -498,27 +439,15 @@ async function go() {
       rows += ln(p, '<span class=' + ac + '>' + (age === null ? '-' : Math.round(age) + 's') + '</span> L ' + f(j.liveN[p]) + ' B ' + f(j.bfN[p]) + ' pend ' + pend + ' cov ' + cov.toFixed(0) + '%');
     }
     pg.innerHTML = cells; fit();
-    var tr = j.trader || {}, lk = j.lock || {};
-    var fmtLk = function (arr) {
-      var list = (arr || []).filter(Boolean).slice(0, 8);
-      return list.length ? esc(list.map(function (x) { return x.pair + ' C' + x.c + ' R' + x.r + ' X' + x.s1 + ' ' + x.type + ' ' + x.pct + '%'; }).join(' | ')) : 'WAITING';
-    };
-    var lkBuys = Array.isArray(lk.buys) ? lk.buys.slice(0, 8) : [lk.buy];
-    var lkSells = Array.isArray(lk.sells) ? lk.sells.slice(0, 8) : [lk.sell];
-    var cfg = j.settings || {};
-    var cycTxt = (cfg.minC === cfg.maxC) ? (cfg.minC + 's') : (cfg.minC + '-' + cfg.maxC + 's');
-    var trG = tr.groups || {};
-    var drvG = trG.DRV || { auto: tr.auto, stake: tr.stake };
+    const cfg = j.settings || {};
+    const cycTxt = (cfg.minC === cfg.maxC) ? (cfg.minC + 's') : (cfg.minC + '-' + cfg.maxC + 's');
     lg.innerHTML = '<h6>STATUS</h6>' +
       ln('UI', '<a href="/" style="color:#4ade80">OPEN WALLSPECTRUM DASHBOARD</a>') +
       ln('FEED', '<span class=' + sc + '>' + st + '</span> WS ' + (j.wsConnected ? 'up' : 'DOWN') + ' subs ' + j.subscribedCount + '/' + j.totalPairs) +
-      ln('TRADER', (tr.ready ? '<span class=ok>ONLINE</span>' : '<span class=bad>WAIT</span>') + ' ' + String(tr.mode || 'demo').toUpperCase() + ' DRV:' + (drvG.auto ? 'ON' : 'OFF') + '($' + Number(drvG.stake || 0).toFixed(2) + ')') +
-      ln('DRV PARAMS', 'CYCLE:' + esc(cycTxt) + ' SCAN:' + esc(cfg.scanInt) + 's SESS:' + (cfg.ssMin ? esc(cfg.ssMin) + 'm' : 'DAY') + ' LVL:' + (cfg.lvl ? 'X' + esc(cfg.lvl) : 'ALL') + ' LOCK:100% C1>=3 1+1') +
-      ln('DRV REV', fmtLk(lkBuys)) +
-      ln('DRV MOM', fmtLk(lkSells)) +
+      ln('VIEW PARAMS', 'CYCLE:' + esc(cycTxt) + ' SCAN:' + esc(cfg.scanInt) + 's SESS:' + esc(cfg.ssMin) + 'm R0:' + (cfg.r0Only ? 'ON' : 'OFF')) +
       ln('UPTIME', dur(j.uptime) + ' backfill runs ' + j.backfillSeq) +
       ln('MEMORY', '<span class=' + (j.rssMB > 400 ? 'bad' : 'ok') + '>' + j.rssMB + ' MB</span> of 512 MB') +
-      ln('CPU', '<span class=' + (j.cpuPct > 8 ? 'bad' : 'ok') + '>' + j.cpuPct + '%</span> cap ~10% lag ' + j.lagMs + 'ms') +
+      ln('CPU', '<span class=' + (j.cpuPct > 8 ? 'bad' : 'ok') + '>' + j.cpuPct + '%</span> lag ' + j.lagMs + 'ms') +
       ln('LIVE TICKS', f(j.totalLive) + ' (' + lr.toFixed(1) + ' / sec)') +
       ln('BACKFILLED TICKS', f(j.totalBf)) +
       ln('BACKFILL', b.active ? b.pct + '% ' + b.currentPair + ' ' + f(b.doneChunks) + '/' + f(b.totalChunks) + ' chunks ' + br.toFixed(1) + '/s ETA ' + eta : 'idle') +
@@ -542,8 +471,15 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "POST" && pathname === "/control") {
     try {
       const body = await readJsonBody(req);
-      const out = await trader.handleControl(body);
-      sendJson(res, 200, out);
+      const action = body && body.action;
+      if (action === "set_settings") {
+        const patch = (body.patch && typeof body.patch === "object") ? body.patch : ((body.settings && typeof body.settings === "object") ? body.settings : body);
+        sendJson(res, 200, await settings.apply(patch, { source: "control" }));
+      } else if (action === "reset_settings") {
+        sendJson(res, 200, await settings.reset({ source: "control" }));
+      } else {
+        sendJson(res, 400, { ok: false, error: "Unknown action" });
+      }
     } catch (e) {
       sendJson(res, 400, { ok: false, error: e && e.message ? e.message : "Bad request" });
     }
@@ -553,7 +489,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method !== "GET") { res.writeHead(404); res.end("Not found"); return; }
 
   if (pathname === "/") {
-    var fetchDest = String(req.headers["sec-fetch-dest"] || "");
+    const fetchDest = String(req.headers["sec-fetch-dest"] || "");
     if (fetchDest !== "iframe" && fetchDest !== "frame") {
       res.writeHead(302, { "Location": "/dev", "Cache-Control": "no-store" });
       res.end();
@@ -562,13 +498,8 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === "/" || pathname === "/index.html") {
-    if (fs.existsSync(INDEX_HTML_PATH)) {
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
-      res.end(fs.readFileSync(INDEX_HTML_PATH));
-    } else {
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
-      res.end(MONITOR_PAGE);
-    }
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(fs.existsSync(INDEX_HTML_PATH) ? fs.readFileSync(INDEX_HTML_PATH) : MONITOR_PAGE);
     return;
   }
 
@@ -586,77 +517,41 @@ const server = http.createServer(async (req, res) => {
 
   if (pathname === "/state") {
     checkRollover();
-    const drvSnap = scanners.DRV.getSnapshot();
-    if (VIEW_ENABLED && scannerView.cfg.enabled && Array.isArray(scannerView.state.pairBest)) {
-      var pbNow = nowSec();
-      var pbLoss = function (x) { return x.type === "MOM" ? Math.max(0, (+x.c1 || 0) - (+x.c2 || 0)) : (+x.c2 || 0); };
-      var pbSince = function (x) { return (x.since === undefined || x.since === null) ? Number.MAX_SAFE_INTEGER : +x.since; };
-      var pbRank = function (a, b) {
-        return ((+b.pct || 0) - (+a.pct || 0))
-          || ((+b.c1 || 0) - (+a.c1 || 0))
-          || (pbLoss(a) - pbLoss(b))
-          || (pbSince(a) - pbSince(b))
-          || String(a.pair || "").localeCompare(String(b.pair || ""));
-      };
-      var pbOwn = Array.isArray(drvSnap.pairBest) ? drvSnap.pairBest : [];
-      var pbView = scannerView.state.pairBest.map(function (x) {
-        var pvPl = (typeof scannerView.planOf === "function") ? scannerView.planOf(x, pbNow) : null;
-        return Object.assign({}, x, { locked: false, age: Math.max(0, pbNow - (x.first || pbNow)), eta: pvPl ? pvPl.eta : null, pk: pvPl ? pvPl.pk : null, boxLeft: pvPl ? pvPl.boxLeft : null, boxEnd: pvPl ? pvPl.boxEnd : null, miss: pvPl ? !!pvPl.miss : false });
-      });
-      drvSnap.pairBest = pbOwn.concat(pbView).sort(pbRank);
-      var vbxBest = scannerView.getBest();
-      var vbxList = [vbxBest.REV, vbxBest.MOM].filter(Boolean).map(function (x) {
-        return Object.assign({}, x, { view: true, locked: false });
-      });
-      drvSnap.boxSigs = (Array.isArray(drvSnap.boxSigs) ? drvSnap.boxSigs : []).concat(vbxList);
-    }
-    var syncNow = nowSec();
-    var syncFxClosed = fxClosedAt(syncNow);
-    var syncedCount = 0;
-    var closedPairs = {};
-    for (var si = 0; si < ALL_PAIRS.length; si++) {
-      var sp = ALL_PAIRS[si];
-      var spClosed = pairClosedAt(sp, syncNow);
+    const syncNow = nowSec();
+    const syncFxClosed = fxClosedAt(syncNow);
+    let syncedCount = 0;
+    const closedPairs = {};
+    for (let i = 0; i < VIEW_PAIRS.length; i++) {
+      const sp = VIEW_PAIRS[i];
+      const spClosed = pairClosedAt(sp, syncNow);
       if (spClosed) closedPairs[sp] = 1;
-      var spBfOk = (bfPending[sp] || 0) === 0 && ((filled[sp] || 0) > 0 || spClosed);
-      var spLast = lastTickTime[sp];
-      var spLim = 90;
-      var spLiveOk = spClosed || (wsConnected && spLast != null && (syncNow - spLast) <= spLim);
+      const spBfOk = (bfPending[sp] || 0) === 0 && ((filled[sp] || 0) > 0 || spClosed);
+      const spLast = lastTickTime[sp];
+      const spLiveOk = spClosed || (wsConnected && spLast != null && (syncNow - spLast) <= 90);
       if (spBfOk && spLiveOk) syncedCount++;
     }
-    var allSynced = ALL_PAIRS.length > 0 && syncedCount === ALL_PAIRS.length && !backfillState.active;
+    const allSynced = VIEW_PAIRS.length > 0 && syncedCount === VIEW_PAIRS.length && !backfillState.active;
     sendJson(res, 200, {
       dayEpoch: activeDayEpoch,
       feedState: feedState(),
       wsConnected,
       backfill: backfillState,
-      pairs: ALL_PAIRS,
-      allPairs: ALL_PAIRS,
-      pairGroups: PAIR_GROUPS,
-      readyPairs: ALL_PAIRS.filter(p => bfPending[p] === 0 && filled[p] > 0),
-      trader: trader.getSnapshot(),
-      scan: drvSnap,
-      viewBest: VIEW_ENABLED ? scannerView.getBest() : null,
-      viewPairs: VIEW_PAIRS,
-      scans: {
-        DRV: drvSnap
-      },
-      settings: settings.getGroupValues("DRV"),
-      settingsByGroup: { DRV: settings.getGroupValues("DRV") },
-      settingsSchema: settings.getGroupSchema("DRV"),
-      settingsSchemas: { DRV: settings.getGroupSchema("DRV") },
+      pairs: VIEW_PAIRS,
+      readyPairs: VIEW_PAIRS.filter(p => bfPending[p] === 0 && filled[p] > 0),
+      settings: settings.getValues(),
+      settingsSchema: settings.getSchema(),
       settingsVersion: settings.getVersion(),
       sync: {
         nowSec: syncNow,
         uptime: Math.floor(process.uptime()),
         subscribedCount: subscribed.size,
-        totalPairs: ALL_PAIRS.length,
-        syncedCount: syncedCount,
-        allSynced: allSynced,
+        totalPairs: VIEW_PAIRS.length,
+        syncedCount,
+        allSynced,
         backfillSeq,
         elapsed: Math.min(DAY_SECS, syncNow - activeDayEpoch + 1),
         fxClosed: syncFxClosed,
-        closedPairs: closedPairs,
+        closedPairs,
         totalLive,
         totalBf,
         lastTickTime,
@@ -664,10 +559,7 @@ const server = http.createServer(async (req, res) => {
         liveN,
         bfN,
         bfPending
-      },
-      payouts: trader.payouts,
-      trades: trader.trades,
-      logs: trader.consoleLogs
+      }
     });
     return;
   }
@@ -675,134 +567,30 @@ const server = http.createServer(async (req, res) => {
   if (pathname === "/status") {
     checkRollover();
     sendJson(res, 200, {
-      uptime: Math.floor(process.uptime()), lastRestart: startedAtIso, lastRestartEpoch: startedAtEpoch,
-      activeDayEpoch, feedState: feedState(), wsConnected, subscribedCount: subscribed.size, totalPairs: ALL_PAIRS.length,
-      backfill: backfillState, backfillSeq, serverScan: true, rssMB: Math.round(process.memoryUsage().rss / 1048576),
-      lastTickTime, recentEvents, filled, liveN, bfN, bfPending, totalLive, totalBf,
-      elapsed: Math.min(DAY_SECS, nowSec() - activeDayEpoch + 1), cpuPct: Math.round(cpuPct * 10) / 10, lagMs,
-      trader: trader.getSnapshot(),
-      settings: settings.getGroupValues("DRV"),
-      settingsByGroup: { DRV: settings.getGroupValues("DRV") },
-      lock: scanners.DRV.state.lock,
-      locks: {
-        DRV: scanners.DRV.state.lock
-      }
+      uptime: Math.floor(process.uptime()),
+      lastRestart: startedAtIso,
+      lastRestartEpoch: startedAtEpoch,
+      activeDayEpoch,
+      feedState: feedState(),
+      wsConnected,
+      subscribedCount: subscribed.size,
+      totalPairs: VIEW_PAIRS.length,
+      backfill: backfillState,
+      backfillSeq,
+      rssMB: Math.round(process.memoryUsage().rss / 1048576),
+      lastTickTime,
+      recentEvents,
+      filled,
+      liveN,
+      bfN,
+      bfPending,
+      totalLive,
+      totalBf,
+      elapsed: Math.min(DAY_SECS, nowSec() - activeDayEpoch + 1),
+      cpuPct: Math.round(cpuPct * 10) / 10,
+      lagMs,
+      settings: settings.getValues()
     });
-    return;
-  }
-
-  if (pathname === "/scan") {
-    checkRollover();
-    const targetSc = scanners.DRV;
-    sendJson(res, 200, Object.assign({ ok: true, dayEpoch: activeDayEpoch }, targetSc.getSnapshot()));
-    return;
-  }
-
-  if (pathname === "/csvbest") {
-    const bestGrp = "DRV";
-    try {
-      if (!DETH_FB_BASE) throw new Error("storage url unavailable");
-      const bestRes = await fetch(DETH_FB_BASE + "/" + bestGrp + ".json", { signal: AbortSignal.timeout(15000) });
-      if (!bestRes.ok) throw new Error("HTTP " + bestRes.status);
-      const bestAll = await bestRes.json();
-      const bestSrc = (bestAll && typeof bestAll === "object") ? bestAll : {};
-      const lvDeaths = { REV: {}, MOM: {} };
-      let bestSessions = 0;
-      Object.keys(bestSrc).forEach(bk => {
-        const rec = bestSrc[bk];
-        if (!rec || typeof rec.csv !== "string") return;
-        bestSessions++;
-        rec.csv.split("\n").slice(1).forEach(bl => {
-          const bp = bl.split(",");
-          const bm = /^C1-(\d+)$/.exec(bp[1] || "");
-          const bn = Number(bp[2]) || 0;
-          if (!lvDeaths[bp[0]] || !bm || bn <= 0) return;
-          lvDeaths[bp[0]][+bm[1]] = (lvDeaths[bp[0]][+bm[1]] || 0) + bn;
-        });
-      });
-      const bestOut = {};
-      ["REV", "MOM"].forEach(bt => {
-        let bLvl = 0;
-        Object.keys(lvDeaths[bt]).forEach(lk => { if (+lk > bLvl) bLvl = +lk; });
-        bestOut[bt] = { lvl: bLvl, deaths: bLvl ? lvDeaths[bt][bLvl] : 0 };
-      });
-      sendJson(res, 200, { ok: true, group: bestGrp, sessions: bestSessions, best: bestOut });
-    } catch (e) {
-      sendJson(res, 502, { ok: false, error: e && e.message ? e.message : "Storage error" });
-    }
-    return;
-  }
-
-  if (pathname === "/dayrpt") {
-    try {
-      checkRollover();
-      sendJson(res, 200, Object.assign({ ok: true }, await trader.dayReport()));
-    } catch (e) {
-      sendJson(res, 502, { ok: false, error: e && e.message ? e.message : "Storage error" });
-    }
-    return;
-  }
-
-  if (pathname === "/rptlist" || pathname === "/rpt") {
-    try {
-      if (pathname === "/rptlist") {
-        sendJson(res, 200, { ok: true, list: await trader.reportList() });
-        return;
-      }
-      const rptKey = String(u.searchParams.get("key") || "");
-      if (!/^\d+_S\d+_M\d+$/.test(rptKey)) { sendJson(res, 400, { ok: false, error: "Invalid key" }); return; }
-      const rptRep = await trader.reportGet(rptKey);
-      if (!rptRep) { sendJson(res, 404, { ok: false, error: "Not found" }); return; }
-      if (u.searchParams.get("fmt") === "csv") {
-        res.writeHead(200, {
-          "Content-Type": "text/csv; charset=utf-8",
-          "Content-Disposition": "attachment; filename=\"session_" + rptKey + ".csv\"",
-          "Cache-Control": "no-store"
-        });
-        res.end(trader.reportCsv(rptRep));
-        return;
-      }
-      sendJson(res, 200, { ok: true, report: rptRep });
-    } catch (e) {
-      sendJson(res, 502, { ok: false, error: e && e.message ? e.message : "Storage error" });
-    }
-    return;
-  }
-
-  if (pathname === "/csvlist" || pathname === "/csv") {
-    const csvGrp = "DRV";
-    try {
-      if (!DETH_FB_BASE) throw new Error("storage url unavailable");
-      if (pathname === "/csvlist") {
-        const lr = await fetch(DETH_FB_BASE + "/" + csvGrp + ".json?shallow=true", { signal: AbortSignal.timeout(8000) });
-        if (!lr.ok) throw new Error("HTTP " + lr.status);
-        const lj = await lr.json();
-        const csvNum = k => { const m = /^(\d+)_S(\d+)$/.exec(k); return m ? [+m[1], +m[2]] : [0, 0]; };
-        const keys = Object.keys(lj && typeof lj === "object" ? lj : {}).filter(k => /^\d+_S\d+$/.test(k));
-        keys.sort((a, b) => { const x = csvNum(a), y = csvNum(b); return (y[0] - x[0]) || (y[1] - x[1]); });
-        sendJson(res, 200, { ok: true, group: csvGrp, keys: keys });
-        return;
-      }
-      const csvKey = String(u.searchParams.get("key") || "");
-      if (!/^\d+_S\d+$/.test(csvKey)) { sendJson(res, 400, { ok: false, error: "Invalid key" }); return; }
-      const cr = await fetch(DETH_FB_BASE + "/" + csvGrp + "/" + csvKey + ".json", { signal: AbortSignal.timeout(8000) });
-      if (!cr.ok) throw new Error("HTTP " + cr.status);
-      const cj = await cr.json();
-      if (!cj || typeof cj.csv !== "string") { sendJson(res, 404, { ok: false, error: "Not found" }); return; }
-      if (u.searchParams.get("fmt") === "json") {
-        const csvTbl = { MOM: [], REV: [] };
-        cj.csv.split("\n").slice(1).forEach(csvLn => {
-          const cp = csvLn.split(",");
-          if (csvTbl[cp[0]]) csvTbl[cp[0]].push({ lvl: cp[1], deaths: Number(cp[2]) || 0 });
-        });
-        sendJson(res, 200, { ok: true, group: csvGrp, key: csvKey, csv: cj.csv, tables: csvTbl });
-        return;
-      }
-      res.writeHead(200, { "Content-Type": "text/csv; charset=utf-8", "Cache-Control": "no-store" });
-      res.end(cj.csv);
-    } catch (e) {
-      sendJson(res, 502, { ok: false, error: e && e.message ? e.message : "Storage error" });
-    }
     return;
   }
 
@@ -824,8 +612,13 @@ const server = http.createServer(async (req, res) => {
     zlib.gzip(Buffer.from(out.buffer, out.byteOffset, out.byteLength), { level: 1 }, (err, gz) => {
       if (err) { sendJson(res, 500, { error: "Compression error" }); return; }
       res.writeHead(200, {
-        "Content-Type": "application/octet-stream", "Content-Encoding": "gzip", "Cache-Control": "no-store",
-        "X-Day-Epoch": String(activeDayEpoch), "X-From-Index": String(from), "X-To-Index": String(nowIdx), "X-Pre-Length": String(preLen)
+        "Content-Type": "application/octet-stream",
+        "Content-Encoding": "gzip",
+        "Cache-Control": "no-store",
+        "X-Day-Epoch": String(activeDayEpoch),
+        "X-From-Index": String(from),
+        "X-To-Index": String(nowIdx),
+        "X-Pre-Length": String(preLen)
       });
       res.end(gz);
     });
@@ -835,6 +628,7 @@ const server = http.createServer(async (req, res) => {
   res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
   res.end("Not found");
 });
+
 server.keepAliveTimeout = 65000;
 server.headersTimeout = 66000;
 
@@ -849,7 +643,6 @@ function shutdown(sig) {
   clearTimers();
   clearTimeout(reconnectTimer);
   try { if (liveWs) liveWs.close(1000, "shutting down"); } catch {}
-  trader.shutdown();
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 3000).unref();
 }
@@ -857,10 +650,8 @@ process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
 
 server.listen(PORT, async () => {
-  log("START", `WallSpectrum server on port ${PORT}, activeDayEpoch ${activeDayEpoch}, ${ALL_PAIRS.length} pairs`);
+  log("START", `WallSpectrum 29-pair server on port ${PORT}, activeDayEpoch ${activeDayEpoch}, ${VIEW_PAIRS.length} pairs`);
   await settings.load();
   connectLiveWs(false);
-  scanners.DRV.start();
-  trader.start();
   runBackfill("startup", null);
 });
