@@ -20,9 +20,9 @@ const SETTINGS_SCHEMA = [
   { key: "r0Only", label: "R0 ONLY", type: "bool", default: false, persist: true, editable: true }
 ];
 
-const FIELD_MAP = {};
+const SCHEMA_MAP = {};
 for (let i = 0; i < SETTINGS_SCHEMA.length; i++) {
-  FIELD_MAP[SETTINGS_SCHEMA[i].key] = SETTINGS_SCHEMA[i];
+  SCHEMA_MAP[SETTINGS_SCHEMA[i].key] = SETTINGS_SCHEMA[i];
 }
 
 function coerceValue(field, raw) {
@@ -46,10 +46,6 @@ function coerceValue(field, raw) {
     const n = Number(raw);
     if (!Number.isFinite(n)) return { ok: false, error: field.label + " must be a valid number" };
     let v = field.type === "int" ? Math.round(n) : n;
-    if (typeof field.decimals === "number") {
-      const p = Math.pow(10, field.decimals);
-      v = Math.round(v * p) / p;
-    }
     if (typeof field.min === "number" && v < field.min) return { ok: false, error: field.label + " min is " + field.min };
     if (typeof field.max === "number" && v > field.max) return { ok: false, error: field.label + " max is " + field.max };
     return { ok: true, value: v };
@@ -87,7 +83,7 @@ function createSettings(ctx) {
     for (let i = 0; i < keys.length; i++) {
       const k = keys[i];
       if (k === "action" || k === "patch" || k === "settings" || k === "group") continue;
-      const f = FIELD_MAP[k];
+      const f = SCHEMA_MAP[k];
       if (!f || f.editable === false) continue;
       const c = coerceValue(f, patch[k]);
       if (!c.ok) return { ok: false, error: c.error };
@@ -129,6 +125,7 @@ function createSettings(ctx) {
       const f = SETTINGS_SCHEMA[i];
       if (f.persist) cfg[f.key] = values[f.key];
     }
+    // Keep writing under profiles.DRV so existing Firebase settings remain intact
     const payload = {
       schemaVer: SCHEMA_VER,
       profiles: { DRV: cfg },
@@ -165,7 +162,6 @@ function createSettings(ctx) {
     if (!v.ok) return { ok: false, error: v.error };
     const changedKeys = Object.keys(v.changed);
     if (!changedKeys.length) return { ok: true, changed: {}, settings: getValues(), version };
-
     const prev = getValues();
     Object.assign(values, v.next);
     try {
@@ -176,9 +172,8 @@ function createSettings(ctx) {
       Object.assign(values, prev);
       return { ok: false, error: e && e.message ? e.message : String(e) };
     }
-
     version++;
-    const shouldPersist = opts.persist !== false && changedKeys.some(k => FIELD_MAP[k] && FIELD_MAP[k].persist);
+    const shouldPersist = opts.persist !== false && changedKeys.some(k => SCHEMA_MAP[k] && SCHEMA_MAP[k].persist);
     const saved = shouldPersist ? await save() : true;
     const summary = changedKeys.map(k => k + "=" + values[k]).join(", ");
     log("SETTINGS", (opts.source || "update") + ": " + summary);
@@ -186,12 +181,13 @@ function createSettings(ctx) {
   }
 
   async function reset(opts) {
+    opts = opts || {};
     const patch = {};
     for (let i = 0; i < SETTINGS_SCHEMA.length; i++) {
       const f = SETTINGS_SCHEMA[i];
       if (f.editable !== false) patch[f.key] = f.default;
     }
-    return apply(patch, Object.assign({ source: "reset" }, opts || {}));
+    return apply(patch, Object.assign({ source: "reset" }, opts));
   }
 
   async function load() {
@@ -203,10 +199,9 @@ function createSettings(ctx) {
       storeReady = true;
       if (!j || typeof j !== "object") return false;
       const ver = Number(j.schemaVer) || 1;
-      const src = (j.profiles && j.profiles.DRV && typeof j.profiles.DRV === "object") ? j.profiles.DRV : null;
       let loadedAny = false;
-      if (src) {
-        const stored = Object.assign({}, src);
+      if (j.profiles && j.profiles.DRV && typeof j.profiles.DRV === "object") {
+        const stored = Object.assign({}, j.profiles.DRV);
         if (ver < 9) delete stored.ssMin;
         await apply(stored, { persist: false, source: "firebase" });
         loadedAny = true;
@@ -221,4 +216,4 @@ function createSettings(ctx) {
   return { values, schema: SETTINGS_SCHEMA, get, getValues, getSchema, getVersion, isLoaded, onChange, validate, apply, reset, load, save };
 }
 
-module.exports = { createSettings, SETTINGS_SCHEMA, SESSION_OPTIONS, FB_URL };
+module.exports = { createSettings, SETTINGS_SCHEMA, FB_URL };
