@@ -1,8 +1,7 @@
 "use strict";
 
 const FB_URL = process.env.SETTINGS_FB_URL || "https://system-data-bf026-default-rtdb.asia-southeast1.firebasedatabase.app/wallspectrum_1s_settings.json";
-const SCHEMA_VER = 9;
-const GROUP_KEYS = ["DRV"];
+const SCHEMA_VER = 10;
 
 const SESSION_OPTIONS = [
   { value: 60, label: "1h" },
@@ -13,51 +12,16 @@ const SESSION_OPTIONS = [
   { value: 1200, label: "20h" }
 ];
 
-const SETTINGS_SCHEMA = [
-  { key: "mode", label: "ACCOUNT", scope: "trader", type: "select", options: [{ value: "demo", label: "DEMO" }, { value: "real", label: "REAL" }], default: (process.env.TRADE_MODE === "real") ? "real" : "demo", persist: true, editable: true, group: "summary" },
-  { key: "auto", label: "AUTO TRADE", scope: "trader", type: "bool", default: process.env.AUTO_TRADE !== "false", persist: true, editable: true, group: "summary" },
-  { key: "stake", label: "STAKE", scope: "trader", type: "number", min: 0.35, max: 10000, step: 0.05, decimals: 2, unit: "USD", default: Number(process.env.TRADE_STAKE) || 0.35, persist: true, editable: true, group: "summary" },
-  { key: "minC", label: "CYCLE MIN", scope: "scanner", type: "int", min: 15, max: 900, step: 1, unit: "s", default: 30, persist: true, editable: true, group: "summary" },
-  { key: "maxC", label: "CYCLE MAX", scope: "scanner", type: "int", min: 15, max: 900, step: 1, unit: "s", default: 30, persist: true, editable: true, group: "summary" },
-  { key: "scanInt", label: "SCAN INT", scope: "scanner", type: "int", min: 5, max: 600, step: 1, unit: "s", default: 30, persist: true, editable: true, group: "summary" },
-  { key: "ssMin", label: "SESSION", scope: "scanner", type: "select", valueType: "int", options: SESSION_OPTIONS, min: 0, max: 1440, default: 60, persist: true, editable: true, group: "summary" },
-  { key: "lvl", label: "LEVEL", scope: "scanner", type: "int", min: 1, max: 1, step: 1, prefix: "X", default: 1, persist: false, editable: false, group: "extra" },
-  { key: "lockMinPct", label: "LOCK MIN %", scope: "scanner", type: "int", min: 0, max: 100, step: 1, unit: "%", default: 60, persist: true, editable: true, group: "extra" },
-  { key: "lockMinC1", label: "LOCK MIN C1", scope: "scanner", type: "int", min: 1, max: 500, step: 1, default: 10, persist: true, editable: true, group: "extra" },
-  { key: "r0Only", label: "R0 ONLY", scope: "scanner", type: "bool", default: false, persist: true, editable: true, group: "extra" },
-  { key: "topLimit", label: "TOP LIMIT", scope: "scanner", type: "int", min: 1, max: 50, step: 1, default: 16, persist: true, editable: true, group: "extra" }
+const VIEW_SCHEMA = [
+  { key: "minC", label: "CYCLE MIN", type: "int", min: 15, max: 900, step: 1, unit: "s", default: 30, persist: true, editable: true },
+  { key: "maxC", label: "CYCLE MAX", type: "int", min: 15, max: 900, step: 1, unit: "s", default: 30, persist: true, editable: true },
+  { key: "scanInt", label: "SCAN INT", type: "int", min: 5, max: 600, step: 1, unit: "s", default: 30, persist: true, editable: true },
+  { key: "ssMin", label: "SESSION", type: "select", valueType: "int", options: SESSION_OPTIONS, min: 60, max: 1200, default: 1200, persist: true, editable: true },
+  { key: "r0Only", label: "R0 ONLY", type: "bool", default: false, persist: true, editable: true }
 ];
 
-const DRV_SCHEMA = [
-  { key: "mode", label: "ACCOUNT", scope: "trader", type: "select", options: [{ value: "demo", label: "DEMO" }, { value: "real", label: "REAL" }], default: (process.env.TRADE_MODE === "real") ? "real" : "demo", persist: true, editable: true, group: "summary" },
-  { key: "auto", label: "DRV TRADE", scope: "trader", type: "bool", default: true, persist: true, editable: false, group: "summary" },
-  { key: "enabled", label: "CAT SCAN", scope: "scanner", type: "bool", default: true, persist: true, editable: false, group: "summary" },
-  { key: "stake", label: "STAKE", scope: "trader", type: "number", min: 0.35, max: 10000, step: 0.05, decimals: 2, unit: "USD", default: 0.35, persist: true, editable: true, group: "summary" },
-  { key: "minC", label: "CYCLE MIN", scope: "scanner", type: "int", min: 15, max: 900, step: 1, unit: "s", default: 30, persist: true, editable: true, group: "summary" },
-  { key: "maxC", label: "CYCLE MAX", scope: "scanner", type: "int", min: 15, max: 900, step: 1, unit: "s", default: 30, persist: true, editable: true, group: "summary" },
-  { key: "scanInt", label: "SCAN INT", scope: "scanner", type: "int", min: 5, max: 600, step: 1, unit: "s", default: 30, persist: true, editable: true, group: "summary" },
-  { key: "ssMin", label: "SESSION", scope: "scanner", type: "select", valueType: "int", options: SESSION_OPTIONS, min: 60, max: 1200, default: 1200, persist: true, editable: true, group: "summary" },
-  { key: "lvl", label: "LEVEL", scope: "scanner", type: "int", min: 1, max: 1, step: 1, prefix: "X", default: 1, persist: false, editable: false, group: "extra" },
-  { key: "lockMinPct", label: "LOCK MIN %", scope: "scanner", type: "int", min: 0, max: 100, step: 1, unit: "%", default: 60, persist: true, editable: false, group: "extra" },
-  { key: "lockMinC1", label: "LOCK MIN C1", scope: "scanner", type: "int", min: 1, max: 500, step: 1, default: 10, persist: true, editable: false, group: "extra" },
-  { key: "r0Only", label: "R0 ONLY", scope: "scanner", type: "bool", default: false, persist: true, editable: true, group: "extra" },
-  { key: "topLimit", label: "TOP LIMIT", scope: "scanner", type: "int", min: 1, max: 50, step: 1, default: 16, persist: true, editable: false, group: "extra" },
-  { key: "waitLoss", label: "WAIT LOSSES", scope: "trader", type: "int", min: 0, max: 10, step: 1, default: 0, persist: true, editable: true, group: "extra" }
-];
-
-const GROUP_SCHEMAS = { DRV: DRV_SCHEMA };
-const GROUP_MAPS = {};
-for (let gi = 0; gi < GROUP_KEYS.length; gi++) {
-  const gk = GROUP_KEYS[gi];
-  const sc = GROUP_SCHEMAS[gk];
-  const mp = {};
-  for (let fi = 0; fi < sc.length; fi++) mp[sc[fi].key] = sc[fi];
-  GROUP_MAPS[gk] = mp;
-}
-
-function normGroup(g) {
-  return "DRV";
-}
+const SCHEMA_MAP = {};
+for (let i = 0; i < VIEW_SCHEMA.length; i++) SCHEMA_MAP[VIEW_SCHEMA[i].key] = VIEW_SCHEMA[i];
 
 function coerceValue(field, raw) {
   if (field.type === "bool") {
@@ -71,8 +35,7 @@ function coerceValue(field, raw) {
     const v = isInt ? Math.round(Number(raw)) : String(raw == null ? "" : raw).trim();
     if (isInt && !Number.isFinite(v)) return { ok: false, error: field.label + " must be a number" };
     if (Array.isArray(field.options) && field.options.length) {
-      const hit = field.options.some(o => o.value === v);
-      if (hit) return { ok: true, value: v };
+      if (field.options.some(o => o.value === v)) return { ok: true, value: v };
       return { ok: false, error: "Invalid " + field.label };
     }
     return { ok: true, value: v };
@@ -80,157 +43,55 @@ function coerceValue(field, raw) {
   if (field.type === "int" || field.type === "number") {
     const n = Number(raw);
     if (!Number.isFinite(n)) return { ok: false, error: field.label + " must be a valid number" };
-    let v = field.type === "int" ? Math.round(n) : n;
-    if (typeof field.decimals === "number") {
-      const p = Math.pow(10, field.decimals);
-      v = Math.round(v * p) / p;
-    }
-    if (typeof field.min === "number" && v < field.min) {
-      return { ok: false, error: field.label + " min is " + field.min };
-    }
-    if (typeof field.max === "number" && v > field.max) {
-      return { ok: false, error: field.label + " max is " + field.max };
-    }
+    const v = field.type === "int" ? Math.round(n) : n;
+    if (typeof field.min === "number" && v < field.min) return { ok: false, error: field.label + " min is " + field.min };
+    if (typeof field.max === "number" && v > field.max) return { ok: false, error: field.label + " max is " + field.max };
     return { ok: true, value: v };
   }
-  const s = String(raw == null ? "" : raw).trim();
-  if (typeof field.maxLen === "number" && s.length > field.maxLen) {
-    return { ok: false, error: field.label + " is too long" };
-  }
-  return { ok: true, value: s };
+  return { ok: true, value: String(raw == null ? "" : raw).trim() };
 }
 
 function createSettings(ctx) {
   const log = (ctx && typeof ctx.log === "function") ? ctx.log : () => {};
   const fbUrl = (ctx && ctx.fbUrl) || FB_URL;
-  const profiles = { DRV: {} };
-  const listeners = [];
+  const values = {};
+  for (let i = 0; i < VIEW_SCHEMA.length; i++) values[VIEW_SCHEMA[i].key] = VIEW_SCHEMA[i].default;
+
   let version = 1;
   let loaded = false;
   let storeReady = false;
   let retryTimer = null;
 
-  for (let gi = 0; gi < GROUP_KEYS.length; gi++) {
-    const gk = GROUP_KEYS[gi];
-    const sc = GROUP_SCHEMAS[gk];
-    for (let i = 0; i < sc.length; i++) {
-      profiles[gk][sc[i].key] = sc[i].default;
-    }
-  }
-  const values = profiles.DRV;
-  ["auto", "enabled"].forEach(function (fk) {
-    Object.defineProperty(profiles.DRV, fk, {
-      get: function () { return true; },
-      set: function () {},
-      enumerable: true,
-      configurable: true
-    });
-  });
+  function getValues() { return Object.assign({}, values); }
+  function getSchema() { return VIEW_SCHEMA.map(f => Object.assign({}, f)); }
+  function getVersion() { return version; }
+  function isLoaded() { return loaded; }
 
-  function getGroupValues(group) {
-    const g = normGroup(group);
-    return Object.assign({}, profiles[g]);
-  }
-
-  function getGroupSchema(group) {
-    const g = normGroup(group);
-    return GROUP_SCHEMAS[g].map(f => Object.assign({}, f));
-  }
-
-  function getAllGroupValues() {
-    return {
-      DRV: getGroupValues("DRV")
-    };
-  }
-
-  function getAllGroupSchemas() {
-    return {
-      DRV: getGroupSchema("DRV")
-    };
-  }
-
-  function getValues() {
-    return getGroupValues("ALL");
-  }
-
-  function getSchema() {
-    return getGroupSchema("ALL");
-  }
-
-  function get(key, group) {
-    const g = normGroup(group);
-    return profiles[g][key];
-  }
-
-  function getVersion() {
-    return version;
-  }
-
-  function isLoaded() {
-    return loaded;
-  }
-
-  function onChange(fn) {
-    if (typeof fn === "function") listeners.push(fn);
-  }
-
-  function forGroup(group) {
-    const g = normGroup(group);
-    return {
-      group: g,
-      values: profiles[g],
-      get: key => get(key, g),
-      getValues: () => getGroupValues(g),
-      getSchema: () => getGroupSchema(g),
-      onChange: fn => {
-        if (typeof fn !== "function") return;
-        onChange((changed, vals, prev, opts) => {
-          if (normGroup(opts && opts.group) !== g) return;
-          return fn(changed, vals, prev, opts);
-        });
-      }
-    };
-  }
-
-  function validate(patch, group) {
-    if (!patch || typeof patch !== "object") {
-      return { ok: false, error: "Invalid settings payload" };
-    }
-    const g = normGroup(group);
-    const schema = GROUP_SCHEMAS[g];
-    const map = GROUP_MAPS[g];
-    const cur = getGroupValues(g);
+  function validate(patch) {
+    if (!patch || typeof patch !== "object") return { ok: false, error: "Invalid settings payload" };
+    const cur = getValues();
     const next = Object.assign({}, cur);
     const touched = {};
-    const keys = Object.keys(patch);
-    for (let i = 0; i < keys.length; i++) {
-      const k = keys[i];
+    for (const k of Object.keys(patch)) {
       if (k === "action" || k === "patch" || k === "settings" || k === "group") continue;
-      const f = map[k];
+      const f = SCHEMA_MAP[k];
       if (!f || f.editable === false) continue;
       const c = coerceValue(f, patch[k]);
       if (!c.ok) return { ok: false, error: c.error };
       next[k] = c.value;
       touched[k] = 1;
     }
-
     if (touched.minC && !touched.maxC && next.minC > next.maxC) next.maxC = next.minC;
     if (touched.maxC && !touched.minC && next.maxC < next.minC) next.minC = next.maxC;
-    if (next.minC > next.maxC) {
-      const tmp = next.minC;
-      next.minC = next.maxC;
-      next.maxC = tmp;
-    }
-    if (next.maxC - next.minC > 300) {
-      return { ok: false, error: "Cycle range span max is 300s" };
-    }
+    if (next.minC > next.maxC) { const tmp = next.minC; next.minC = next.maxC; next.maxC = tmp; }
+    if (next.maxC - next.minC > 300) return { ok: false, error: "Cycle range span max is 300s" };
 
     const changed = {};
-    for (let j = 0; j < schema.length; j++) {
-      const key = schema[j].key;
-      if (next[key] !== cur[key]) changed[key] = next[key];
+    for (let i = 0; i < VIEW_SCHEMA.length; i++) {
+      const k = VIEW_SCHEMA[i].key;
+      if (next[k] !== cur[k]) changed[k] = next[k];
     }
-    return { ok: true, group: g, next, changed };
+    return { ok: true, next, changed };
   }
 
   function scheduleLoadRetry() {
@@ -245,20 +106,15 @@ function createSettings(ctx) {
       scheduleLoadRetry();
       return Promise.resolve(false);
     }
-    var drvCfg = {};
-    for (var i = 0; i < DRV_SCHEMA.length; i++) {
-      var f = DRV_SCHEMA[i];
-      if (f.persist) drvCfg[f.key] = profiles.DRV[f.key];
+    const cfg = {};
+    for (let i = 0; i < VIEW_SCHEMA.length; i++) {
+      const f = VIEW_SCHEMA[i];
+      if (f.persist) cfg[f.key] = values[f.key];
     }
-    var payload = {
-      schemaVer: SCHEMA_VER,
-      profiles: { DRV: drvCfg },
-      mode: profiles.DRV.mode,
-      updatedAt: Date.now()
-    };
+    const payload = { schemaVer: SCHEMA_VER, view: cfg, updatedAt: Date.now() };
     const retrySave = () => {
       if ((attempt || 0) < 3) {
-        const rt = setTimeout(() => { save((attempt || 0) + 1); }, 5000);
+        const rt = setTimeout(() => save((attempt || 0) + 1), 5000);
         if (rt.unref) rt.unref();
       }
     };
@@ -268,11 +124,7 @@ function createSettings(ctx) {
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(6000)
     }).then(r => {
-      if (!r.ok) {
-        log("SETTINGS", "save failed: HTTP " + r.status);
-        retrySave();
-        return false;
-      }
+      if (!r.ok) { log("SETTINGS", "save failed: HTTP " + r.status); retrySave(); return false; }
       return true;
     }).catch(e => {
       log("SETTINGS", "save failed: " + (e && e.message ? e.message : String(e)));
@@ -283,46 +135,22 @@ function createSettings(ctx) {
 
   async function apply(patch, opts) {
     opts = opts || {};
-    const g = normGroup(opts.group);
-    const v = validate(patch, g);
+    const v = validate(patch);
     if (!v.ok) return { ok: false, error: v.error };
     const changedKeys = Object.keys(v.changed);
-    if (!changedKeys.length) {
-      return { ok: true, group: g, changed: {}, settings: getGroupValues(g), settingsByGroup: getAllGroupValues(), version };
-    }
-    const prev = getGroupValues(g);
-    Object.assign(profiles[g], v.next);
-    const emitOpts = Object.assign({}, opts, { group: g });
-    try {
-      for (let i = 0; i < listeners.length; i++) {
-        await listeners[i](v.changed, profiles[g], prev, emitOpts);
-      }
-    } catch (e) {
-      Object.assign(profiles[g], prev);
-      for (let j = 0; j < listeners.length; j++) {
-        try { await listeners[j](prev, profiles[g], v.next, Object.assign({}, emitOpts, { rollback: true, noRescan: true })); } catch {}
-      }
-      return { ok: false, error: e && e.message ? e.message : String(e) };
-    }
+    if (!changedKeys.length) return { ok: true, changed: {}, settings: getValues(), version };
+
+    Object.assign(values, v.next);
     version++;
-    const map = GROUP_MAPS[g];
-    const shouldPersist = opts.persist !== false && changedKeys.some(k => (map[k] && map[k].persist) || k === "mode");
-    const saved = shouldPersist ? await save() : true;
-    const summary = changedKeys.map(k => k + "=" + profiles[g][k]).join(", ");
-    log("SETTINGS", "[" + g + "] " + (opts.source || "update") + ": " + summary);
-    return { ok: true, group: g, changed: v.changed, saved: saved, settings: getGroupValues(g), settingsByGroup: getAllGroupValues(), version };
+    const saved = opts.persist !== false ? await save() : true;
+    log("SETTINGS", (opts.source || "update") + ": " + changedKeys.map(k => k + "=" + values[k]).join(", "));
+    return { ok: true, changed: v.changed, saved, settings: getValues(), version };
   }
 
   async function reset(opts) {
-    opts = opts || {};
-    const g = normGroup(opts.group);
-    const schema = GROUP_SCHEMAS[g];
     const patch = {};
-    for (let i = 0; i < schema.length; i++) {
-      const f = schema[i];
-      if (f.editable !== false && f.key !== "mode") patch[f.key] = f.default;
-    }
-    return apply(patch, Object.assign({ source: "reset", group: g }, opts));
+    for (let i = 0; i < VIEW_SCHEMA.length; i++) patch[VIEW_SCHEMA[i].key] = VIEW_SCHEMA[i].default;
+    return apply(patch, Object.assign({ source: "reset" }, opts));
   }
 
   async function load() {
@@ -333,47 +161,16 @@ function createSettings(ctx) {
       const j = await r.json();
       storeReady = true;
       if (!j || typeof j !== "object") return false;
-      let loadedAny = false;
-      const ver = Number(j.schemaVer) || 1;
-      if (j.mode === "demo" || j.mode === "real") {
-        await apply({ mode: j.mode }, { group: "DRV", persist: false, source: "firebase", noRescan: true });
-        loadedAny = true;
-      }
-      if (j.profiles && j.profiles.DRV && typeof j.profiles.DRV === "object") {
-        var storedDrv = Object.assign({}, j.profiles.DRV);
-        if (ver < 7) delete storedDrv.waitLoss;
-        if (ver < 9) delete storedDrv.ssMin;
-        await apply(storedDrv, { group: "DRV", persist: false, source: "firebase", noRescan: true });
-        loadedAny = true;
-      }
-      if (ver < SCHEMA_VER) save();
-      return loadedAny;
+      const src = (j.view && typeof j.view === "object") ? j.view : (j.profiles && j.profiles.DRV && typeof j.profiles.DRV === "object" ? j.profiles.DRV : null);
+      if (src) await apply(src, { persist: false, source: "firebase" });
+      if ((Number(j.schemaVer) || 1) < SCHEMA_VER) save();
+      return !!src;
     } catch {}
     if (!storeReady) scheduleLoadRetry();
     return false;
   }
 
-  return {
-    values,
-    profiles,
-    schema: SETTINGS_SCHEMA,
-    get,
-    getValues,
-    getSchema,
-    getGroupValues,
-    getGroupSchema,
-    getAllGroupValues,
-    getAllGroupSchemas,
-    forGroup,
-    getVersion,
-    isLoaded,
-    onChange,
-    validate,
-    apply,
-    reset,
-    load,
-    save
-  };
+  return { values, getValues, getSchema, getVersion, isLoaded, apply, reset, load, save };
 }
 
-module.exports = { createSettings, SETTINGS_SCHEMA, GROUP_SCHEMAS, GROUP_KEYS, FB_URL };
+module.exports = { createSettings, VIEW_SCHEMA, FB_URL };
