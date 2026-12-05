@@ -249,7 +249,7 @@ function _preArr(p) { return (_preRoll[p] && _preRoll[p].ts === currentStartTsUt
 function _preRef(p, k) { var a = _preArr(p); if (!a) return -1; var j = a.length + k; return (j >= 0 && j < a.length) ? a[j] : -1; }
 function getPairDisplayName(p) { var m = /^(frx|cry)([A-Z]{3})([A-Z]{3})$/.exec(String(p)); return m ? m[2] + "/" + m[3] : String(p); }
 function _pxDec(p) { p = String(p); if (/JPY$/.test(p)) return 3; if (/^frx(XAU|XPT)/.test(p)) return 2; if (/^frxXAG/.test(p)) return 4; if (/^frx/.test(p)) return 5; return 2; }
-function _esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&", "<": "<", ">": ">", '"': """ }[c]; }); }
+function _esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "\x26amp;", "<": "\x26lt;", ">": "\x26gt;", '"': "\x26quot;" }[c]; }); }
 function _ssLbl(m) { m = +m; if (!(m > 0)) return "24h"; if (m < 60) return m + "m"; return (m % 60 === 0 ? (m / 60) : (Math.round(m / 6) / 10)) + "h"; }
 function _ssBounds(sess) {
   var w = _ssMin > 0 ? _ssMin : 1200, n = Math.max(1, Math.round(1200 / w)), s = sess === undefined ? _ssSel : sess, ss = Math.round(72000 / n);
