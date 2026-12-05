@@ -822,7 +822,7 @@ function renderTables() {
   var _brk = { last: "" };
   var BRK_FRESH = 25;
   var _brkDone = {}, _brkDoneN = 0;
-  var _brkSt = { mode: "TRACK", lockEnd: 0, preKey: "" };
+  var _brkSt = { mode: "TRACK", lockEnd: 0, preKey: "", selPair: "" };
 
   function _brkClean(p) { return String(p || "").replace(/^(frx|cry)/i, ""); }
   function _brkCopyFb(txt) {
@@ -885,8 +885,16 @@ function renderTables() {
     if (!clean) return;
     try { _brkFocus(sig); } catch (e) {}
     var dir = _isBuyDir(sig) ? "BUY" : "SELL";
+    var id = String(sigId || _brkManualId(sig));
+    var alreadySel = (_brkSt.selPair === clean);
+    _brkSt.preKey = clean;
+    if (alreadySel) {
+      _brkPost({ trinityOS_dir: dir, forecast: dir, sigId: id });
+      return;
+    }
+    _brkSt.selPair = clean;
     if (_brk.last !== clean) { _brk.last = clean; _brkCopy(clean); }
-    _brkPost({ trinityOS_pair: clean, trinityOS_dir: dir, forecast: dir, sigId: String(sigId || _brkManualId(sig)) });
+    _brkPost({ trinityOS_pair: clean, trinityOS_dir: dir, forecast: dir, sigId: id });
   }
   function _brkPrune(nowS) {
     for (var k in _brkDone) {
@@ -898,7 +906,10 @@ function renderTables() {
     if (!clean || _brkSt.preKey === clean) return;
     _brkSt.preKey = clean;
     try { _brkFocus(x); } catch (e) {}
-    _brkPost({ trinityOS_pair: clean });
+    if (_brkSt.selPair !== clean) {
+      _brkSt.selPair = clean;
+      _brkPost({ trinityOS_pair: clean });
+    }
   }
   function _brkAuto(rows) {
     if (!Array.isArray(rows) || !rows.length) return;
@@ -935,7 +946,6 @@ function renderTables() {
       if (_brkDoneN > 300) _brkPrune(nowS);
       _brkSt.mode = "LOCK";
       _brkSt.lockEnd = fxBs + (+fx.c || 0);
-      _brkSt.preKey = _brkClean(fx.pair);
       try { _brkSend(fx, fxId); } catch (e) {}
       return;
     }
