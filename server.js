@@ -1,4 +1,5 @@
 "use strict";
+// WallSpectrum 29-Pair Server: 1s tick ingestion, backfill, Firebase settings sync, and client hosting.
 const fs = require("fs");
 const path = require("path");
 const http = require("http");
@@ -9,14 +10,11 @@ const { createSettings } = require("./settings");
 
 const PORT = Number(process.env.PORT) || 3000;
 const WS_URL = "wss://api.derivws.com/trading/v1/options/ws/public?app_id=1089";
-const DAY_SECS = 86400;
-const PRE_ROLL_SECS = 900;
-const CHUNK_SECS = 4999;
-const BACKFILL_CONCURRENCY = 3;
-const FX_CLOSE_SEC = 20 * 3600 + 56 * 60;
-const FX_OPEN_SUN_SEC = 86400;
+const DAY_SECS = 86400, PRE_ROLL_SECS = 900, CHUNK_SECS = 4999, BACKFILL_CONCURRENCY = 3;
+const WIN_A = 1800, WIN_LEN = 72000;
+const FX_CLOSE_SEC = 20 * 3600 + 56 * 60, FX_OPEN_SUN_SEC = 86400;
 
-const VIEW_PAIRS = [
+const ALL_PAIRS = [
   "frxAUDCAD", "frxAUDCHF", "frxAUDJPY", "frxAUDNZD", "frxAUDUSD",
   "cryBTCUSD", "cryETHUSD",
   "frxEURAUD", "frxEURCAD", "frxEURCHF", "frxEURGBP", "frxEURJPY", "frxEURNZD", "frxEURUSD",
@@ -25,33 +23,47 @@ const VIEW_PAIRS = [
   "frxUSDCAD", "frxUSDCHF", "frxUSDJPY", "frxUSDMXN",
   "frxXAGUSD", "frxXAUUSD", "frxXPTUSD"
 ];
-const PAIR_SET = new Set(VIEW_PAIRS);
-
+const PAIR_SET = new Set(ALL_PAIRS);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const nowSec = () => Math.floor(Date.now() / 1000);
 const calcDayEpoch = sec => sec - (sec % DAY_SECS);
 const isFxPair = p => /^frx/i.test(String(p));
 
-const startedAtIso = new Date().toISOString();
-const startedAtEpoch = nowSec();
-const recentEvents = [];
+function ssDefSel(nowEpoch, ssMin) {
+  const w = ssMin > 0 ? ssMin : 1200;
+  const n = Math.max(1, Math.round(1200 / w));
+  const ss = Math.round(WIN_LEN / n);
+  const ix = Math.floor(((nowEpoch % DAY_SECS) - WIN_A) / ss);
+  return Math.max(1, Math.min(n, ix + 1));
+}
 
+function fmtIstTime(ms) {
+  const d = new Date((ms || Date.now()) + 19800000);
+  const p2 = n => (n < 10 ? "0" + n : "" + n);
+  return p2(d.getUTCHours()) + ":" + p2(d.getUTCMinutes()) + ":" + p2(d.getUTCSeconds());
+}
+
+const startedAtIso = new Date().toISOString(), startedAtEpoch = nowSec();
+const recentEvents = [], consoleLogs = [];
 function log(type, reason) {
-  const e = { ts: new Date().toISOString(), epoch: nowSec(), type, reason };
+  const ts = new Date().toISOString();
+  const e = { ts, epoch: nowSec(), type, reason };
   recentEvents.push(e);
   if (recentEvents.length > 120) recentEvents.shift();
-  console.log(`[${e.ts}] [${type}] ${reason}`);
+  const cat = /ERR|FAIL|UNCAUGHT|UNHANDLED|CLOSED|RETRY/i.test(type) ? "ERR" : "SYS";
+  consoleLogs.push({ t: fmtIstTime(Date.now()), c: cat, m: "[" + type + "] " + reason });
+  if (consoleLogs.length > 400) consoleLogs.shift();
+  console.log(`[${ts}] [${type}] ${reason}`);
 }
 process.on("uncaughtException", e => log("UNCAUGHT_EXCEPTION", e && e.stack ? e.stack : String(e)));
 process.on("unhandledRejection", e => log("UNHANDLED_REJECTION", e && e.stack ? e.stack : String(e)));
 
-// ── 1s tick buffers (-1 = empty) ──
+// ── buffers: one slot per second, -1 = empty ──
 let activeDayEpoch = calcDayEpoch(nowSec());
 const dayTicks = {}, preTicks = {}, lastTickTime = {};
 const filled = {}, liveN = {}, bfN = {}, bfPending = {};
 let totalLive = 0, totalBf = 0;
-
-for (const p of VIEW_PAIRS) {
+for (const p of ALL_PAIRS) {
   dayTicks[p] = new Float64Array(DAY_SECS).fill(-1);
   preTicks[p] = new Float64Array(PRE_ROLL_SECS).fill(-1);
   lastTickTime[p] = null;
@@ -62,7 +74,7 @@ function checkRollover() {
   const cur = calcDayEpoch(nowSec());
   if (cur === activeDayEpoch) return;
   const adjacent = cur - activeDayEpoch === DAY_SECS;
-  for (const p of VIEW_PAIRS) {
+  for (const p of ALL_PAIRS) {
     if (adjacent) preTicks[p].set(dayTicks[p].subarray(DAY_SECS - PRE_ROLL_SECS, DAY_SECS));
     else preTicks[p].fill(-1);
     dayTicks[p].fill(-1);
@@ -72,7 +84,7 @@ function checkRollover() {
   log("ROLLOVER", `05:30 IST rollover ${activeDayEpoch} -> ${cur}`);
   activeDayEpoch = cur;
 }
-setInterval(checkRollover, 1000);
+setInterval(checkRollover, 1000).unref();
 
 function recordTick(pair, epochSec, price, src) {
   if (!PAIR_SET.has(pair)) return;
@@ -90,8 +102,7 @@ function recordTick(pair, epochSec, price, src) {
     preTicks[pair][PRE_ROLL_SECS + idx] = val;
   } else return;
   lastTickTime[pair] = Math.max(lastTickTime[pair] || 0, ts);
-  if (src === "L") { liveN[pair]++; totalLive++; }
-  else if (src === "B" && wasEmpty) { bfN[pair]++; totalBf++; }
+  if (src === "L") { liveN[pair]++; totalLive++; } else if (src === "B" && wasEmpty) { bfN[pair]++; totalBf++; }
 }
 
 // ── load sampler ──
@@ -103,13 +114,12 @@ setInterval(() => {
   prevCpu = c; prevAt = n; lagMs = lagMax; lagMax = 0;
 }, 5000).unref();
 
-// ── FX & Metals market hours ──
+// ── FX weekly hours & Metals daily break / holiday detection ──
 function fxClosedAt(sec) {
   const d = new Date(sec * 1000), dow = d.getUTCDay();
   const s = d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds();
   return dow === 6 || (dow === 5 && s >= FX_CLOSE_SEC) || (dow === 0 && s < FX_OPEN_SUN_SEC);
 }
-
 function fxFetchEnd(pair, endSec) {
   if (!isFxPair(pair) || !fxClosedAt(endSec)) return endSec;
   const dayStart = endSec - (endSec % DAY_SECS);
@@ -119,16 +129,14 @@ function fxFetchEnd(pair, endSec) {
 
 const METAL_RE = /^frx(XAU|XAG|XPT)/i;
 let NY_HOUR_FMT = null;
-try { NY_HOUR_FMT = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }); } catch {}
-
+try { NY_HOUR_FMT = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }); } catch { NY_HOUR_FMT = null; }
 function metalBreakAt(sec) {
   if (!NY_HOUR_FMT) return false;
   return Number(NY_HOUR_FMT.format(new Date(sec * 1000))) === 17;
 }
-
 function metalsSilent(sec) {
   let fxLive = false;
-  for (const p of VIEW_PAIRS) {
+  for (const p of ALL_PAIRS) {
     if (!isFxPair(p)) continue;
     const t = lastTickTime[p];
     if (METAL_RE.test(p)) { if (t != null && sec - t <= 300) return false; }
@@ -136,7 +144,6 @@ function metalsSilent(sec) {
   }
   return fxLive;
 }
-
 function pairClosedAt(pair, sec) {
   if (!isFxPair(pair)) return false;
   if (fxClosedAt(sec)) return true;
@@ -221,7 +228,7 @@ async function runBackfill(reason, forceFromSec, onlyPairs) {
   checkRollover();
   if (reason !== "gap-retry") gapRetryCount = 0;
   const targetDay = activeDayEpoch, endSec = nowSec(), queue = [];
-  for (const pair of VIEW_PAIRS) {
+  for (const pair of ALL_PAIRS) {
     if (onlyPairs && onlyPairs.indexOf(pair) < 0) continue;
     const pairEnd = fxFetchEnd(pair, endSec);
     if (pairEnd < 0) continue;
@@ -235,7 +242,7 @@ async function runBackfill(reason, forceFromSec, onlyPairs) {
   }
   backfillState = { active: true, pct: 0, doneChunks: 0, totalChunks: queue.length, currentPair: queue[0].pair, reason };
   log("BACKFILL_START", `start (${reason}): ${queue.length} chunks (concurrency ${BACKFILL_CONCURRENCY})`);
-  for (const p of VIEW_PAIRS) bfPending[p] = 0;
+  for (const p of ALL_PAIRS) bfPending[p] = 0;
   for (const q of queue) bfPending[q.pair]++;
   const closed = {};
   let cursor = 0, failedChunks = 0;
@@ -248,7 +255,10 @@ async function runBackfill(reason, forceFromSec, onlyPairs) {
       if (!closed[t.pair]) {
         let res = { ok: false, closedMarket: false, rateLimited: false, map: {} };
         for (let tr = 0; tr <= 5; tr++) {
-          if (tr) await sleep(Math.min(20000, (res.rateLimited ? 3000 : 1500) * Math.pow(2, tr - 1)));
+          if (tr) {
+            const baseWait = res.rateLimited ? 3000 : 1500;
+            await sleep(Math.min(20000, baseWait * Math.pow(2, tr - 1)));
+          }
           res = await fetchChunk(t.pair, t.s, t.e);
           if (res.ok) break;
         }
@@ -266,7 +276,7 @@ async function runBackfill(reason, forceFromSec, onlyPairs) {
   await Promise.all(Array.from({ length: BACKFILL_CONCURRENCY }, (_, i) => slot(i)));
   backfillState = { active: false, pct: 100, doneChunks: backfillState.doneChunks, totalChunks: queue.length, currentPair: null, reason: null };
   backfillSeq++;
-  for (const p of VIEW_PAIRS) bfPending[p] = 0;
+  for (const p of ALL_PAIRS) bfPending[p] = 0;
   log("BACKFILL_COMPLETE", `complete (${reason}) - ${backfillState.doneChunks}/${queue.length} chunks` + (failedChunks ? ` (${failedChunks} failed)` : ""));
   if (queuedReason) {
     const next = queuedReason, nextForce = queuedForce, nextOnly = queuedOnly;
@@ -279,7 +289,7 @@ async function runBackfill(reason, forceFromSec, onlyPairs) {
   }
 }
 
-// ── live Deriv tick socket ──
+// ── live Deriv public tick socket ──
 let liveWs = null, wsConnected = false, attempts = 0, reconnectTimer = null, pingTimer = null, resubTimer = null, downAt = null, shuttingDown = false;
 const subscribed = new Set();
 const feedState = () => (!wsConnected ? "RECONNECTING" : backfillState.active ? "BACKFILLING" : "LIVE");
@@ -287,7 +297,7 @@ function clearTimers() { clearInterval(pingTimer); clearInterval(resubTimer); pi
 
 async function subscribeAll(ws) {
   let id = 1;
-  for (const pair of VIEW_PAIRS) {
+  for (const pair of ALL_PAIRS) {
     if (ws !== liveWs || ws.readyState !== WebSocket.OPEN) return;
     if (subscribed.has(pair) || (isFxPair(pair) && fxClosedAt(nowSec()))) continue;
     try { ws.send(JSON.stringify({ ticks: pair, subscribe: 1, req_id: id++ })); } catch {}
@@ -316,7 +326,7 @@ function connectLiveWs(isReconnect) {
     const missedFrom = downAt;
     downAt = null;
     attempts = 0;
-    log("DERIV_OPEN", `connected; subscribing to ${VIEW_PAIRS.length} pairs`);
+    log("DERIV_OPEN", `connected; subscribing to ${ALL_PAIRS.length} pairs`);
     subscribeAll(ws);
     pingTimer = setInterval(() => {
       if (ws.readyState === WebSocket.OPEN) { try { ws.ping(); ws.send(JSON.stringify({ ping: 1 })); } catch {} }
@@ -327,9 +337,9 @@ function connectLiveWs(isReconnect) {
       ticks++;
       const fxClosed = fxClosedAt(nowSec()), fxJustOpened = fxWasClosed && !fxClosed;
       fxWasClosed = fxClosed;
-      if (fxClosed) for (const p of VIEW_PAIRS) if (isFxPair(p)) subscribed.delete(p);
-      if (fxJustOpened || (ticks % 10 === 0 && subscribed.size < VIEW_PAIRS.length)) subscribeAll(ws);
-      if (fxJustOpened) runBackfill("fx-open", activeDayEpoch, VIEW_PAIRS.filter(isFxPair));
+      if (fxClosed) for (const p of ALL_PAIRS) if (isFxPair(p)) subscribed.delete(p);
+      if (fxJustOpened || (ticks % 10 === 0 && subscribed.size < ALL_PAIRS.length)) subscribeAll(ws);
+      if (fxJustOpened) runBackfill("fx-open", activeDayEpoch, ALL_PAIRS.filter(isFxPair));
     }, 30000);
     if (isReconnect) runBackfill("reconnect-recovery", missedFrom || (nowSec() - 300));
   });
@@ -358,7 +368,20 @@ function connectLiveWs(isReconnect) {
   });
 }
 
+// ── settings & /control handler ──
 const settings = createSettings({ log });
+
+async function handleControl(body) {
+  const action = body && body.action;
+  if (action === "set_settings") {
+    const patch = (body.patch && typeof body.patch === "object") ? body.patch : ((body.settings && typeof body.settings === "object") ? body.settings : body);
+    return await settings.apply(patch, { source: "control" });
+  }
+  if (action === "reset_settings") return await settings.reset({ source: "control" });
+  if (action === "clear_logs") { consoleLogs.length = 0; return { ok: true }; }
+  if (action === "rescan") return { ok: true };
+  return { ok: false, error: "Unknown action" };
+}
 
 // ── HTTP helpers ──
 function sendJson(res, code, obj) {
@@ -383,7 +406,7 @@ function readJsonBody(req) {
 
 const INDEX_HTML_PATH = path.join(__dirname, "public", "index.html");
 
-const MONITOR_PAGE = String.raw`<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>WallSpectrum 29-Pair Monitor</title>
+const MONITOR_PAGE = String.raw`<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>WallSpectrum Server Monitor</title>
 <style>
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden;background:#0b0f1a;color:#dfe6ff;font:11px/1.3 ui-monospace,Menlo,Consolas,monospace}
@@ -402,7 +425,7 @@ body{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;height:100vh
 <script>
 let prev = null, lr = 0, br = 0, np = 29;
 const f = n => Number(n).toLocaleString();
-const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const esc = s => String(s).replace(/&/g, '&').replace(/</g, '<');
 const dur = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm ' + (s % 60) + 's'; };
 const ln = (k, v) => '<div><span class=dim>' + k + '</span> ' + v + '</div>';
 function fit() {
@@ -444,7 +467,7 @@ async function go() {
     lg.innerHTML = '<h6>STATUS</h6>' +
       ln('UI', '<a href="/" style="color:#4ade80">OPEN WALLSPECTRUM DASHBOARD</a>') +
       ln('FEED', '<span class=' + sc + '>' + st + '</span> WS ' + (j.wsConnected ? 'up' : 'DOWN') + ' subs ' + j.subscribedCount + '/' + j.totalPairs) +
-      ln('VIEW PARAMS', 'CYCLE:' + esc(cycTxt) + ' SCAN:' + esc(cfg.scanInt) + 's SESS:' + esc(cfg.ssMin) + 'm R0:' + (cfg.r0Only ? 'ON' : 'OFF')) +
+      ln('PARAMS', 'CYCLE:' + esc(cycTxt) + ' SCAN:' + esc(cfg.scanInt) + 's SESS:' + esc(cfg.ssMin) + 'm R0:' + (cfg.r0Only ? 'ON' : 'OFF')) +
       ln('UPTIME', dur(j.uptime) + ' backfill runs ' + j.backfillSeq) +
       ln('MEMORY', '<span class=' + (j.rssMB > 400 ? 'bad' : 'ok') + '>' + j.rssMB + ' MB</span> of 512 MB') +
       ln('CPU', '<span class=' + (j.cpuPct > 8 ? 'bad' : 'ok') + '>' + j.cpuPct + '%</span> lag ' + j.lagMs + 'ms') +
@@ -471,15 +494,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "POST" && pathname === "/control") {
     try {
       const body = await readJsonBody(req);
-      const action = body && body.action;
-      if (action === "set_settings") {
-        const patch = (body.patch && typeof body.patch === "object") ? body.patch : ((body.settings && typeof body.settings === "object") ? body.settings : body);
-        sendJson(res, 200, await settings.apply(patch, { source: "control" }));
-      } else if (action === "reset_settings") {
-        sendJson(res, 200, await settings.reset({ source: "control" }));
-      } else {
-        sendJson(res, 400, { ok: false, error: "Unknown action" });
-      }
+      sendJson(res, 200, await handleControl(body));
     } catch (e) {
       sendJson(res, 400, { ok: false, error: e && e.message ? e.message : "Bad request" });
     }
@@ -519,10 +534,10 @@ const server = http.createServer(async (req, res) => {
     checkRollover();
     const syncNow = nowSec();
     const syncFxClosed = fxClosedAt(syncNow);
-    let syncedCount = 0;
     const closedPairs = {};
-    for (let i = 0; i < VIEW_PAIRS.length; i++) {
-      const sp = VIEW_PAIRS[i];
+    let syncedCount = 0;
+    for (let i = 0; i < ALL_PAIRS.length; i++) {
+      const sp = ALL_PAIRS[i];
       const spClosed = pairClosedAt(sp, syncNow);
       if (spClosed) closedPairs[sp] = 1;
       const spBfOk = (bfPending[sp] || 0) === 0 && ((filled[sp] || 0) > 0 || spClosed);
@@ -530,24 +545,33 @@ const server = http.createServer(async (req, res) => {
       const spLiveOk = spClosed || (wsConnected && spLast != null && (syncNow - spLast) <= 90);
       if (spBfOk && spLiveOk) syncedCount++;
     }
-    const allSynced = VIEW_PAIRS.length > 0 && syncedCount === VIEW_PAIRS.length && !backfillState.active;
+    const cfg = settings.getValues();
     sendJson(res, 200, {
       dayEpoch: activeDayEpoch,
       feedState: feedState(),
       wsConnected,
       backfill: backfillState,
-      pairs: VIEW_PAIRS,
-      readyPairs: VIEW_PAIRS.filter(p => bfPending[p] === 0 && filled[p] > 0),
-      settings: settings.getValues(),
+      pairs: ALL_PAIRS,
+      readyPairs: ALL_PAIRS.filter(p => bfPending[p] === 0 && filled[p] > 0),
+      scan: {
+        cycle: cfg.minC,
+        minC: cfg.minC,
+        maxC: cfg.maxC,
+        scanInt: cfg.scanInt,
+        ssMin: cfg.ssMin,
+        ssSel: ssDefSel(syncNow, cfg.ssMin),
+        r0Only: !!cfg.r0Only
+      },
+      settings: cfg,
       settingsSchema: settings.getSchema(),
       settingsVersion: settings.getVersion(),
       sync: {
         nowSec: syncNow,
         uptime: Math.floor(process.uptime()),
         subscribedCount: subscribed.size,
-        totalPairs: VIEW_PAIRS.length,
+        totalPairs: ALL_PAIRS.length,
         syncedCount,
-        allSynced,
+        allSynced: ALL_PAIRS.length > 0 && syncedCount === ALL_PAIRS.length && !backfillState.active,
         backfillSeq,
         elapsed: Math.min(DAY_SECS, syncNow - activeDayEpoch + 1),
         fxClosed: syncFxClosed,
@@ -559,7 +583,8 @@ const server = http.createServer(async (req, res) => {
         liveN,
         bfN,
         bfPending
-      }
+      },
+      logs: consoleLogs
     });
     return;
   }
@@ -567,28 +592,11 @@ const server = http.createServer(async (req, res) => {
   if (pathname === "/status") {
     checkRollover();
     sendJson(res, 200, {
-      uptime: Math.floor(process.uptime()),
-      lastRestart: startedAtIso,
-      lastRestartEpoch: startedAtEpoch,
-      activeDayEpoch,
-      feedState: feedState(),
-      wsConnected,
-      subscribedCount: subscribed.size,
-      totalPairs: VIEW_PAIRS.length,
-      backfill: backfillState,
-      backfillSeq,
-      rssMB: Math.round(process.memoryUsage().rss / 1048576),
-      lastTickTime,
-      recentEvents,
-      filled,
-      liveN,
-      bfN,
-      bfPending,
-      totalLive,
-      totalBf,
-      elapsed: Math.min(DAY_SECS, nowSec() - activeDayEpoch + 1),
-      cpuPct: Math.round(cpuPct * 10) / 10,
-      lagMs,
+      uptime: Math.floor(process.uptime()), lastRestart: startedAtIso, lastRestartEpoch: startedAtEpoch,
+      activeDayEpoch, feedState: feedState(), wsConnected, subscribedCount: subscribed.size, totalPairs: ALL_PAIRS.length,
+      backfill: backfillState, backfillSeq, rssMB: Math.round(process.memoryUsage().rss / 1048576),
+      lastTickTime, recentEvents, filled, liveN, bfN, bfPending, totalLive, totalBf,
+      elapsed: Math.min(DAY_SECS, nowSec() - activeDayEpoch + 1), cpuPct: Math.round(cpuPct * 10) / 10, lagMs,
       settings: settings.getValues()
     });
     return;
@@ -612,13 +620,8 @@ const server = http.createServer(async (req, res) => {
     zlib.gzip(Buffer.from(out.buffer, out.byteOffset, out.byteLength), { level: 1 }, (err, gz) => {
       if (err) { sendJson(res, 500, { error: "Compression error" }); return; }
       res.writeHead(200, {
-        "Content-Type": "application/octet-stream",
-        "Content-Encoding": "gzip",
-        "Cache-Control": "no-store",
-        "X-Day-Epoch": String(activeDayEpoch),
-        "X-From-Index": String(from),
-        "X-To-Index": String(nowIdx),
-        "X-Pre-Length": String(preLen)
+        "Content-Type": "application/octet-stream", "Content-Encoding": "gzip", "Cache-Control": "no-store",
+        "X-Day-Epoch": String(activeDayEpoch), "X-From-Index": String(from), "X-To-Index": String(nowIdx), "X-Pre-Length": String(preLen)
       });
       res.end(gz);
     });
@@ -628,7 +631,6 @@ const server = http.createServer(async (req, res) => {
   res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
   res.end("Not found");
 });
-
 server.keepAliveTimeout = 65000;
 server.headersTimeout = 66000;
 
@@ -650,7 +652,7 @@ process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
 
 server.listen(PORT, async () => {
-  log("START", `WallSpectrum 29-pair server on port ${PORT}, activeDayEpoch ${activeDayEpoch}, ${VIEW_PAIRS.length} pairs`);
+  log("START", `WallSpectrum 29-pair server on port ${PORT}, activeDayEpoch ${activeDayEpoch}, ${ALL_PAIRS.length} pairs`);
   await settings.load();
   connectLiveWs(false);
   runBackfill("startup", null);
