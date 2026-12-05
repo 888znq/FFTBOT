@@ -250,15 +250,6 @@ function _lsWorkerMain() {
     if (sess < 1 || sess > n) return { a: 1800, b: 73801, n: n };
     return { a: 1800 + (sess - 1) * ss, b: sess === n ? 73801 : 1800 + sess * ss + 1, n: n };
   }
-  function buildPre(a, dayArr, preArr) {
-    var out = new Float64Array(PRE).fill(-1.0), k, ix;
-    for (k = 0; k < PRE; k++) {
-      ix = a - PRE + k;
-      if (ix >= 0 && ix < dayArr.length) out[k] = dayArr[ix];
-      else if (ix < 0 && preArr && ix + PRE >= 0 && ix + PRE < preArr.length) out[k] = preArr[ix + PRE];
-    }
-    return out;
-  }
   function pctOf(x) { return +(x && x.pct) || 0; }
   function c2Of(x) { return x.type === "MOM" ? Math.max(0, (+x.c1 || 0) - (+x.c2 || 0)) : (+x.c2 || 0); }
   function firstOf(x) { return (x && (x.first || x.fs)) ? (x.first || x.fs) : Number.MAX_SAFE_INTEGER; }
@@ -273,31 +264,53 @@ function _lsWorkerMain() {
   function rankPair(a, b) {
     return (pctOf(b) - pctOf(a)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (sinceOf(a) - sinceOf(b)) || rankLim(a, b);
   }
-  function scanPair(pair, dayArr, preArr, dayEpoch, minC, maxC, ssMin, sess, r0Only, pt, hold) {
-    var SB = ssBounds(ssMin, sess), len = SB.b - SB.a, prices = new Float64Array(len).fill(-1.0), copyEnd = Math.min(SB.b, dayArr.length);
-    if (dayArr.length <= SB.a) return;
-    var baseTs = dayEpoch + SB.a, pre, preLen, c, i, r, ci, p, prevP, pk, col, row, nc, ns, s, c1, c2, cc, fs, lv, q, fl;
+  function scanPair(pair, dayArr, dayOff, preArr, dayEpoch, minC, maxC, ssMin, sess, r0Only, pt, hold) {
+    var SB = ssBounds(ssMin, sess), len = SB.b - SB.a, dayEnd = dayOff + dayArr.length;
+    if (dayEnd <= SB.a) return;
+    var copyLen = Math.min(SB.b, dayEnd) - SB.a, baseOff = SB.a - dayOff, lastNe = copyLen - 1;
+    while (lastNe >= 0 && dayArr[baseOff + lastNe] === -1.0) lastNe--;
+    if (lastNe < 0) return;
+    var validLen = lastNe + 1, baseTs = dayEpoch + SB.a, preLen = preArr ? preArr.length : 0;
+    var c, i, r, ci, p, prevP, pi, absPrev, pk, col, row, nc, ns, s, c1, c2, cc, fs, lv, q, fl, loopEnd, xArr, fArr;
     var rowColor = new Int8Array(maxC), rowStreak = new Int16Array(maxC), rowCol = new Int32Array(maxC);
     var xG = new Int32Array((LV + 2) * maxC), xR = new Int32Array((LV + 2) * maxC);
     var fG = new Float64Array((LV + 2) * maxC), fR = new Float64Array((LV + 2) * maxC);
-    function cons(type, pct) {
+    function canBeat(cur, pct, loss) {
+      if (!cur) return true;
+      var cp = +cur.pct || 0;
+      if (pct !== cp) return pct > cp;
+      var cc1 = +cur.c1 || 0;
+      if (c1 !== cc1) return c1 > cc1;
+      var cl = cur.type === "MOM" ? Math.max(0, cc1 - (+cur.c2 || 0)) : (+cur.c2 || 0);
+      return loss <= cl;
+    }
+    function cons(type, pct, loss) {
       var k = type + "|" + cc, tb = pt[k], pb = hold.v, o;
-      if (tb && pb && pct < tb.pct && pct < pb.pct) return;
+      if (!canBeat(tb, pct, loss) && !canBeat(pb, pct, loss)) return;
       o = { pair: pair, c: c, r: r, s1: lv, s2: lv + 1, c1: c1, c2: c2, pct: pct, col: cc, type: type, sess: sess, fs: fs };
       if (!tb || rankHold(o, tb) < 0) pt[k] = o;
       if (!pb || rankPair(o, pb) < 0) hold.v = o;
     }
-    if (copyEnd > SB.a) prices.set(dayArr.subarray(SB.a, copyEnd), 0);
-    pre = SB.a > 0 ? buildPre(SB.a, dayArr, preArr) : preArr;
-    preLen = pre ? pre.length : 0;
     for (c = minC; c <= maxC; c++) {
       rowColor.fill(0, 0, c); rowStreak.fill(0, 0, c); rowCol.fill(-2, 0, c);
       xG.fill(0); xR.fill(0); fG.fill(0); fR.fill(0);
       row = baseTs % c; col = Math.floor(baseTs / c);
-      for (i = 0; i < len; i++) {
-        p = prices[i]; prevP = -1.0; fl = false;
-        if (i >= c) prevP = prices[i - c];
-        else if (pre) { pk = preLen + i - c; if (pk >= 0 && pk < preLen) prevP = pre[pk]; }
+      loopEnd = validLen + c;
+      if (loopEnd > len) loopEnd = len;
+      for (i = 0; i < loopEnd; i++) {
+        p = i < validLen ? dayArr[baseOff + i] : -1.0; prevP = -1.0; fl = false;
+        if (i >= c) {
+          pi = i - c;
+          if (pi < validLen) prevP = dayArr[baseOff + pi];
+        } else if (c - i <= PRE) {
+          absPrev = SB.a + i - c;
+          if (absPrev >= 0) {
+            if (absPrev >= dayOff && absPrev < dayEnd) prevP = dayArr[absPrev - dayOff];
+          } else if (preArr) {
+            pk = PRE + absPrev;
+            if (pk >= 0 && pk < preLen) prevP = preArr[pk];
+          }
+        }
         if (prevP === -1.0) { nc = (p === -1.0 || i < c) ? 0 : 1; ns = nc; }
         else if (p === -1.0) { nc = 0; ns = 0; }
         else if (p > prevP) { nc = 1; ns = (rowCol[row] === col - 1 && rowColor[row] === 1 && rowStreak[row] > 0) ? rowStreak[row] + 1 : 1; }
@@ -327,13 +340,15 @@ function _lsWorkerMain() {
         if (r0Only && r !== 0) continue;
         for (ci = 0; ci < 2; ci++) {
           cc = ci === 0 ? "G" : "R";
+          xArr = ci === 0 ? xG : xR;
+          fArr = ci === 0 ? fG : fR;
           for (lv = 1; lv <= LV; lv++) {
-            c1 = (ci === 0 ? xG : xR)[lv * maxC + r];
+            c1 = xArr[lv * maxC + r];
             if (c1 < 1) break;
-            c2 = (ci === 0 ? xG : xR)[(lv + 1) * maxC + r];
-            fs = (ci === 0 ? fG : fR)[lv * maxC + r] || 0;
-            cons("REV", 100 - Math.round((c2 / c1) * 100));
-            cons("MOM", Math.round((c2 / c1) * 100));
+            c2 = xArr[(lv + 1) * maxC + r];
+            fs = fArr[lv * maxC + r] || 0;
+            cons("REV", 100 - Math.round((c2 / c1) * 100), c2);
+            cons("MOM", Math.round((c2 / c1) * 100), c1 > c2 ? c1 - c2 : 0);
           }
         }
       }
@@ -347,7 +362,7 @@ function _lsWorkerMain() {
       else if (m.sess !== lsess) { lsess = m.sess; bestSince = {}; }
       for (i = 0; i < m.pairs.length; i++) {
         pr = m.pairs[i]; pt = {}; hold = { v: null };
-        scanPair(pr.pair, pr.day, pr.pre, m.dayEpoch, m.minC, m.maxC, m.ssMin, m.sess, m.r0Only, pt, hold);
+        scanPair(pr.pair, pr.day, pr.off || 0, pr.pre, m.dayEpoch, m.minC, m.maxC, m.ssMin, m.sess, m.r0Only, pt, hold);
         for (k in pt) { o = pt[k]; ptAll[o.type].push(Object.assign({}, o, { first: o.fs || now })); }
         if (hold.v) pbMap.push(hold.v);
       }
@@ -502,6 +517,11 @@ function _lsRun() {
   ws = _lsPool(use.length);
   nw = ws.length;
   if (!nw) return;
+  var ssMinVal = +sc.ssMin, sessVal = _lsSess(nowS, ssMinVal);
+  var sbW = ssMinVal > 0 ? ssMinVal : 1200, sbN = Math.max(1, Math.round(1200 / sbW)), sbS = Math.round(72000 / sbN);
+  var sbA = (sessVal < 1 || sessVal > sbN) ? 1800 : 1800 + (sessVal - 1) * sbS;
+  var sbB = (sessVal < 1 || sessVal > sbN || sessVal === sbN) ? 73801 : 1800 + sessVal * sbS + 1;
+  var sliceStart = Math.max(0, sbA - PRE_ROLL_SECS), sliceEnd = Math.min(nIdx, sbB), needPre = sbA < PRE_ROLL_SECS;
   for (wi = 0; wi < nw; wi++) { cnt[wi] = 0; grp[wi] = []; trs[wi] = []; }
   for (i = 0; i < use.length; i++) {
     wi = _ls.asg[use[i]];
@@ -516,17 +536,17 @@ function _lsRun() {
       _ls.asg[p] = wi;
       cnt[wi]++;
     }
-    d = allPairData[p].prices.slice(0, nIdx);
-    pre = _preArr(p);
+    d = sliceEnd > sliceStart ? allPairData[p].prices.slice(sliceStart, sliceEnd) : new Float64Array(0);
+    pre = needPre ? _preArr(p) : null;
     pr = pre ? pre.slice() : null;
-    grp[wi].push({ pair: p, day: d, pre: pr });
+    grp[wi].push({ pair: p, day: d, off: sliceStart, pre: pr });
     trs[wi].push(d.buffer);
     if (pr) trs[wi].push(pr.buffer);
   }
   _ls.waitAt = 0;
   _ls.pending = true;
   _ls.t0 = Date.now();
-  _ls.req = { rsig: _lsRsig(sc, currentStartTsUtc), sess: _lsSess(nowS, +sc.ssMin), bf: (srvState.sync && typeof srvState.sync.backfillSeq === "number") ? srvState.sync.backfillSeq : -1 };
+  _ls.req = { rsig: _lsRsig(sc, currentStartTsUtc), sess: sessVal, bf: (srvState.sync && typeof srvState.sync.backfillSeq === "number") ? srvState.sync.backfillSeq : -1 };
   rid = ++_ls.id;
   _ls.parts = [];
   _ls.left = 0;
