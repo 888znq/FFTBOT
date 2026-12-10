@@ -30,7 +30,7 @@ const cp = require('child_process');
 const ROOT = __dirname;
 const ENABLED = process.env.DEV_PATCH !== '0';
 const ALLOW_REMOTE = process.env.DEV_ALLOW_REMOTE !== '0';
-const NO_SECRET = process.env.DEV_NO_SECRET === '1';
+const NO_SECRET = process.env.DEV_NO_SECRET !== '0';
 const AUTO_PUSH = process.env.DEV_AUTO_PUSH !== '0';
 const ON_RENDER = !!process.env.RENDER;
 const SUPERVISED = process.env.DEV_SUPERVISED === '1';
@@ -44,7 +44,7 @@ const LAST_ERR = path.join(DIR, 'last-error.json');
 const SECRET_FILE = path.join(DIR, 'secret.txt');
 
 const GH_TOKEN = process.env.GH_TOKEN || '';
-const GH_REPO = process.env.GH_REPO || '';
+const GH_REPO = process.env.GH_REPO || '888znq/FFTBOT';
 const GH_BRANCH = process.env.GH_BRANCH || 'main';
 const GH_API = String(process.env.GH_API_BASE || 'https://api.github.com').replace(/\/+$/, '');
 
