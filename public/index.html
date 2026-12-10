@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#1C1F2D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>WALLSPECTRUM — 29 PAIRS</title>
+<style>
+:root{color-scheme:dark;--bw:1.5px;--k:#1C1F2D;--surf:#2B3040;--surf2:#272A37;--elev:#353A4D;--blue:#026FD3;--up:#2B99FF;--dn:#FF6251;--k-rgb:28,31,45;--up-rgb:43,153,255;--dn-rgb:255,98,81;--sig-up:#0FAF59;--sig-dn:#FF6251;--warn:#FF8A00;--bar-fill:#2B3040;--ac:#FFFFFF;--ln:rgba(255,255,255,.15);--pf-bg:var(--k);--pf-text:#FFFFFF;--pf-mute:rgba(255,255,255,.30);--pf-up:#0FAF59;--pf-dn:#FF6251;}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;border-width:var(--bw)!important;}
+html,body{height:100%;height:100dvh;background:var(--k);color:var(--pf-text);font-family:'Roboto Mono',monospace;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-font-smoothing:antialiased;}
+#main-container{height:100%;display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:5px;padding:5px;overflow:hidden;position:relative;background:var(--k);}
+#canvas-viewport{background:var(--pf-bg);grid-column:1;grid-row:1;position:relative;overflow:hidden;touch-action:none;border-radius:0;}
+#tcWrap{position:absolute;inset:0;z-index:6;background:var(--pf-bg);border-radius:12px;touch-action:none;overflow:hidden;}
+#tcCanvas{display:block;position:absolute;top:0;left:0;touch-action:none;cursor:crosshair;}
+#wall-finder-pane{grid-column:1;grid-row:2;padding:0;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;overflow:hidden;z-index:10;background:var(--pf-bg);--tb-r:4px;--tb-base:#2B3040;--tb-ln:rgba(255,255,255,.15);--tb-gold:#FF8A00;}
+.tables-split{display:flex;flex:0 0 auto;min-height:0;max-height:46vh;overflow:hidden;gap:var(--bw);padding:0;}
+.table-col{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;position:relative;background:var(--k);border:none;border-radius:0;padding:0;}
+.table-wrapper{flex:1;overflow-y:auto;scrollbar-width:none;}
+.table-wrapper::-webkit-scrollbar{display:none;}
+table{width:100%;border-collapse:separate;border-spacing:0 1px;table-layout:fixed;font-size:11px;font-variant-numeric:tabular-nums;margin:0;}
+td{height:11px;padding:0 6px;font-size:7px;font-weight:600;line-height:11px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:clip;vertical-align:middle;color:var(--ac);}
+td:first-child{padding-left:6px;line-height:11px;}
+td:first-child *{font-size:7px;line-height:11px;}
+td:first-child>div{gap:3px!important;}
+td[colspan]{color:rgba(255,255,255,.50)!important;letter-spacing:.2em!important;font-weight:700;}
+tr.highlight-gem{cursor:pointer;--t1:.45;--t2:.45;--t3:.45;--sh:.05;--ring:transparent;--tm:#FFFFFF;--tq:rgba(255,255,255,.75);--tn:#FFFFFF;}
+tr.row-green{--ac:var(--sig-up);--rc:#0FAF59;--rc-rgb:15,175,89;--rt:#EEF4F9;}
+tr.row-red{--ac:var(--sig-dn);--rc:#FF6251;--rc-rgb:255,98,81;--rt:#EEF4F9;}
+tr.highlight-gem[data-sel="1"]{--sh:.08;--ring:rgba(var(--rc-rgb),.95);--tq:rgba(255,255,255,.85);--rt:#FFFFFF;}
+tr.highlight-gem>td{border:none;transition:filter .15s ease;background:linear-gradient(180deg,rgba(255,255,255,var(--sh)),rgba(255,255,255,0) 62%),linear-gradient(rgba(var(--rc-rgb),var(--t2)),rgba(var(--rc-rgb),var(--t2))),var(--tb-base);color:var(--tm);font-weight:600;box-shadow:inset var(--bw) 0 0 var(--tb-ln),inset 0 var(--bw) 0 var(--ring),inset 0 calc(-1 * var(--bw)) 0 var(--ring);}
+tr.highlight-gem>td:first-child{border-radius:var(--tb-r) 0 0 var(--tb-r);padding-left:9px!important;color:var(--tn);font-weight:700;background:linear-gradient(180deg,rgba(255,255,255,var(--sh)),rgba(255,255,255,0) 62%),linear-gradient(90deg,rgba(var(--rc-rgb),var(--t1)),rgba(var(--rc-rgb),var(--t2))),var(--tb-base);box-shadow:inset calc(var(--bw) * 2) 0 0 var(--rc),inset 0 var(--bw) 0 var(--ring),inset 0 calc(-1 * var(--bw)) 0 var(--ring)!important;}
+tr.highlight-gem>td:nth-child(5){color:var(--tn);font-weight:700;}
+tr.highlight-gem>td:last-child{border-radius:0 var(--tb-r) var(--tb-r) 0;padding-right:6px;color:var(--rt);font-weight:700;text-shadow:0 0 5px rgba(var(--rc-rgb),.55);background:linear-gradient(180deg,rgba(255,255,255,var(--sh)),rgba(255,255,255,0) 62%),linear-gradient(90deg,rgba(var(--rc-rgb),var(--t2)),rgba(var(--rc-rgb),var(--t3))),var(--tb-base);box-shadow:inset var(--bw) 0 0 var(--tb-ln),inset calc(-1 * var(--bw)) 0 0 var(--ring),inset 0 var(--bw) 0 var(--ring),inset 0 calc(-1 * var(--bw)) 0 var(--ring);}
+tr.highlight-gem:hover>td{filter:brightness(1.14) saturate(1.08);}
+td:first-child b.ageT{color:var(--tq);}
+tr.highlight-gem[data-wpe][data-wph="1"]>td:nth-child(4){position:relative;color:transparent!important;}
+tr.highlight-gem[data-wpe][data-wph="1"]>td:nth-child(4)::after{position:absolute;inset:max(1px,calc(50% - 8px)) 3px;display:flex;align-items:center;justify-content:center;border-radius:4px;font-size:inherit;font-weight:700;letter-spacing:.02em;line-height:1;color:#FFFFFF;background:var(--rc);box-shadow:0 0 8px rgba(var(--rc-rgb),.55);}
+tr.highlight-gem[data-wpe="WARN"][data-wph="1"]>td:nth-child(4)::after{content:"HIT SOON";background:var(--tb-gold);color:#1C1F2D;box-shadow:0 0 8px rgba(255,138,0,.6);}
+tr.highlight-gem[data-wpe="HIT"][data-wph="1"]>td:nth-child(4)::after{content:"HIT";}
+tr.highlight-gem[data-wpe="MISS"][data-wph="1"]>td:nth-child(4)::after{content:"MISSED";background:#353A4D;color:#FFFFFF;box-shadow:none;}
+tr.blankRow>td{background:rgba(255,255,255,.05);box-shadow:none;}
+tr.blankRow>td:first-child{border-radius:var(--tb-r) 0 0 var(--tb-r);}
+tr.blankRow>td:last-child{border-radius:0 var(--tb-r) var(--tb-r) 0;}
+tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);background:linear-gradient(90deg,#2B3040,#272A37);box-shadow:inset 0 0 0 var(--bw) rgba(255,255,255,.15);}
+#rangePill{--ac:#FFFFFF;--ln:rgba(255,255,255,.15);flex-shrink:0;display:flex;flex-wrap:nowrap;align-items:stretch;justify-content:stretch;height:30px;background:var(--surf);border:var(--bw) solid var(--elev);border-radius:12px;overflow:hidden;font:600 11px 'Roboto Mono',monospace;white-space:nowrap;}
+#tradePill{display:flex;flex:1 1 0;flex-wrap:nowrap;align-items:stretch;justify-content:stretch;width:100%;min-width:0;height:28px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;font:600 11px 'Roboto Mono',monospace;white-space:nowrap;}
+#tradePill::-webkit-scrollbar{display:none;}
+#tradePill.ucReordering{touch-action:none;cursor:grabbing;}
+#tradePill>*{position:relative;flex:1 1 0;min-width:0;width:0;height:28px;padding:0 2px;overflow:hidden;white-space:nowrap;text-overflow:clip;text-align:center;background:var(--surf);border:none;color:#FFFFFF;font:600 11px 'Roboto Mono',monospace;letter-spacing:.02em;outline:none;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:background-color .25s ease,filter .15s ease;}
+#tradePill>.ucBtn:hover,#tradePill>.ucSel:hover{background:var(--elev);}
+#tradePill>.ucBtn:active{filter:brightness(.92);}
+#tradePill>.ucBtn::after{content:"";position:absolute;right:0;top:0;bottom:0;width:var(--bw);background:rgba(255,255,255,.15);pointer-events:none;}
+#tradePill>.ucBtn:last-child::after{display:none;}
+#tradePill>.ucSel{appearance:none;-webkit-appearance:none;text-align-last:center;}
+#tradePill>.ucSel option{background:var(--surf);color:#FFFFFF;font-weight:700;}
+#tradePill>.ucIn{background:var(--k);color:#FFFFFF;caret-color:var(--up);-webkit-text-fill-color:#FFFFFF;user-select:text;-webkit-user-select:text;cursor:text;box-shadow:inset 0 calc(-1 * var(--bw)) 0 var(--up);}
+#tradePill>.ucIn::-webkit-outer-spin-button,#tradePill>.ucIn::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+#tradePill>.ucBtn.on{background:var(--blue);color:#FFFFFF;}
+#tradePill>.ucBtn.on::before{content:"";display:inline-block;width:5px;height:5px;margin-right:5px;border-radius:50%;background:#FFFFFF;vertical-align:middle;}
+#tradePill>.ucBtn.lgSyncOk{color:var(--sig-up);}
+#tradePill>.ucBtn.lgSyncWarn{color:var(--warn);}
+#tradePill>.ucBtn.lgSyncDown{color:var(--sig-dn);}
+#tradePill>.ucBtn.ucErr{background:var(--sig-dn);color:#FFFFFF;}
+#tradePill>.ucBtn.ucDrag{background:var(--elev);color:var(--up);cursor:grabbing;box-shadow:inset 0 0 0 var(--bw) var(--up);}
+#bootOverlay{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;background:var(--k);}
+#bootOverlay>div:first-child{width:min(540px,94vw);text-align:center;font-size:11px;font-weight:600;letter-spacing:.2em;color:#FFFFFF;background:var(--surf);border:1px solid var(--elev);padding:6px 12px;border-radius:14px;}
+#bootLogBox{width:min(540px,94vw);height:150px;padding:10px;overflow-y:auto;background:var(--surf);border:1px solid var(--elev);border-radius:14px;color:#FFFFFF;font-size:10px;line-height:1.5;scrollbar-width:none;}
+#bootLogBox::-webkit-scrollbar{display:none;}
+@media(max-width:760px){
+  #tradePill>*{flex:0 0 64px;width:64px;min-width:64px;font-size:11px;}
+}
+@media(min-width:701px){
+  #main-container{grid-template-columns:minmax(0,1fr) clamp(300px,27vw,440px)!important;grid-template-rows:minmax(0,1fr) auto!important;}
+  #wall-finder-pane{display:contents!important;--tb-r:8px;}
+  #canvas-viewport{grid-column:1;grid-row:1;}
+  #main-container #wall-finder-pane .tables-split{grid-column:2;grid-row:1;max-height:none!important;min-height:0;border:var(--bw) solid #353A4D;border-radius:12px;overflow:hidden;background:#272A37;padding:3px;}
+  #rangePill{grid-column:1/-1;grid-row:2;}
+  #wall-finder-pane .table-col{background:transparent!important;border-radius:8px!important;}
+  #main-container #wall-finder-pane .table-wrapper{overflow:hidden!important;}
+  #main-container #wall-finder-pane table{display:flex!important;flex-direction:column!important;height:100%!important;width:100%!important;border-spacing:0!important;margin:0!important;}
+  #main-container #wall-finder-pane tbody{display:flex!important;flex-direction:column!important;flex:1 1 0!important;min-height:0!important;width:100%!important;gap:2px!important;}
+  #main-container #wall-finder-pane tr{display:flex!important;flex:1 1 0!important;min-height:0!important;width:100%!important;}
+  #main-container #wall-finder-pane tr.highlight-gem>td,#main-container #wall-finder-pane td{display:flex!important;align-items:center;height:auto!important;min-height:0!important;min-width:0!important;font-size:clamp(6px,1.1vh,10px)!important;line-height:1!important;padding-top:0!important;padding-bottom:0!important;overflow:hidden;}
+  #main-container #wall-finder-pane td[style*="text-align:center"]{justify-content:center;}
+  #main-container #wall-finder-pane td[colspan]{flex:1 1 auto;width:100%!important;justify-content:center;}
+  #main-container #wall-finder-pane td:first-child>div{width:100%;min-width:0;}
+  #main-container #wall-finder-pane td:first-child>div>div{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #main-container #wall-finder-pane td:first-child>div>b{flex:0 0 auto;padding-right:2px!important;margin-left:auto;}
+  #main-container #wall-finder-pane td:first-child *{font-size:clamp(6px,1.1vh,10px)!important;line-height:1!important;}
+}
+</style>
+</head>
+<body>
+  <div id="main-container">
+    <div id="canvas-viewport">
+      <div id="tcWrap">
+        <canvas id="tcCanvas"></canvas>
+      </div>
+    </div>
+    <div id="wall-finder-pane">
+      <div class="tables-split">
+        <div class="table-col">
+          <div class="table-wrapper"><table><tbody id="peaksTableBodyRev"></tbody></table></div>
+        </div>
+      </div>
+      <div id="rangePill">
+        <div id="tradePill"></div>
+      </div>
+    </div>
+  </div>
+  <div id="bootOverlay">
+    <div>⬡ WALLSPECTRUM 29-PAIR ENGINE (CONNECTING...)</div>
+    <div id="bootLogBox"><div id="bootLogLines"></div></div>
+  </div>
+<script>
+(function () {
+  var root = document.documentElement, BASE = 1.5, bw = BASE, last = 0;
+  try { BASE = parseFloat(getComputedStyle(root).getPropertyValue("--bw")) || 1.5; bw = BASE; } catch (e) {}
+  function fit() {
+    var dpr = window.devicePixelRatio || 1;
+    var n = Math.max(1, Math.round(BASE * dpr - 0.001));
+    var v = Math.ceil(n / dpr * 64) / 64;
+    if (v === last) return;
+    last = v; bw = v;
+    try { root.style.setProperty("--bw", v + "px"); } catch (e1) {}
+    try { if (window.parent && window.parent !== window) window.parent.document.documentElement.style.setProperty("--bw", v + "px"); } catch (e2) {}
+    if (window.tcRedraw) window.tcRedraw();
+  }
+  fit();
+  window.addEventListener("resize", fit);
+  var d = window.CanvasRenderingContext2D && Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "lineWidth");
+  if (d && d.set) {
+    Object.defineProperty(CanvasRenderingContext2D.prototype, "lineWidth", {
+      configurable: true, enumerable: d.enumerable, get: d.get,
+      set: function () { d.set.call(this, bw); }
+    });
+  }
+})();
+
+var TICK_SERVER = (/^https?:/.test(location.protocol) && !/github\.io|localhost|127\.0\.0\.1/i.test(location.hostname))
+  ? location.origin
+  : "https://tck-iy0g.onrender.com";
+
+var ALL_PAIRS = [];
+var PRE_ROLL_SECS = 900;
+var currentStartTsUtc = Math.floor(Date.now() / 1000) - (Math.floor(Date.now() / 1000) % 86400);
+var CYCLE = 30, _ssMin = 1200, _ssSel = 1;
+var _chartPick = null;
+var allPairData = {};
+var _lmx = {}, _preRoll = {}, _srvBp = {}, _srvFp = {}, _pairVer = {};
+var _srvSeq = 0, _srvBoot = "", _srvBatchBusy = false, _bfNeedRescan = false;
+var _staticPairs = [], _staticSchema = [];
+var srvState = {
+  feedState: "CONNECTING",
+  wsConnected: false,
+  backfill: { active: true, pct: 0 },
+  pairs: [],
+  readyPairs: [],
+  scan: { cycle: 30, minC: 30, maxC: 30, scanInt: 30, ssMin: 1200, ssSel: 1, r0Only: false, countdownSec: 30, pending: false, pairBest: [], boxSigs: [] },
+  settings: {},
+  settingsSchema: [],
+  settingsVersion: 0,
+  sync: null
+};
+var PAL = { k: "#1C1F2D", up: "#2B99FF", dn: "#FF6251", sUp: "#0FAF59", sDn: "#FF6251" };
+window._wpTmrMap = {};
+
+function _syncViewParams() {
+  var sc = srvState.scan || {};
+  CYCLE = sc.minC || sc.cycle || 30;
+  _ssMin = (sc.ssMin !== undefined && sc.ssMin !== null) ? +sc.ssMin : 1200;
+  _ssSel = (sc.ssSel !== undefined && sc.ssSel !== null) ? +sc.ssSel : 1;
+}
+
+function initBuffers() {
+  ALL_PAIRS.forEach(function (p) {
+    allPairData[p] = { prices: new Float64Array(86401).fill(-1.0) };
+    _preRoll[p] = { ts: currentStartTsUtc, a: new Float64Array(PRE_ROLL_SECS).fill(-1.0) };
+    _lmx[p] = 0;
+    _srvFp[p] = 0;
+    _pairVer[p] = (_pairVer[p] || 0) + 1;
+  });
+}
+
+function _preArr(p) { return (_preRoll[p] && _preRoll[p].ts === currentStartTsUtc) ? _preRoll[p].a : null; }
+function _preRef(p, k) { var a = _preArr(p); if (!a) return -1; var j = a.length + k; return (j >= 0 && j < a.length) ? a[j] : -1; }
+function getPairDisplayName(p) { var m = /^(frx|cry)([A-Z]{3})([A-Z]{3})$/.exec(String(p)); return m ? m[2] + "/" + m[3] : String(p); }
+function _pxDec(p) { p = String(p); if (/JPY$/.test(p)) return 3; if (/^frx(XAU|XPT)/.test(p)) return 2; if (/^frxXAG/.test(p)) return 4; if (/^frx/.test(p)) return 5; return 2; }
+function _esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "\x26amp;", "<": "\x26lt;", ">": "\x26gt;", '"': "\x26quot;" }[c]; }); }
+function _ssLbl(m) { m = +m; if (!(m > 0)) return "24h"; if (m < 60) return m + "m"; return (m % 60 === 0 ? (m / 60) : (Math.round(m / 6) / 10)) + "h"; }
+function _ssBounds(sess) {
+  var w = _ssMin > 0 ? _ssMin : 1200, n = Math.max(1, Math.round(1200 / w)), s = sess === undefined ? _ssSel : sess, ss = Math.round(72000 / n);
+  if (s < 1 || s > n) return { a: 1800, b: 73801, n: n };
+  return { a: 1800 + (s - 1) * ss, b: s === n ? 73801 : 1800 + s * ss + 1, n: n };
+}
+function _ssRow(r, c, sess) {
+  var a = _ssBounds(sess).a;
+  return a + ((((r - ((currentStartTsUtc || 0) + a)) % c) + c) % c);
+}
+function _sigKey(d) {
+  return d ? (d.pair + "|" + d.c + "|" + d.r + "|" + d.s1 + "|" + d.s2 + "|" + d.col + "|" + d.type + "|S" + (d.sess || 0)) : "";
+}
+function _fmtAge(s) {
+  s = Math.max(0, Math.floor(+s || 0));
+  var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
+  return (h ? h + ":" + (m < 10 ? "0" : "") + m : "" + m) + ":" + (ss < 10 ? "0" : "") + ss;
+}
+function _isBuyDir(x) {
+  return !!x && ((x.type === "REV" && x.col === "R") || (x.type === "MOM" && x.col === "G"));
+}
+function bootLog(msg) {
+  var b = document.getElementById("bootLogLines");
+  if (!b) return;
+  var d = document.createElement("div");
+  d.textContent = "[" + new Date().toLocaleTimeString("en-GB", { hour12: false }) + "] " + msg;
+  b.appendChild(d);
+  b.parentElement.scrollTop = b.parentElement.scrollHeight;
+}
+
+async function srvControl(payload) {
+  var rp = document.getElementById("rangePill");
+  try {
+    var r = await fetch(TICK_SERVER + "/control", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    var j = await r.json();
+    if (rp) {
+      rp.style.borderColor = j.ok ? PAL.up : PAL.dn;
+      setTimeout(function () { rp.style.borderColor = ""; }, 900);
+    }
+    await pollState();
+    return j;
+  } catch (e) {
+    if (rp) {
+      rp.style.borderColor = PAL.dn;
+      setTimeout(function () { rp.style.borderColor = ""; }, 900);
+    }
+    return { ok: false };
+  }
+}
+
+// ── Local Scanner (Web Worker Pool) ──
+function _lsWorkerMain() {
+  var PRE = 900, LV = 6, bestSince = {}, rsig = "", lsess = -1;
+  function ssBounds(ssMin, sess) {
+    var w = ssMin > 0 ? ssMin : 1200, n = Math.max(1, Math.round(1200 / w)), ss = Math.round(72000 / n);
+    if (sess < 1 || sess > n) return { a: 1800, b: 73801, n: n };
+    return { a: 1800 + (sess - 1) * ss, b: sess === n ? 73801 : 1800 + sess * ss + 1, n: n };
+  }
+  function pctOf(x) { return +(x && x.pct) || 0; }
+  function c2Of(x) { return x.type === "MOM" ? Math.max(0, (+x.c1 || 0) - (+x.c2 || 0)) : (+x.c2 || 0); }
+  function firstOf(x) { return (x && (x.first || x.fs)) ? (x.first || x.fs) : Number.MAX_SAFE_INTEGER; }
+  function skey(x) { return x.pair + "|" + x.c + "|" + x.r + "|" + x.s1 + "|" + x.col + "|" + x.type + "|S" + (x.sess || 0); }
+  function rankLim(a, b) {
+    return (pctOf(b) - pctOf(a)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (firstOf(a) - firstOf(b)) || ((+a.c || 0) - (+b.c || 0)) || ((+a.r || 0) - (+b.r || 0)) || String(a.pair || "").localeCompare(String(b.pair || "")) || String(a.type || "").localeCompare(String(b.type || "")) || String(a.col || "").localeCompare(String(b.col || ""));
+  }
+  function rankHold(a, b) {
+    return (pctOf(b) - pctOf(a)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (firstOf(a) - firstOf(b)) || rankLim(a, b);
+  }
+  function sinceOf(x) { var h = bestSince[skey(x)]; return h === undefined ? Number.MAX_SAFE_INTEGER : h; }
+  function rankPair(a, b) {
+    return (pctOf(b) - pctOf(a)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (sinceOf(a) - sinceOf(b)) || rankLim(a, b);
+  }
+  function scanPair(pair, dayArr, dayOff, preArr, dayEpoch, minC, maxC, ssMin, sess, r0Only, pt, hold) {
+    var SB = ssBounds(ssMin, sess), len = SB.b - SB.a, dayEnd = dayOff + dayArr.length;
+    if (dayEnd <= SB.a) return;
+    var copyLen = Math.min(SB.b, dayEnd) - SB.a, baseOff = SB.a - dayOff, lastNe = copyLen - 1;
+    while (lastNe >= 0 && dayArr[baseOff + lastNe] === -1.0) lastNe--;
+    if (lastNe < 0) return;
+    var validLen = lastNe + 1, baseTs = dayEpoch + SB.a, preLen = preArr ? preArr.length : 0;
+    var c, i, r, ci, p, prevP, pi, absPrev, pk, col, row, nc, ns, s, c1, c2, cc, fs, lv, q, fl, loopEnd, xArr, fArr;
+    var rowColor = new Int8Array(maxC), rowStreak = new Int16Array(maxC), rowCol = new Int32Array(maxC);
+    var xG = new Int32Array((LV + 2) * maxC), xR = new Int32Array((LV + 2) * maxC);
+    var fG = new Float64Array((LV + 2) * maxC), fR = new Float64Array((LV + 2) * maxC);
+    function canBeat(cur, pct, loss) {
+      if (!cur) return true;
+      var cp = +cur.pct || 0;
+      if (pct !== cp) return pct > cp;
+      var cc1 = +cur.c1 || 0;
+      if (c1 !== cc1) return c1 > cc1;
+      var cl = cur.type === "MOM" ? Math.max(0, cc1 - (+cur.c2 || 0)) : (+cur.c2 || 0);
+      return loss <= cl;
+    }
+    function cons(type, pct, loss) {
+      var k = type + "|" + cc, tb = pt[k], pb = hold.v, o;
+      if (!canBeat(tb, pct, loss) && !canBeat(pb, pct, loss)) return;
+      o = { pair: pair, c: c, r: r, s1: lv, s2: lv + 1, c1: c1, c2: c2, pct: pct, col: cc, type: type, sess: sess, fs: fs };
+      if (!tb || rankHold(o, tb) < 0) pt[k] = o;
+      if (!pb || rankPair(o, pb) < 0) hold.v = o;
+    }
+    for (c = minC; c <= maxC; c++) {
+      rowColor.fill(0, 0, c); rowStreak.fill(0, 0, c); rowCol.fill(-2, 0, c);
+      xG.fill(0); xR.fill(0); fG.fill(0); fR.fill(0);
+      row = baseTs % c; col = Math.floor(baseTs / c);
+      loopEnd = validLen + c;
+      if (loopEnd > len) loopEnd = len;
+      for (i = 0; i < loopEnd; i++) {
+        p = i < validLen ? dayArr[baseOff + i] : -1.0; prevP = -1.0; fl = false;
+        if (i >= c) {
+          pi = i - c;
+          if (pi < validLen) prevP = dayArr[baseOff + pi];
+        } else if (c - i <= PRE) {
+          absPrev = SB.a + i - c;
+          if (absPrev >= 0) {
+            if (absPrev >= dayOff && absPrev < dayEnd) prevP = dayArr[absPrev - dayOff];
+          } else if (preArr) {
+            pk = PRE + absPrev;
+            if (pk >= 0 && pk < preLen) prevP = preArr[pk];
+          }
+        }
+        if (prevP === -1.0) { nc = (p === -1.0 || i < c) ? 0 : 1; ns = nc; }
+        else if (p === -1.0) { nc = 0; ns = 0; }
+        else if (p > prevP) { nc = 1; ns = (rowCol[row] === col - 1 && rowColor[row] === 1 && rowStreak[row] > 0) ? rowStreak[row] + 1 : 1; }
+        else if (p < prevP) { nc = 2; ns = (rowCol[row] === col - 1 && rowColor[row] === 2 && rowStreak[row] > 0) ? rowStreak[row] + 1 : 1; }
+        else { nc = rowColor[row]; ns = 0; fl = true; }
+        if ((ns === 1 || fl) && rowStreak[row] > 0 && rowColor[row] !== 0 && rowCol[row] === col - 1) {
+          s = rowStreak[row];
+          for (q = 1; q <= LV + 1 && q <= s; q++) {
+            if (rowColor[row] === 1) xG[q * maxC + row]++; else xR[q * maxC + row]++;
+          }
+        }
+        if (ns >= 1 && ns <= LV + 1 && nc !== 0) {
+          if (nc === 1) { if (fG[ns * maxC + row] === 0) fG[ns * maxC + row] = baseTs + i; }
+          else if (fR[ns * maxC + row] === 0) fR[ns * maxC + row] = baseTs + i;
+        }
+        rowColor[row] = nc; rowStreak[row] = ns; rowCol[row] = col;
+        if (++row === c) { row = 0; col++; }
+      }
+      for (row = 0; row < c; row++) {
+        s = rowStreak[row];
+        if (s < 1 || rowColor[row] === 0) continue;
+        for (q = 1; q <= LV + 1 && q <= s; q++) {
+          if (rowColor[row] === 1) xG[q * maxC + row]++; else xR[q * maxC + row]++;
+        }
+      }
+      for (r = 0; r < c; r++) {
+        if (r0Only && r !== 0) continue;
+        for (ci = 0; ci < 2; ci++) {
+          cc = ci === 0 ? "G" : "R";
+          xArr = ci === 0 ? xG : xR;
+          fArr = ci === 0 ? fG : fR;
+          for (lv = 1; lv <= LV; lv++) {
+            c1 = xArr[lv * maxC + r];
+            if (c1 < 1) break;
+            c2 = xArr[(lv + 1) * maxC + r];
+            fs = fArr[lv * maxC + r] || 0;
+            cons("REV", 100 - Math.round((c2 / c1) * 100), c2);
+            cons("MOM", Math.round((c2 / c1) * 100), c1 > c2 ? c1 - c2 : 0);
+          }
+        }
+      }
+    }
+  }
+  self.onmessage = function (e) {
+    var m = e.data, t0 = Date.now(), now = m.nowS, ptAll = { REV: [], MOM: [] }, pbMap = [], pbNew = {}, pbList = [], all, cnt = { REV: 0, MOM: 0 }, used = {}, bx = [], i, k, kk, pr, o, x, pt, hold;
+    try {
+      if (!(m.minC >= 1) || !(m.maxC >= m.minC)) throw new Error("bad cycle range");
+      if (m.rsig !== rsig) { rsig = m.rsig; bestSince = {}; lsess = m.sess; }
+      else if (m.sess !== lsess) { lsess = m.sess; bestSince = {}; }
+      for (i = 0; i < m.pairs.length; i++) {
+        pr = m.pairs[i]; pt = {}; hold = { v: null };
+        scanPair(pr.pair, pr.day, pr.off || 0, pr.pre, m.dayEpoch, m.minC, m.maxC, m.ssMin, m.sess, m.r0Only, pt, hold);
+        for (k in pt) { o = pt[k]; ptAll[o.type].push(Object.assign({}, o, { first: o.fs || now })); }
+        if (hold.v) pbMap.push(hold.v);
+      }
+      for (i = 0; i < pbMap.length; i++) {
+        x = pbMap[i]; kk = skey(x); pbNew[kk] = 1;
+        if (bestSince[kk] === undefined) bestSince[kk] = now;
+        pbList.push(Object.assign({}, x, { first: x.fs || now, since: bestSince[kk] }));
+      }
+      Object.keys(bestSince).forEach(function (bk) { if (!pbNew[bk]) delete bestSince[bk]; });
+      pbList.sort(rankPair);
+      all = ptAll.REV.concat(ptAll.MOM).sort(rankHold);
+      for (i = 0; i < all.length; i++) {
+        x = all[i];
+        if (!x || !x.pair || used[x.pair] || cnt[x.type] >= 1) continue;
+        used[x.pair] = 1; cnt[x.type]++; bx.push(x);
+      }
+      self.postMessage({ id: m.id, ok: true, dayEpoch: m.dayEpoch, sess: m.sess, rsig: m.rsig, scanned: m.pairs.length, ms: Date.now() - t0, pairBest: pbList, best: bx, cand: all });
+    } catch (err) {
+      self.postMessage({ id: m.id, ok: false, err: String(err && err.message ? err.message : err) });
+    }
+  };
+}
+
+var _ls = { ws: [], url: "", asg: {}, parts: null, left: 0, pending: false, id: 0, t0: 0, res: null, ms: 0, nextAt: 0, rsig: "", sess: -1, bf: -2, waitAt: 0, req: null };
+function _lsSess(nowS, ssMin) {
+  var w = ssMin > 0 ? ssMin : 1200, n = Math.max(1, Math.round(1200 / w)), ss = Math.round(72000 / n), ix = Math.floor(((nowS % 86400) - 1800) / ss);
+  return Math.max(1, Math.min(n, ix + 1));
+}
+function _lsRsig(sc, day) {
+  return [+sc.minC || 0, +sc.maxC || 0, +sc.ssMin || 0, sc.r0Only ? 1 : 0, day].join("|");
+}
+function _lsCores() {
+  var hc = 0;
+  try { hc = +navigator.hardwareConcurrency || 0; } catch (e) {}
+  return Math.max(1, (hc || 2) - 1);
+}
+function _lsKill() {
+  for (var i = 0; i < _ls.ws.length; i++) {
+    try { _ls.ws[i].terminate(); } catch (e) {}
+  }
+  _ls.ws = [];
+  _ls.asg = {};
+}
+function _lsOnErr() {
+  _lsKill();
+  _ls.parts = null;
+  _ls.pending = false;
+  _ls.nextAt = Date.now() + 5000;
+}
+function _lsPool(n) {
+  n = Math.max(1, Math.min(_lsCores(), n || 1));
+  if (!_ls.url) {
+    try { _ls.url = URL.createObjectURL(new Blob(["(" + _lsWorkerMain.toString() + ")();"], { type: "text/javascript" })); } catch (e) { return _ls.ws; }
+  }
+  while (_ls.ws.length < n) {
+    try {
+      var w = new Worker(_ls.url);
+      w.onmessage = _lsPart;
+      w.onerror = _lsOnErr;
+      _ls.ws.push(w);
+    } catch (e) { break; }
+  }
+  return _ls.ws;
+}
+function _lsPart(e) {
+  var m = e.data || {}, ps = _ls.parts;
+  if (!ps || !_ls.pending || m.id !== _ls.id) return;
+  if (!m.ok) { _ls.parts = null; _lsOnMsg({ data: m }); return; }
+  ps.push(m);
+  if (ps.length < _ls.left) return;
+  _ls.parts = null;
+  _lsOnMsg({ data: _lsMerge(ps) });
+}
+function _lsPbLoss(x) { return x.type === "MOM" ? Math.max(0, (+x.c1 || 0) - (+x.c2 || 0)) : (+x.c2 || 0); }
+function _lsHoldRank(a, b) {
+  var fa = (a.first || a.fs) || Number.MAX_SAFE_INTEGER, fb = (b.first || b.fs) || Number.MAX_SAFE_INTEGER;
+  return ((+b.pct || 0) - (+a.pct || 0)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (_lsPbLoss(a) - _lsPbLoss(b)) || (fa - fb) || ((+a.c || 0) - (+b.c || 0)) || ((+a.r || 0) - (+b.r || 0)) || String(a.pair || "").localeCompare(String(b.pair || "")) || String(a.type || "").localeCompare(String(b.type || "")) || String(a.col || "").localeCompare(String(b.col || ""));
+}
+function _lsMerge(ps) {
+  var pb = [], cd = [], bx = [], used = {}, cnt = {}, sc = 0, i, j, q, a1, a2, x;
+  for (i = 0; i < ps.length; i++) {
+    q = ps[i]; a1 = q.pairBest || []; a2 = q.cand || [];
+    for (j = 0; j < a1.length; j++) pb.push(a1[j]);
+    for (j = 0; j < a2.length; j++) cd.push(a2[j]);
+    sc += +q.scanned || 0;
+  }
+  cd.sort(_lsHoldRank);
+  for (i = 0; i < cd.length; i++) {
+    x = cd[i];
+    if (!x || !x.pair || used[x.pair] || cnt[x.type]) continue;
+    used[x.pair] = 1; cnt[x.type] = 1; bx.push(x);
+  }
+  return { id: ps[0].id, ok: true, dayEpoch: ps[0].dayEpoch, sess: ps[0].sess, rsig: ps[0].rsig, scanned: sc, ms: Date.now() - _ls.t0, pairBest: pb, best: bx };
+}
+function _lsPbRank(a, b) {
+  var sa = (a.since === undefined || a.since === null) ? Number.MAX_SAFE_INTEGER : +a.since;
+  var sb = (b.since === undefined || b.since === null) ? Number.MAX_SAFE_INTEGER : +b.since;
+  return ((+b.pct || 0) - (+a.pct || 0)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (_lsPbLoss(a) - _lsPbLoss(b)) || (sa - sb) || String(a.pair || "").localeCompare(String(b.pair || ""));
+}
+function _lsPush(j) {
+  if (!j || !j.scan) return;
+  var sc0 = j.scan, nowS = Math.floor(Date.now() / 1000), r = _ls.res, pb = [], bx = [];
+  var ageOf = function (x, extra) {
+    var pl = null, pkV = null, etaV = null, blV = null, beV = null, msV = false, cV = +x.c || 0;
+    try { pl = (x && x.pair && cV > 0) ? _champPlan(x) : null; } catch (ePl) { pl = null; }
+    if (pl && pl.kind === "FIRED") { pkV = "FIRED"; beV = pl.idx + cV; blV = Math.max(0, beV - pl.nowSec); }
+    else if (pl && pl.kind === "FUT") { pkV = "FUT"; etaV = Math.max(0, pl.idx - pl.nowSec); }
+    else if (pl) { pkV = "NONE"; msV = !!pl.missed; }
+    return Object.assign({}, x, { age: Math.max(0, nowS - (x.first || nowS)), eta: etaV, pk: pkV, boxLeft: blV, boxEnd: beV, miss: msV }, extra || {});
+  };
+  if (r && r.dayEpoch === currentStartTsUtc && r.rsig === _lsRsig(sc0, currentStartTsUtc)) {
+    pb = (r.pairBest || []).map(function (x) { return ageOf(x); }).sort(_lsPbRank);
+    bx = (r.best || []).map(function (x) { return ageOf(x, { view: true }); });
+  }
+  Object.assign(sc0, {
+    pairBest: pb,
+    boxSigs: bx,
+    scannedPairs: r ? (+r.scanned || 0) : 0,
+    pending: !!_ls.pending,
+    countdownSec: Math.max(0, Math.ceil((_ls.nextAt - Date.now()) / 1000)),
+    lastDurationMs: _ls.ms || 0,
+    ssSel: _lsSess(nowS, +sc0.ssMin)
+  });
+}
+function _lsOnMsg(e) {
+  var m = e.data || {}, rq = _ls.req || {}, sc = srvState.scan || {};
+  _ls.pending = false;
+  if (!m.ok) { _ls.nextAt = Date.now() + 5000; return; }
+  if (m.dayEpoch !== currentStartTsUtc) { _ls.nextAt = 0; return; }
+  _ls.res = m; _ls.rsig = m.rsig; _ls.sess = m.sess; _ls.bf = rq.bf; _ls.ms = m.ms;
+  _ls.nextAt = Date.now() + Math.max(5, +sc.scanInt || 30) * 1000;
+  _lsPush(srvState);
+  _dropClosedSigs(srvState);
+  renderTables();
+  if (window.tcRedraw) window.tcRedraw();
+}
+function _lsRun() {
+  var sc = srvState.scan || {}, ws, nw, cl = (srvState.sync && srvState.sync.closedPairs) || {}, rdy = srvState.readyPairs || [];
+  var nowS = Math.floor(Date.now() / 1000), nIdx = Math.min(86400, nowS - currentStartTsUtc + 1), use = [], grp = [], trs = [], cnt = [], miss = 0, i, k, p, d, pre, pr, wi, rid;
+  if (_ls.pending || nIdx < 1) return;
+  for (i = 0; i < rdy.length; i++) {
+    p = rdy[i];
+    if (cl[p] || !allPairData[p]) continue;
+    if (!_srvFp[p]) { miss++; continue; }
+    use.push(p);
+  }
+  if (!use.length) return;
+  if (miss > 0) {
+    if (!_ls.waitAt) _ls.waitAt = Date.now();
+    if (Date.now() - _ls.waitAt < 20000) return;
+  }
+  ws = _lsPool(use.length);
+  nw = ws.length;
+  if (!nw) return;
+  var ssMinVal = +sc.ssMin, sessVal = _lsSess(nowS, ssMinVal);
+  var sbW = ssMinVal > 0 ? ssMinVal : 1200, sbN = Math.max(1, Math.round(1200 / sbW)), sbS = Math.round(72000 / sbN);
+  var sbA = (sessVal < 1 || sessVal > sbN) ? 1800 : 1800 + (sessVal - 1) * sbS;
+  var sbB = (sessVal < 1 || sessVal > sbN || sessVal === sbN) ? 73801 : 1800 + sessVal * sbS + 1;
+  var sliceStart = Math.max(0, sbA - PRE_ROLL_SECS), sliceEnd = Math.min(nIdx, sbB), needPre = sbA < PRE_ROLL_SECS;
+  for (wi = 0; wi < nw; wi++) { cnt[wi] = 0; grp[wi] = []; trs[wi] = []; }
+  for (i = 0; i < use.length; i++) {
+    wi = _ls.asg[use[i]];
+    if (wi !== undefined && wi < nw) cnt[wi]++;
+  }
+  for (i = 0; i < use.length; i++) {
+    p = use[i];
+    wi = _ls.asg[p];
+    if (wi === undefined || wi >= nw) {
+      wi = 0;
+      for (k = 1; k < nw; k++) { if (cnt[k] < cnt[wi]) wi = k; }
+      _ls.asg[p] = wi;
+      cnt[wi]++;
+    }
+    d = sliceEnd > sliceStart ? allPairData[p].prices.slice(sliceStart, sliceEnd) : new Float64Array(0);
+    pre = needPre ? _preArr(p) : null;
+    pr = pre ? pre.slice() : null;
+    grp[wi].push({ pair: p, day: d, off: sliceStart, pre: pr });
+    trs[wi].push(d.buffer);
+    if (pr) trs[wi].push(pr.buffer);
+  }
+  _ls.waitAt = 0;
+  _ls.pending = true;
+  _ls.t0 = Date.now();
+  _ls.req = { rsig: _lsRsig(sc, currentStartTsUtc), sess: sessVal, bf: (srvState.sync && typeof srvState.sync.backfillSeq === "number") ? srvState.sync.backfillSeq : -1 };
+  rid = ++_ls.id;
+  _ls.parts = [];
+  _ls.left = 0;
+  for (wi = 0; wi < nw; wi++) { if (grp[wi].length) _ls.left++; }
+  try {
+    for (wi = 0; wi < nw; wi++) {
+      if (!grp[wi].length) continue;
+      ws[wi].postMessage({ id: rid, pairs: grp[wi], dayEpoch: currentStartTsUtc, minC: +sc.minC, maxC: +sc.maxC, ssMin: +sc.ssMin, sess: _ls.req.sess, r0Only: !!sc.r0Only, rsig: _ls.req.rsig, nowS: nowS }, trs[wi]);
+    }
+  } catch (e) { _lsKill(); _ls.parts = null; _ls.pending = false; _ls.nextAt = Date.now() + 5000; }
+}
+function _lsTick() {
+  var sc = srvState.scan || {}, nowS, rs, ss, bf;
+  if (_ls.pending) {
+    if (Date.now() - _ls.t0 > 240000) { _lsKill(); _ls.parts = null; _ls.pending = false; }
+    return;
+  }
+  if (!(+sc.minC > 0)) return;
+  nowS = Math.floor(Date.now() / 1000);
+  rs = _lsRsig(sc, currentStartTsUtc);
+  ss = _lsSess(nowS, +sc.ssMin);
+  bf = (srvState.sync && typeof srvState.sync.backfillSeq === "number") ? srvState.sync.backfillSeq : -1;
+  if (_ls.res && _ls.rsig !== rs) _ls.res = null;
+  if (!_ls.res || rs !== _ls.rsig || ss !== _ls.sess || bf !== _ls.bf || Date.now() >= _ls.nextAt) _lsRun();
+}
+setInterval(_lsTick, 1000);
+var _bfSeqSeen = -1;
+async function pollState() {
+  try {
+    var wantSlim = _staticPairs.length > 0 && _staticSchema.length > 0;
+    var r = await fetch(TICK_SERVER + (wantSlim ? "/state?slim=1" : "/state"), { cache: "no-store" });
+    if (!r.ok) return false;
+    var j = await r.json();
+    if (Array.isArray(j.pairs) && j.pairs.length) _staticPairs = j.pairs;
+    else if (_staticPairs.length) j.pairs = _staticPairs;
+    if (Array.isArray(j.settingsSchema) && j.settingsSchema.length) _staticSchema = j.settingsSchema;
+    else if (_staticSchema.length) j.settingsSchema = _staticSchema;
+    if (j.dayEpoch && j.dayEpoch !== currentStartTsUtc) {
+      currentStartTsUtc = j.dayEpoch;
+      _srvSeq = 0; _srvBoot = "";
+      initBuffers();
+    }
+    if (Array.isArray(j.pairs) && j.pairs.length) {
+      ALL_PAIRS = j.pairs;
+      ALL_PAIRS.forEach(function (p) {
+        if (!allPairData[p]) {
+          allPairData[p] = { prices: new Float64Array(86401).fill(-1.0) };
+          _preRoll[p] = { ts: currentStartTsUtc, a: new Float64Array(PRE_ROLL_SECS).fill(-1.0) };
+          _lmx[p] = 0; _srvFp[p] = 0; _pairVer[p] = 1;
+        }
+      });
+    }
+    _lsPush(j);
+    _dropClosedSigs(j);
+    var bfChanged = false;
+    if (j.sync && typeof j.sync.backfillSeq === "number" && j.sync.backfillSeq !== _bfSeqSeen) {
+      if (_bfSeqSeen !== -1) { _bfNeedRescan = true; bfChanged = true; }
+      _bfSeqSeen = j.sync.backfillSeq;
+    }
+    srvState = j;
+    window._rxAt = Date.now();
+    _syncViewParams();
+    if (window._ucRender) window._ucRender();
+    renderTables();
+    if (window.tcRedraw) window.tcRedraw();
+    if (bfChanged) syncBatchTicks();
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function _dropClosedSigs(j) {
+  var cp = (j && j.sync && j.sync.closedPairs) || null;
+  if (!cp || !j.scan) return;
+  var keep = function (x) { return !(x && cp[x.pair]); };
+  if (Array.isArray(j.scan.pairBest)) j.scan.pairBest = j.scan.pairBest.filter(keep);
+  if (Array.isArray(j.scan.boxSigs)) j.scan.boxSigs = j.scan.boxSigs.filter(keep);
+}
+
+// ── Batched Tick Sync from /ticks-batch (dirty-range delta + auto full recovery) ──
+function _applyBatchDelta(ab) {
+  if (ab.byteLength < 8) return false;
+  var dv = new DataView(ab), magic = dv.getUint32(0, true), count = dv.getUint32(4, true);
+  if (magic !== 0x57534244 || ab.byteLength < 8 + count * 16) return false;
+  var changed = false, touched = {}, k, off, pi, idx, val, p, pd, pr, pSlot;
+  for (k = 0; k < count; k++) {
+    off = 8 + k * 16;
+    pi = dv.getInt32(off, true);
+    idx = dv.getInt32(off + 4, true);
+    val = dv.getFloat64(off + 8, true);
+    p = ALL_PAIRS[pi];
+    if (!p || !allPairData[p] || val === -1) continue;
+    pd = allPairData[p];
+    if (idx >= 0 && idx < pd.prices.length) {
+      if (pd.prices[idx] !== val) { pd.prices[idx] = val; changed = true; touched[p] = 1; }
+      if (idx > _lmx[p]) _lmx[p] = idx;
+    } else if (idx >= -PRE_ROLL_SECS && idx < 0) {
+      pr = _preArr(p);
+      if (!pr) { _preRoll[p] = { ts: currentStartTsUtc, a: new Float64Array(PRE_ROLL_SECS).fill(-1.0) }; pr = _preRoll[p].a; }
+      pSlot = PRE_ROLL_SECS + idx;
+      if (pr[pSlot] !== val) { pr[pSlot] = val; changed = true; touched[p] = 1; }
+    }
+  }
+  for (p in touched) _pairVer[p] = (_pairVer[p] || 0) + 1;
+  return changed;
+}
+
+function _applyBatchFull(ab) {
+  if (ab.byteLength < 8) return false;
+  var dv = new DataView(ab), magic = dv.getUint32(0, true), nItems = dv.getUint32(4, true);
+  if (magic !== 0x57534246) return false;
+  var seen = {}, off = 8, k, pi, pLen, dLen, p, pd, pre, dayView, nowMs = Date.now();
+  for (k = 0; k < nItems; k++) {
+    if (off + 16 > ab.byteLength) break;
+    pi = dv.getUint32(off, true);
+    pLen = dv.getUint32(off + 4, true);
+    dLen = dv.getUint32(off + 8, true);
+    off += 16;
+    p = ALL_PAIRS[pi];
+    if (p && allPairData[p]) {
+      seen[p] = 1;
+      pd = allPairData[p];
+      if (pLen > 0) {
+        pre = new Float64Array(PRE_ROLL_SECS).fill(-1.0);
+        pre.set(new Float64Array(ab, off, Math.min(pLen, PRE_ROLL_SECS)), 0);
+        _preRoll[p] = { ts: currentStartTsUtc, a: pre };
+      } else {
+        _preRoll[p] = { ts: currentStartTsUtc, a: new Float64Array(PRE_ROLL_SECS).fill(-1.0) };
+      }
+      if (dLen > 0) {
+        dayView = new Float64Array(ab, off + pLen * 8, Math.min(dLen, pd.prices.length));
+        pd.prices.set(dayView, 0);
+        if (dayView.length < pd.prices.length) pd.prices.fill(-1.0, dayView.length);
+        _lmx[p] = dayView.length - 1;
+      } else {
+        pd.prices.fill(-1.0);
+        _lmx[p] = 0;
+      }
+      _pairVer[p] = (_pairVer[p] || 0) + 1;
+    }
+    off += (pLen + dLen) * 8;
+  }
+  for (k = 0; k < ALL_PAIRS.length; k++) {
+    p = ALL_PAIRS[k];
+    if (!seen[p] && allPairData[p]) {
+      allPairData[p].prices.fill(-1.0);
+      _preRoll[p] = { ts: currentStartTsUtc, a: new Float64Array(PRE_ROLL_SECS).fill(-1.0) };
+      _lmx[p] = 0;
+      _pairVer[p] = (_pairVer[p] || 0) + 1;
+    }
+    _srvFp[p] = nowMs;
+  }
+  return true;
+}
+
+async function syncBatchTicks() {
+  if (_srvBatchBusy || !ALL_PAIRS.length) return;
+  _srvBatchBusy = true;
+  try {
+    var url = TICK_SERVER + "/ticks-batch?day=" + currentStartTsUtc + "&since=" + _srvSeq + "&boot=" + encodeURIComponent(_srvBoot);
+    var r = await fetch(url, { cache: "no-store" });
+    if (!r.ok && r.status !== 204) return;
+    var rDay = Number(r.headers.get("X-Day-Epoch") || 0);
+    var rSeq = Number(r.headers.get("X-Tick-Seq") || 0);
+    var rMode = String(r.headers.get("X-Batch-Mode") || "");
+    var rBoot = String(r.headers.get("X-Boot-Id") || "");
+    if (rDay && rDay !== currentStartTsUtc) {
+      currentStartTsUtc = rDay;
+      _srvSeq = 0; _srvBoot = "";
+      initBuffers();
+      if (rMode !== "full") return;
+    }
+    if (r.status === 204 || rMode === "none") {
+      if (Number.isFinite(rSeq)) _srvSeq = rSeq;
+      if (rBoot) _srvBoot = rBoot;
+      if (_bfNeedRescan) { _bfNeedRescan = false; _ls.nextAt = 0; _lsTick(); }
+      return;
+    }
+    var ab = await r.arrayBuffer();
+    var changed = rMode === "delta" ? _applyBatchDelta(ab) : (rMode === "full" ? _applyBatchFull(ab) : false);
+    if (Number.isFinite(rSeq)) _srvSeq = rSeq;
+    if (rBoot) _srvBoot = rBoot;
+    if (_bfNeedRescan) { _bfNeedRescan = false; _ls.nextAt = 0; _lsTick(); }
+    if (changed && window.tcRedraw) window.tcRedraw();
+  } catch (e) {} finally {
+    _srvBatchBusy = false;
+  }
+}
+
+async function syncPair(pair) {
+  if (!pair || !allPairData[pair]) return;
+  await syncBatchTicks();
+}
+
+function syncActiveChartPairs() {
+  syncBatchTicks();
+}
+
+// ── 29-Pair REV/MOM Table ──
+function _blankRowsHtml(n) {
+  var bh = "";
+  for (var i = 0; i < n; i++) {
+    bh += '<tr class="blankRow"><td style="width:34%;"></td><td style="width:9%;"></td><td style="width:9%;"></td><td style="width:15%;"></td><td style="width:11%;"></td><td style="width:11%;"></td><td style="width:11%;"></td></tr>';
+  }
+  return bh;
+}
+
+function buildRowsHtml(list, selSig) {
+  var sc0 = srvState.scan || {};
+  var totalSlots = ALL_PAIRS.length || 29;
+  if (!list || !list.length) {
+    var bf = srvState.backfill;
+    var rdy = srvState.readyPairs || [];
+    var msg = (bf && bf.active && rdy.length < totalSlots)
+      ? ("SERVER BACKFILL " + bf.pct + "% (" + rdy.length + "/" + totalSlots + ") ...")
+      : ((+sc0.scannedPairs || 0) > 0 ? "NO SIGNAL FOUND" : "WAITING FOR SCAN...");
+    return '<tr><td colspan="7" style="text-align:center;padding:0;">' + msg + '</td></tr>' + _blankRowsHtml(totalSlots - 1);
+  }
+  var selKey = selSig ? _sigKey(selSig) : "";
+  return list.map(function (d) {
+    var k = _sigKey(d);
+    window._wpTmrMap[k] = d;
+    var isSel = !!(selKey && k === selKey);
+    var rowBuy = _isBuyDir(d);
+    return '<tr class="' + (rowBuy ? "row-green" : "row-red") + ' highlight-gem" data-k="' + k + '" data-sel="' + (isSel ? "1" : "0") + '">' +
+      '<td style="width:34%;text-align:left;padding-left:8px;white-space:nowrap;"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><div style="line-height:12px;white-space:nowrap;">' + _esc(getPairDisplayName(d.pair)) + '</div><b class="ageT" style="font-size:11px;line-height:14px;font-weight:600;padding-right:4px;white-space:nowrap;" data-age="' + (+d.age || 0) + '">' + _fmtAge(d.age) + '</b></div></td>' +
+      '<td style="width:9%;text-align:center;">C' + d.c + '</td>' +
+      '<td style="width:9%;text-align:center;">R' + d.r + '</td>' +
+      '<td style="width:15%;text-align:center;">X' + d.s1 + '-X' + d.s2 + '</td>' +
+      '<td style="width:11%;text-align:center;">' + d.c1 + '</td>' +
+      '<td style="width:11%;text-align:center;">' + d.c2 + '</td>' +
+      '<td style="width:11%;text-align:center;">' + d.pct + '%</td></tr>';
+  }).join("") + _blankRowsHtml(Math.max(0, totalSlots - list.length));
+}
+
+function _sigEta(x) {
+  if (!x || x.eta === null || x.eta === undefined) return null;
+  var e = +x.eta;
+  if (!isFinite(e)) return null;
+  return e - Math.max(0, (Date.now() - (window._rxAt || Date.now())) / 1000);
+}
+
+function _sigBoxLeft(x) {
+  if (!x || x.pk !== "FIRED" || x.boxLeft === null || x.boxLeft === undefined) return null;
+  var l = +x.boxLeft;
+  if (!isFinite(l)) return null;
+  return l - Math.max(0, (Date.now() - (window._rxAt || Date.now())) / 1000);
+}
+
+function renderTables() {
+  var sc = srvState.scan || {};
+  window._wpTmrMap = {};
+  var pairRows = (Array.isArray(sc.pairBest) ? sc.pairBest : []).filter(function (x) { return !!x && !!x.pair; });
+  var cs = null;
+  if (_chartPick) {
+    var pk = _sigKey(_chartPick);
+    for (var i = 0; i < pairRows.length; i++) {
+      if (_sigKey(pairRows[i]) === pk) { cs = pairRows[i]; break; }
+    }
+    if (!cs) _chartPick = null;
+  }
+  var tb = document.getElementById("peaksTableBodyRev");
+  if (tb) tb.innerHTML = buildRowsHtml(pairRows, cs);
+  if (window._brkAuto) { try { window._brkAuto(pairRows); } catch (e) {} }
+}
+
+// ── Clipboard & Parent Window Bridge (trinityOS) ──
+(function () {
+  var _brk = { last: "" };
+  var BRK_FRESH = 25;
+  var _brkDone = {}, _brkDoneN = 0;
+  var _brkSt = { mode: "TRACK", lockEnd: 0, preKey: "", selPair: "" };
+
+  function _brkClean(p) { return String(p || "").replace(/^(frx|cry)/i, ""); }
+  function _brkCopyFb(txt) {
+    var ta = null;
+    try {
+      ta = document.createElement("textarea");
+      ta.value = txt;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+    } catch (e) {}
+    if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+  }
+  function _brkCopy(txt) {
+    try {
+      if (window.AndroidClipboard) { window.AndroidClipboard.write(txt); return; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).catch(function () { _brkCopyFb(txt); });
+        return;
+      }
+    } catch (e) {}
+    _brkCopyFb(txt);
+  }
+  function _brkPost(msg) {
+    var tg = [window.opener, (window.parent !== window ? window.parent : null)], seen = [], i, w;
+    for (i = 0; i < tg.length; i++) {
+      w = tg[i];
+      if (!w || w === window || seen.indexOf(w) >= 0) continue;
+      try { if (w.closed) continue; } catch (e1) {}
+      seen.push(w);
+      try { w.postMessage(msg, "*"); } catch (e2) {}
+    }
+  }
+  function _brkBoxStart(x) {
+    if (!x) return null;
+    var be = x.boxEnd;
+    if (be === null || be === undefined || !isFinite(+be)) return null;
+    var c = +x.c || 0;
+    if (!(c > 0)) return null;
+    return currentStartTsUtc + (+be) - c;
+  }
+  function _brkManualId(sig) {
+    var bs = _brkBoxStart(sig);
+    return _sigKey(sig) + "|" + (bs === null ? 0 : bs) + "|M" + Date.now();
+  }
+  function _brkFocus(x) {
+    if (!x || !x.pair) return;
+    var p = String(x.pair), prev = window._tcFocusPair || "";
+    window._tcFocusSig = x;
+    window._tcFocusPair = p;
+    if (prev !== p && window._tcViewSet) window._tcViewSet("session");
+    syncPair(p);
+    if (window.tcRedraw) window.tcRedraw();
+  }
+  function _brkSend(sig, sigId) {
+    if (!sig || !sig.pair) return;
+    var clean = _brkClean(sig.pair);
+    if (!clean) return;
+    try { _brkFocus(sig); } catch (e) {}
+    var dir = _isBuyDir(sig) ? "BUY" : "SELL";
+    var id = String(sigId || _brkManualId(sig));
+    var alreadySel = (_brkSt.selPair === clean);
+    _brkSt.preKey = clean;
+    if (alreadySel) {
+      _brkPost({ trinityOS_dir: dir, forecast: dir, sigId: id });
+      return;
+    }
+    _brkSt.selPair = clean;
+    if (_brk.last !== clean) { _brk.last = clean; _brkCopy(clean); }
+    _brkPost({ trinityOS_pair: clean, trinityOS_dir: dir, forecast: dir, sigId: id });
+  }
+  function _brkPrune(nowS) {
+    for (var k in _brkDone) {
+      if (nowS - _brkDone[k] > 3600) { delete _brkDone[k]; _brkDoneN--; }
+    }
+  }
+  function _brkPre(x) {
+    var clean = x ? _brkClean(x.pair) : "";
+    if (!clean || _brkSt.preKey === clean) return;
+    _brkSt.preKey = clean;
+    try { _brkFocus(x); } catch (e) {}
+    if (_brkSt.selPair !== clean) {
+      _brkSt.selPair = clean;
+      _brkPost({ trinityOS_pair: clean });
+    }
+  }
+  function _brkAuto(rows) {
+    if (!Array.isArray(rows) || !rows.length) return;
+    var nowS = Math.floor(Date.now() / 1000), i, x, bs, lf, id, ae, fx = null, fxBs = 0, fxId = "", nx = null, nxEta = Infinity;
+    if (_brkSt.mode === "LOCK") {
+      if (nowS < _brkSt.lockEnd) return;
+      _brkSt.mode = "TRACK";
+      _brkSt.lockEnd = 0;
+      _brkSt.preKey = "";
+    }
+    for (i = 0; i < rows.length; i++) {
+      x = rows[i];
+      if (!x || !x.pair) continue;
+      if (x.pk === "FIRED") {
+        bs = _brkBoxStart(x);
+        if (bs === null) continue;
+        if (nowS - bs > BRK_FRESH || nowS < bs - 2) continue;
+        lf = _sigBoxLeft(x);
+        if (lf === null || !(lf > 0)) continue;
+        id = _sigKey(x) + "|" + bs;
+        if (_brkDone[id]) continue;
+        if (!fx || bs > fxBs) { fx = x; fxBs = bs; fxId = id; }
+        continue;
+      }
+      if (x.pk !== "FUT") continue;
+      ae = _sigEta(x);
+      if (ae === null || ae < -2) continue;
+      ae = Math.max(0, ae);
+      if (ae < nxEta) { nx = x; nxEta = ae; }
+    }
+    if (fx) {
+      _brkDone[fxId] = nowS;
+      _brkDoneN++;
+      if (_brkDoneN > 300) _brkPrune(nowS);
+      _brkSt.mode = "LOCK";
+      _brkSt.lockEnd = fxBs + (+fx.c || 0);
+      try { _brkSend(fx, fxId); } catch (e) {}
+      return;
+    }
+    if (nx) { try { _brkPre(nx); } catch (e) {} }
+  }
+  window._brkAuto = _brkAuto;
+
+  var tb = document.getElementById("peaksTableBodyRev");
+  if (tb) {
+    tb.addEventListener("click", function (ev) {
+      var tr = ev.target && ev.target.closest ? ev.target.closest("tr.highlight-gem[data-k]") : null;
+      if (!tr) return;
+      var k = tr.getAttribute("data-k");
+      var sig = k && window._wpTmrMap ? window._wpTmrMap[k] : null;
+      if (!sig) return;
+      try { _brkSend(sig, _brkManualId(sig)); } catch (e) {}
+      _chartPick = sig;
+      syncPair(sig.pair);
+      renderTables();
+      if (window.tcRedraw) window.tcRedraw();
+    });
+  }
+})();
+
+// ── Signal Firing Plan & Row Indicators ──
+function _champPlan(sig) {
+  var pd = allPairData[sig.pair]; if (!pd || !pd.prices.length) return null;
+  var SB = _ssBounds(sig.sess), prices = pd.prices, len = prices.length, c = sig.c, nowSec = Math.floor(Date.now() / 1000) - currentStartTsUtc;
+  var lim = Math.min(nowSec - 1, len - 1, SB.b - 1, 86399); if (lim < 0) return null;
+  var rr = _ssRow(sig.r, c, sig.sess), colCode = sig.col === "G" ? 1 : 2, color = 0, streak = 0, lastI = -1;
+  for (var i = rr; i <= lim; i += c) {
+    var p = prices[i], q = i >= c ? prices[i - c] : _preRef(sig.pair, i - c), nc, ns;
+    if (q === -1) nc = ns = (p === -1 || i - SB.a < c) ? 0 : 1;
+    else if (p === -1) nc = ns = 0;
+    else if (p > q) { nc = 1; ns = (color === 1 && streak > 0) ? streak + 1 : 1; }
+    else if (p < q) { nc = 2; ns = (color === 2 && streak > 0) ? streak + 1 : 1; }
+    else { nc = color; ns = 0; }
+    color = nc; streak = ns; lastI = i;
+  }
+  var kind = "NONE", need = 0, idx = -1;
+  if (color === colCode && streak === sig.s1 && lastI >= 0) { kind = "FIRED"; idx = lastI; }
+  else if (!(color === colCode && streak > sig.s1)) {
+    need = Math.max(1, sig.s1 - (color === colCode ? streak : 0));
+    var iNext = lastI < 0 ? rr : lastI + c;
+    if (iNext + (need - 1) * c < Math.min(86400, SB.b)) { kind = "FUT"; idx = iNext + (need - 1) * c; }
+  }
+  return { kind: kind, need: need, idx: idx, missed: (kind === "NONE" && color === colCode && streak > sig.s1), nowSec: nowSec };
+}
+
+function _refreshAges() {
+  var base = window._rxAt || Date.now();
+  var el = (Date.now() - base) / 1000;
+  document.querySelectorAll("b.ageT").forEach(function (b) {
+    b.textContent = _fmtAge((+b.getAttribute("data-age") || 0) + el);
+  });
+}
+setInterval(function () {
+  if (document.hidden) return;
+  _refreshAges();
+}, 500);
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden) {
+    _refreshAges();
+    if (window.tcRedraw) window.tcRedraw();
+  }
+});
+
+var _wpEvPh = false;
+setInterval(function () {
+  if (document.hidden) return;
+  _wpEvPh = !_wpEvPh;
+  document.querySelectorAll("tr.highlight-gem[data-k]").forEach(function (row) {
+    var d = window._wpTmrMap[row.getAttribute("data-k")], pl = d ? _champPlan(d) : null, ev = "";
+    if (pl) {
+      var c = d.c || 60, rem = pl.kind === "FIRED" ? pl.idx + c - pl.nowSec : (pl.kind === "FUT" ? pl.idx - pl.nowSec : 0);
+      if (pl.kind === "FIRED" && c - rem <= 10) ev = "HIT";
+      else if (pl.missed) ev = "MISS";
+      else if (pl.kind === "FUT" && rem <= 10) ev = "WARN";
+    }
+    if (ev) { row.setAttribute("data-wpe", ev); row.setAttribute("data-wph", _wpEvPh ? "1" : "0"); }
+    else { row.removeAttribute("data-wpe"); row.removeAttribute("data-wph"); }
+  });
+}, 1000);
+
+// ── Settings Helpers ──
+function _lpFindField(key) {
+  var sc = srvState.settingsSchema || [];
+  for (var i = 0; i < sc.length; i++) if (sc[i].key === key) return sc[i];
+  return null;
+}
+function _lpSettingVal(key) {
+  var s = srvState.settings || {}, sc = srvState.scan || {};
+  if (s[key] !== undefined) return s[key];
+  if (sc[key] !== undefined) return sc[key];
+  var f = _lpFindField(key);
+  return f ? f.default : "";
+}
+// ── Interactive 29-Pair & Focus Canvas Chart ──
+(function () {
+  var TC = { W: 0, H: 0, dpr: 1, _rq: 0 };
+  var MONO = "'Roboto Mono',monospace";
+  TC.wrap = document.getElementById("tcWrap");
+  TC.cv = document.getElementById("tcCanvas");
+  TC.ctx = TC.cv.getContext("2d");
+
+  function tcOffset() { return (currentStartTsUtc % 86400) + 19800; }
+  function tcFmt(idx, sec) {
+    var ds = ((Math.floor(idx) + tcOffset()) % 86400 + 86400) % 86400, h = Math.floor(ds / 3600), m = Math.floor((ds % 3600) / 60), s = ds % 60;
+    return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m + (sec ? ":" + (s < 10 ? "0" : "") + s : "");
+  }
+  function tcFmtIn(s) { if (s <= 0) return "NOW"; var m = Math.floor(s / 60), r = s % 60; return m > 0 ? m + "m" + (r < 10 ? "0" : "") + r + "s" : r + "s"; }
+  function tcRes(pr, i, c, p, nc, lr) {
+    var j = i + c; if (j > lr) return "pending";
+    var q = pr[j]; if (q === -1) return "none";
+    return ((nc === 1 && q > p) || (nc === 2 && q < p)) ? "cont" : "rev";
+  }
+  function tcWin(type, res) { return (res === "pending" || res === "none") ? res : (((type === "MOM") === (res === "cont")) ? "win" : "loss"); }
+  function tcProv(type, nc, p, q) {
+    if (q === undefined || q === -1) return "pending";
+    return tcWin(type, ((nc === 1 && q > p) || (nc === 2 && q < p)) ? "cont" : "rev");
+  }
+  function tcPlan(sig, prices, lim, sEnd, lastReal) {
+    var SB = _ssBounds(sig.sess), hist = [], c = sig.c, r = _ssRow(sig.r, c, sig.sess), colCode = sig.col === "G" ? 1 : 2, color = 0, streak = 0, lastI = -1;
+    lim = Math.min(lim, SB.b - 1, prices.length - 1); sEnd = Math.min(sEnd, SB.b);
+    for (var i = r; i <= lim; i += c) {
+      var p = prices[i], q = i >= c ? prices[i - c] : _preRef(sig.pair, i - c), nc, ns;
+      if (q === -1) nc = ns = (p === -1 || i - SB.a < c) ? 0 : 1;
+      else if (p === -1) nc = ns = 0;
+      else if (p > q) { nc = 1; ns = (color === 1 && streak > 0) ? streak + 1 : 1; }
+      else if (p < q) { nc = 2; ns = (color === 2 && streak > 0) ? streak + 1 : 1; }
+      else { nc = color; ns = 0; }
+      color = nc; streak = ns;
+      if (p !== -1 && ns === sig.s1 && nc === colCode) hist.push({ i: i, p: p, res: tcRes(prices, i, c, p, nc, lastReal) });
+      lastI = i;
+    }
+    if (color === colCode && streak === sig.s1 && lastI >= 0) return { kind: "FIRED", idx: lastI, need: 0, hist: hist };
+    if (color === colCode && streak > sig.s1) return { kind: "NONE", idx: -1, need: 0, hist: hist, missed: true };
+    var need = Math.max(1, sig.s1 - (color === colCode ? streak : 0)), idx = (lastI < 0 ? r : lastI + c) + (need - 1) * c;
+    if (idx >= sEnd) return { kind: "NONE", idx: -1, need: 0, hist: hist };
+    return { kind: "FUT", idx: idx, need: need, hist: hist };
+  }
+  function bxRR(ctx, x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function tkMark(ctx, x, y, win, k, col) {
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.setLineDash([]); ctx.beginPath();
+    if (win) { ctx.moveTo(x - k * 0.9, y); ctx.lineTo(x - k * 0.2, y + k * 0.7); ctx.lineTo(x + k * 0.95, y - k * 0.65); }
+    else { ctx.moveTo(x - k * 0.7, y - k * 0.7); ctx.lineTo(x + k * 0.7, y + k * 0.7); ctx.moveTo(x + k * 0.7, y - k * 0.7); ctx.lineTo(x - k * 0.7, y + k * 0.7); }
+    ctx.stroke(); ctx.restore();
+  }
+
+  window._tcFocusPair = "";
+  window._tcFocusSig = null;
+  document.addEventListener("click", function (fe) {
+    if (fe.target && fe.target.closest && fe.target.closest("#rangePill")) return;
+    if (TC.wrap && TC.wrap.contains(fe.target) && ((fe.target.closest && fe.target.closest("[data-tcc]")) || Date.now() < (window._tcGestureUntil || 0))) return;
+    var fRow = fe.target && fe.target.closest ? fe.target.closest("tr.highlight-gem[data-k]") : null;
+    var inChartOrTbl = !!(fRow || (TC.wrap && TC.wrap.contains(fe.target)) || (fe.target && fe.target.closest && fe.target.closest(".tables-split")));
+    if (!inChartOrTbl) return;
+    var fSig = (fRow && window._wpTmrMap) ? window._wpTmrMap[fRow.getAttribute("data-k")] : null;
+    var fp = (fSig && fSig.pair) ? String(fSig.pair) : "";
+    if (fSig && fp) { window._tcFocusSig = fSig; proSet("session"); }
+    else if (fp !== (window._tcFocusPair || "")) { window._tcFocusSig = null; proSet("live"); }
+    window._tcFocusPair = fp;
+    tcDraw();
+  }, true);
+
+  var PRO = { follow: true, fit: false, span: 180, left: 0, yZ: 1, vel: 0, at: 0, view: null, yr: null, yk: "", sm: {}, dir: {}, hover: null, ses: "", g: null, ptr: {}, bLive: null, bSes: null, bs: "", pc: {}, plc: {}, plcN: 0 };
+  var PC = { text: "#FFFFFF", mute: "#73829B", grid: "rgba(115,130,155,.16)", axis: "rgba(255,255,255,.15)", line: "#2B99FF", up: "#0FAF59", dn: "#FF6251", gold: "#FF8A00", ink: "#1C1F2D", panel: "rgba(43,48,64,.94)", btn: "#353A4D" };
+
+  function proSet(kind) {
+    PRO.follow = true; PRO.fit = kind === "session"; PRO.span = 180; PRO.yZ = 1; PRO.vel = 0; PRO.yr = null; PRO.view = null; PRO.hover = null;
+  }
+  window._tcViewSet = proSet;
+
+  function proApply(span, tL, follow) {
+    var v = PRO.view;
+    if (!v) return;
+    span = Math.max(20, Math.min(v.maxSpan, span));
+    if (!follow) tL = Math.max(tL, v.sLo - span * 0.08);
+    if (follow || tL >= v.nowF - span - 0.5) { follow = true; tL = v.nowF - span; }
+    PRO.fit = false; PRO.follow = follow; PRO.span = span; PRO.left = tL;
+    v.follow = follow; v.span = span; v.tL = tL; v.pps = (v.x1 - v.x0) / (span * (1 + v.fr));
+    tcDraw();
+  }
+
+  function proZoom(f, x) {
+    var v = PRO.view;
+    if (!v) return;
+    var ax = Math.max(v.x0, Math.min(v.x1, x)), span = Math.max(20, Math.min(v.maxSpan, v.span * f));
+    var pps = (v.x1 - v.x0) / (span * (1 + v.fr));
+    proApply(span, v.tL + (ax - v.x0) / v.pps - (ax - v.x0) / pps, v.follow && ax >= v.x0 + (v.x1 - v.x0) * 0.65);
+  }
+
+  function proLast(ap, hi, lo) {
+    for (var i = Math.min(hi, ap.length - 1); i >= lo && i >= 0; i--) if (ap[i] !== -1) return i;
+    return -1;
+  }
+
+  function proLine(ctx, ax, ay, bx, by, col, dash, alpha) {
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.globalAlpha = alpha === undefined ? 1 : alpha; ctx.setLineDash(dash || []);
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.restore();
+  }
+
+  function proDot(ctx, x, y, r, col, alpha) {
+    ctx.save(); ctx.fillStyle = col; ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); ctx.restore();
+  }
+
+  function proChip(ctx, x, y, txt, fg, bg, align, border) {
+    ctx.save(); ctx.font = "700 10px " + MONO; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.setLineDash([]);
+    var w = ctx.measureText(txt).width + 12, lx = align === "left" ? x : (align === "right" ? x - w : x - w / 2);
+    bxRR(ctx, lx, y - 8, w, 16, 5); ctx.fillStyle = bg; ctx.fill();
+    if (border) { ctx.strokeStyle = border; ctx.lineWidth = 1; ctx.stroke(); }
+    ctx.fillStyle = fg; ctx.fillText(txt, lx + w / 2, y + 0.5); ctx.restore();
+    return w;
+  }
+
+  function proGlow(ctx, dpr, k, alpha) {
+    ctx.save(); ctx.globalAlpha = alpha; ctx.lineWidth = 1; ctx.setTransform(dpr * k, 0, 0, dpr * k, 0, 0); ctx.stroke(); ctx.restore();
+  }
+
+  function tcProDraw(ctx, W, H, dpr) {
+    var sc = srvState.scan || {}, all = ALL_PAIRS;
+    var fcP = window._tcFocusPair || "", focus = !!(fcP && allPairData[fcP]), list = focus ? [fcP] : all;
+    var nowF = Date.now() / 1000 - currentStartTsUtc, nowS = Math.floor(nowF), SB = _ssBounds(_ssSel);
+    var sA = Math.max(0, SB.a), end = Math.min(nowS, Math.min(86400, SB.b) - 1), sLo = sA;
+    var sesKey = currentStartTsUtc + "|" + _ssSel + "|" + _ssMin;
+    if (end - sLo < 60) sLo = Math.max(0, end - 182);
+    if (PRO.ses !== sesKey) {
+      if (PRO.ses) { window._tcFocusSig = null; proSet(focus ? "session" : "live"); }
+      PRO.ses = sesKey;
+    }
+    var narrow = W < 520, x0 = 6, y0 = 48, y1 = H - 22;
+    var axW = focus ? (narrow ? 68 : 80) : (narrow ? 56 : 98), x1 = W - axW, plotW = Math.max(40, x1 - x0), fr = focus ? 0.16 : 0.09;
+    var maxSpan = Math.max(180, (nowF - sLo) * 1.12);
+    if (PRO.vel && PRO.view) {
+      var idt = Math.max(0, Math.min(80, Date.now() - PRO.at));
+      PRO.at = Date.now();
+      PRO.view.nowF = nowF;
+      proApply(PRO.view.span, PRO.view.tL - PRO.vel * idt / PRO.view.pps, false);
+      PRO.vel *= Math.pow(0.88, idt / 40);
+      if (Math.abs(PRO.vel) < 0.03 || PRO.follow) PRO.vel = 0;
+    }
+    if (PRO.fit) { PRO.follow = true; PRO.span = Math.max(60, (nowF - sLo) * 1.04); }
+    var span = Math.max(20, Math.min(maxSpan, PRO.span));
+    var tL = PRO.follow ? nowF - span : PRO.left, pps = plotW / (span * (1 + fr)), tR = tL + plotW / pps;
+    PRO.view = { follow: PRO.follow, span: span, tL: tL, pps: pps, x0: x0, x1: x1, fr: fr, nowF: nowF, sLo: sLo, maxSpan: maxSpan };
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+    ctx.fillStyle = "#1C1F2D"; ctx.fillRect(0, 0, W, H);
+    var sv = function (s, v) { return focus ? v : (v - s.base) / s.base * 100; };
+    var i0 = Math.max(sLo, Math.floor(tL)), i1 = Math.min(end, Math.ceil(tR));
+    var stp = Math.max(1, Math.floor((i1 - i0) / (focus ? 2600 : Math.max(220, plotW * 0.8))));
+    var ser = [], serBy = {}, mn = Infinity, mx = -Infinity, i, k, j, q, p, ap, lr, sr, sm, pj, bj, pck, pc, baseVal, pts, bMn, bMx;
+    for (i = 0; i < list.length && end - sLo >= 5; i++) {
+      p = list[i];
+      ap = allPairData[p] ? allPairData[p].prices : null;
+      if (!ap) continue;
+      pck = (_pairVer[p] || 0) + "|" + currentStartTsUtc + "|" + (focus ? 1 : 0) + "|" + sLo + "|" + end + "|" + i0 + "|" + i1 + "|" + stp;
+      pc = PRO.pc[p];
+      if (!pc || pc.k !== pck) {
+        lr = proLast(ap, end, sLo);
+        if (lr < 0) { PRO.pc[p] = { k: pck, lr: -1 }; continue; }
+        pj = proLast(ap, lr - 1, Math.max(0, lr - 60));
+        if (pj >= 0 && ap[pj] !== ap[lr]) PRO.dir[p] = ap[lr] > ap[pj] ? 1 : -1;
+        bj = Math.max(0, Math.min(i0, lr));
+        while (bj < lr && ap[bj] === -1) bj++;
+        baseVal = ap[bj]; pts = []; bMn = Infinity; bMx = -Infinity;
+        for (k = Math.floor(i0 / stp); k * stp <= i1; k++) {
+          j = proLast(ap, Math.min(i1, k * stp + stp - 1, lr - 1), Math.max(i0, k * stp));
+          if (j >= 0) pts.push(j);
+        }
+        if (focus && stp > 1) {
+          for (j = i0; j < Math.min(i1, lr); j++) { q = ap[j]; if (q !== -1) { if (q < bMn) bMn = q; if (q > bMx) bMx = q; } }
+        }
+        for (k = 0; k < pts.length; k++) {
+          q = focus ? ap[pts[k]] : (ap[pts[k]] - baseVal) / baseVal * 100;
+          if (q < bMn) bMn = q;
+          if (q > bMx) bMx = q;
+        }
+        pc = { k: pck, lr: lr, base: baseVal, pts: pts, bMn: bMn, bMx: bMx };
+        PRO.pc[p] = pc;
+      } else if (pc.lr < 0) continue;
+      lr = pc.lr;
+      sm = PRO.sm[p];
+      if (sm === undefined || Math.abs(sm - ap[lr]) > Math.abs(ap[lr]) * 0.004) sm = ap[lr]; else sm += (ap[lr] - sm) * 0.35;
+      PRO.sm[p] = sm;
+      sr = { p: p, ap: ap, lr: lr, sm: sm, dir: PRO.dir[p] || 1, base: pc.base, pts: pc.pts, head: lr <= tR && lr >= tL - 2, hx: null, hy: 0, ev: null, name: getPairDisplayName(p), col: focus ? PC.line : "hsl(" + Math.round((Math.max(0, all.indexOf(p)) * 137.508 + 212) % 360) + ",82%,68%)" };
+      if (pc.bMn < mn) mn = pc.bMn;
+      if (pc.bMx > mx) mx = pc.bMx;
+      if (sr.head) { q = sv(sr, sm); sr.ev = q; if (q < mn) mn = q; if (q > mx) mx = q; }
+      else if (sr.pts.length) sr.ev = sv(sr, ap[sr.pts[sr.pts.length - 1]]);
+      ser.push(sr); serBy[p] = sr;
+    }
+    if (!ser.length) {
+      q = (Date.now() % 900) / 900 * 6.2832;
+      ctx.strokeStyle = PC.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(W / 2, H / 2 - 20, 12, q, q + 4.4); ctx.stroke();
+      ctx.fillStyle = PC.mute; ctx.font = "600 11px " + MONO; ctx.textAlign = "center";
+      ctx.fillText(end - sLo < 5 ? "WAITING FOR TICKS..." : "SYNCING TICKS...", W / 2, H / 2 + 8);
+      ctx.restore();
+      return;
+    }
+    if (!(mx >= mn)) mn = mx = sv(ser[0], ser[0].sm);
+    var pad = (mx - mn) * 0.14 || (focus ? Math.abs(mx) * 0.0002 || 1 : 0.02), lo = mn - pad, hi = mx + pad;
+    var yk = focus ? fcP : "*", yr = PRO.yr;
+    if (!yr || PRO.yk !== yk || !isFinite(yr.lo + yr.hi) || yr.hi - yr.lo > (hi - lo) * 6 || hi - lo > (yr.hi - yr.lo) * 6) yr = { lo: lo, hi: hi };
+    else { yr.lo += (lo - yr.lo) * 0.22; yr.hi += (hi - yr.hi) * 0.22; }
+    PRO.yr = yr; PRO.yk = yk;
+    var mid = (yr.lo + yr.hi) / 2, half = Math.max(1e-9, (yr.hi - yr.lo) / 2 / PRO.yZ);
+    lo = mid - half; hi = mid + half;
+    var xOf = function (t) { return x0 + (t - tL) * pps; };
+    var yOf = function (v) { return y0 + (1 - (v - lo) / (hi - lo)) * (y1 - y0); };
+    ctx.fillStyle = "rgba(255,255,255,.05)"; ctx.textAlign = "center"; ctx.font = "700 " + (narrow ? 28 : 52) + "px " + MONO;
+    ctx.fillText(focus ? getPairDisplayName(fcP) : "ALL MARKETS", x0 + plotW / 2, (y0 + y1) / 2);
+    var sx = xOf(sA);
+    if (sx > x0) { ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.fillRect(x0, y0, Math.min(sx, x1) - x0, y1 - y0); }
+    var yRaw = (hi - lo) / Math.max(2, (y1 - y0) / 52), yMag = Math.pow(10, Math.floor(Math.log10(yRaw))), yNr = yRaw / yMag;
+    var yst = (yNr <= 1 ? 1 : (yNr <= 2 ? 2 : (yNr <= 5 ? 5 : 10))) * yMag;
+    var dec = Math.max(focus ? _pxDec(fcP) : 2, Math.min(6, Math.ceil(-Math.log10(yst) - 1e-9)));
+    var yl = [], xl = [], tsteps = [5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 14400], tst = 14400, off = tcOffset();
+    for (k = Math.ceil(lo / yst); k * yst <= hi && yl.length < 60; k++) {
+      yl.push({ v: k * yst, y: Math.round(yOf(k * yst)) + 0.5 });
+      proLine(ctx, x0, yl[yl.length - 1].y, x1, yl[yl.length - 1].y, PC.grid);
+    }
+    for (k = 0; k < tsteps.length; k++) if (tsteps[k] * pps >= (narrow ? 62 : 86)) { tst = tsteps[k]; break; }
+    for (q = Math.ceil((tL + off) / tst) * tst - off; q <= tR && xl.length < 80; q += tst) {
+      if (xOf(q) < x0 || xOf(q) > x1) continue;
+      xl.push({ t: q, x: Math.round(xOf(q)) + 0.5 });
+      proLine(ctx, xl[xl.length - 1].x, y0, xl[xl.length - 1].x, y1, PC.grid);
+    }
+    if (sx >= x0 && sx <= x1) proLine(ctx, sx, y0, sx, y1, PC.gold, [3, 4], 0.85);
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, y0 - 4, plotW, y1 - y0 + 4); ctx.clip();
+    var XY, ag;
+    for (i = 0; i < ser.length; i++) {
+      sr = ser[i]; XY = [];
+      for (k = 0; k < sr.pts.length; k++) XY.push(xOf(sr.pts[k]), yOf(sv(sr, sr.ap[sr.pts[k]])));
+      if (sr.head) {
+        sr.hx = xOf(Math.max(sr.lr, Math.min(nowF, sr.lr + 1))); sr.hy = yOf(sv(sr, sr.sm));
+        XY.push(sr.hx, sr.hy);
+        q = xOf(Math.min(nowF, sr.lr + 30));
+        if (q > sr.hx) { sr.hx = q; XY.push(q, sr.hy); }
+      }
+      if (XY.length < 4) continue;
+      if (focus) {
+        ag = ctx.createLinearGradient(0, y0, 0, y1);
+        ag.addColorStop(0, "rgba(0,114,208,.45)"); ag.addColorStop(0.55, "rgba(0,106,205,.18)"); ag.addColorStop(1, "rgba(0,114,208,0)");
+        ctx.beginPath(); ctx.moveTo(XY[0], y1);
+        for (k = 0; k < XY.length; k += 2) ctx.lineTo(XY[k], XY[k + 1]);
+        ctx.lineTo(XY[XY.length - 2], y1); ctx.closePath(); ctx.fillStyle = ag; ctx.fill();
+      }
+      ctx.beginPath(); ctx.moveTo(XY[0], XY[1]);
+      for (k = 2; k < XY.length; k += 2) ctx.lineTo(XY[k], XY[k + 1]);
+      ctx.strokeStyle = sr.col; ctx.lineWidth = 1;
+      if (focus) { proGlow(ctx, dpr, 5, 0.1); proGlow(ctx, dpr, 2.6, 0.2); proGlow(ctx, dpr, 1.35, 1); }
+      else { ctx.globalAlpha = 0.88; ctx.stroke(); ctx.globalAlpha = 1; }
+    }
+    var fS = window._tcFocusSig, boxSrc, seen = {}, stat = null, sg;
+    if (focus && fS && fS.pair === fcP) boxSrc = [fS];
+    else boxSrc = (Array.isArray(sc.boxSigs) ? sc.boxSigs : []).filter(function (b) { return b && b.view && (!focus || b.pair === fcP); });
+    var drawSig = function (g, s) {
+      var c = +g.c;
+      var plk = _sigKey(g) + "|" + (_pairVer[g.pair] || 0) + "|" + nowS + "|" + s.lr + "|" + currentStartTsUtc + "|" + _ssMin + "|" + _ssSel;
+      var pl = PRO.plc[plk];
+      if (!pl) {
+        if (PRO.plcN > 32) { PRO.plc = {}; PRO.plcN = 0; }
+        pl = tcPlan(g, s.ap, Math.min(nowS - 1, s.ap.length - 1, 86399), 86400, s.lr);
+        PRO.plc[plk] = pl; PRO.plcN++;
+      }
+      var up = _isBuyDir(g), way = up ? PC.up : PC.dn;
+      var out = { sg: g, up: up, w: 0, l: 0 };
+      var n, h, ex, res, live, col, xs, xe, bl, bh, f, m, ms, ya, yb, ey, cx, ly, my, rr, lab, fx;
+      for (n = 0; n < pl.hist.length; n++) {
+        h = pl.hist[n]; res = tcWin(g.type, h.res); ex = h.i + c;
+        if (h.i >= sA) { if (res === "win") out.w++; else if (res === "loss") out.l++; }
+        if (ex < tL || h.i > tR) continue;
+        live = res === "pending";
+        col = res === "win" ? PC.up : (res === "loss" ? PC.dn : PC.gold);
+        if (live && s.lr > h.i && s.ap[s.lr] !== h.p) col = tcProv(g.type, g.col === "G" ? 1 : 2, h.p, s.ap[s.lr]) === "win" ? PC.up : PC.dn;
+        if (!focus) col = s.col;
+        bl = bh = h.p; ms = Math.max(1, Math.floor(c / Math.max(24, c * pps * 2)));
+        for (m = h.i; m <= Math.min(ex, s.lr); m += ms) { f = s.ap[m]; if (f !== -1) { if (f < bl) bl = f; if (f > bh) bh = f; } }
+        xs = xOf(h.i); xe = Math.max(xs + 3, xOf(ex)); cx = (xs + xe) / 2;
+        ya = yOf(sv(s, bh)) - 4; yb = yOf(sv(s, bl)) + 4; ey = yOf(sv(s, h.p));
+        if (yb - ya < 14) { ya -= 3; yb += 3; }
+        ctx.save(); ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = 1;
+        bxRR(ctx, xs, ya, xe - xs, yb - ya, 6);
+        ctx.globalAlpha = focus ? 0.16 : 0.09; ctx.fill();
+        ctx.globalAlpha = 0.95; ctx.setLineDash(live ? [4, 3] : []); ctx.stroke(); ctx.restore();
+        proLine(ctx, xs, ey, xe, ey, col, [2, 3], 0.95);
+        proDot(ctx, xs, ey, 4.5, col); proDot(ctx, xs, ey, 2.2, PC.ink);
+        if (!live && ex <= s.lr && s.ap[ex] !== -1) proDot(ctx, xe, yOf(sv(s, s.ap[ex])), 3.2, col);
+        if (live && focus && xe <= x1) {
+          proLine(ctx, xe, y0, xe, y1, col, [6, 4], 0.8);
+          proChip(ctx, xe, y0 + 30, "EXPIRY " + tcFmt(ex, true), col, PC.panel, "center", col);
+        }
+        if (xe - xs < 9) continue;
+        lab = (focus && xe - xs >= 56) ? (up ? "▲ BUY" : "▼ SELL") : (xe - xs >= 28 ? (up ? "BUY" : "SELL") : (up ? "▲" : "▼"));
+        ly = up ? yb + 11 : ya - 11;
+        if (ly > y1 - 9) ly = ya - 11; else if (ly < y0 + 9) ly = yb + 11;
+        proChip(ctx, cx, ly, lab, PC.ink, focus ? way : col);
+        my = Math.max(y0 + 10, Math.min(y1 - 10, up ? ya - 12 : yb + 12));
+        if (res === "win" || res === "loss") {
+          rr = Math.max(5, Math.min(8, (xe - xs) / 2));
+          proDot(ctx, cx, my, rr + 3, col, 0.25); proDot(ctx, cx, my, rr, col);
+          tkMark(ctx, cx, my, res === "win", rr * 0.55, PC.ink);
+        } else if (live) proChip(ctx, cx, my, tcFmtIn(Math.max(0, Math.ceil(ex - nowF))), PC.ink, col);
+      }
+      if (focus && pl.kind === "FUT") {
+        fx = xOf(pl.idx); lab = (up ? "▲ BUY IN " : "▼ SELL IN ") + tcFmtIn(Math.max(0, Math.ceil(pl.idx - nowF)));
+        if (fx >= x0 && fx <= x1) { proLine(ctx, fx, y0, fx, y1, way, [6, 4], 0.9); proChip(ctx, Math.min(fx, x1 - 54), y0 + 10, lab, PC.ink, way); }
+        else if (fx > x1) proChip(ctx, x1 - 4, y0 + 10, lab + " ▸", PC.ink, way, "right");
+      }
+      return out;
+    };
+    for (i = 0; i < boxSrc.length; i++) {
+      sg = boxSrc[i];
+      if (!sg || !serBy[sg.pair] || !(+sg.c > 0) || seen[_sigKey(sg)]) continue;
+      seen[_sigKey(sg)] = 1;
+      q = drawSig(sg, serBy[sg.pair]);
+      if (!stat) stat = q;
+    }
+    if (sx >= x0 && sx <= x1) proChip(ctx, sx + 4, y1 - 11, "S" + _ssSel + " START", PC.gold, PC.panel, "left", PC.gold);
+    ctx.restore();
+    var ph = (Date.now() % 1500) / 1500;
+    for (i = 0; i < ser.length; i++) {
+      sr = ser[i];
+      if (sr.hx === null || sr.hx < x0 || sr.hx > x1 + 1 || sr.hy < y0 - 4 || sr.hy > y1 + 4) continue;
+      if (focus) {
+        proDot(ctx, sr.hx, sr.hy, 5 + ph * 16, sr.col, (1 - ph) * 0.38);
+        proDot(ctx, sr.hx, sr.hy, 5.5, "#FFFFFF"); proDot(ctx, sr.hx, sr.hy, 3.2, sr.col);
+      } else { proDot(ctx, sr.hx, sr.hy, 5 + ph * 9, sr.col, (1 - ph) * 0.35); proDot(ctx, sr.hx, sr.hy, 6, sr.col, 0.28); proDot(ctx, sr.hx, sr.hy, 2.8, sr.col); }
+    }
+    proLine(ctx, x1 + 0.5, y0, x1 + 0.5, y1, PC.axis);
+    ctx.font = "600 10px " + MONO; ctx.textAlign = "left"; ctx.fillStyle = PC.mute;
+    for (k = 0; k < yl.length; k++) {
+      if (yl[k].y < y0 + 10 || yl[k].y > y1 - 8) continue;
+      if (focus) ctx.fillText(yl[k].v.toFixed(dec), x1 + 8, yl[k].y);
+      else ctx.fillText((yl[k].v > 1e-9 ? "+" : "") + yl[k].v.toFixed(dec) + "%", x0 + 3, yl[k].y - 7);
+    }
+    var dirC = ser[0].dir >= 0 ? PC.up : PC.dn;
+    if (focus) {
+      q = yOf(ser[0].sm);
+      if (q >= y0 && q <= y1) proLine(ctx, x0, q, x1, q, dirC, [2, 4], 0.9);
+      q = Math.max(y0 + 10, Math.min(y1 - 10, q));
+      ctx.fillStyle = dirC; ctx.beginPath(); ctx.moveTo(x1, q); ctx.lineTo(x1 + 7, q - 10); ctx.lineTo(W - 2, q - 10); ctx.lineTo(W - 2, q + 10); ctx.lineTo(x1 + 7, q + 10); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = PC.ink; ctx.font = "700 11px " + MONO; ctx.textAlign = "center"; ctx.fillText(ser[0].ap[ser[0].lr].toFixed(_pxDec(fcP)), (x1 + 5 + W - 2) / 2, q + 0.5);
+    } else {
+      var lb = ser.filter(function (s) { return s.ev !== null; }).map(function (s) { return { s: s, raw: Math.max(y0, Math.min(y1, yOf(s.ev))), y: 0 }; });
+      lb.sort(function (a, b) { return a.raw - b.raw; });
+      var gap = Math.max(7.5, Math.min(15, (y1 - y0) / Math.max(1, lb.length)));
+      for (k = 0; k < lb.length; k++) lb[k].y = Math.max(lb[k].raw, k ? lb[k - 1].y + gap : y0 + gap / 2);
+      for (k = lb.length - 1; k >= 0; k--) lb[k].y = Math.min(lb[k].y, k === lb.length - 1 ? y1 - gap / 2 : lb[k + 1].y - gap);
+      ctx.font = "700 " + Math.max(7, Math.min(10, Math.floor(gap - 1))) + "px " + MONO; ctx.textAlign = "left";
+      PRO.ly = PRO.ly || {};
+      for (k = 0; k < lb.length; k++) {
+        var lS = lb[k].s;
+        var lT = lS.name + (narrow ? "" : " " + (lS.ev >= 0 ? "+" : "") + lS.ev.toFixed(2));
+        var lW = Math.ceil(ctx.measureText(lT).width) + 8;
+        var lTip = (lS.hx !== null && lS.hx >= x0 && lS.hx <= x1 + 1);
+        var lAx = lTip ? lS.hx + 9 : x1 + 8;
+        var lSx = lTip ? lS.hx + 3 : x1;
+        if (lAx + lW > W - 2) lAx = Math.max(lSx + 2, W - 2 - lW);
+        var lCy = PRO.ly[lS.p];
+        if (lCy === undefined || Math.abs(lCy - lb[k].y) > 90) lCy = lb[k].y; else lCy += (lb[k].y - lCy) * 0.28;
+        PRO.ly[lS.p] = lCy;
+        proLine(ctx, lSx, lb[k].raw, lAx, lCy, lS.col, [], 0.8);
+        ctx.fillStyle = lS.col; bxRR(ctx, lAx, lCy - gap / 2 + 0.5, lW, gap - 1, 3); ctx.fill();
+        ctx.fillStyle = PC.ink; ctx.fillText(lT, lAx + 4, lCy + 0.5);
+      }
+    }
+    ctx.fillStyle = "rgba(39,42,55,.96)"; ctx.fillRect(0, y1, W, H - y1);
+    proLine(ctx, 0, y1 + 0.5, W, y1 + 0.5, PC.axis);
+    ctx.fillStyle = PC.mute; ctx.font = "600 10px " + MONO; ctx.textAlign = "center";
+    for (k = 0; k < xl.length; k++) if (xl[k].x > 26 && xl[k].x < x1 - 14) ctx.fillText(tcFmt(xl[k].t, tst < 60), xl[k].x, y1 + 11.5);
+    q = xOf(nowF);
+    if (q >= x0 && q <= x1) {
+      proLine(ctx, q, y0, q, y1, PC.line, [1, 5], 0.6);
+      proChip(ctx, Math.max(34, q), y1 + 11, tcFmt(nowS, true), "#FFFFFF", "#026FD3");
+    }
+    var hg = ctx.createLinearGradient(0, 0, 0, y0);
+    hg.addColorStop(0, "rgba(43,48,64,.96)"); hg.addColorStop(1, "rgba(28,31,45,.72)");
+    ctx.fillStyle = hg; ctx.fillRect(0, 0, W, y0 - 4);
+    var title = focus ? getPairDisplayName(fcP) : (narrow ? "ALL" : "ALL MARKETS"), hx = 10;
+    ctx.textAlign = "left"; ctx.font = "700 " + (narrow ? 12 : 15) + "px " + MONO; ctx.fillStyle = "#FFFFFF";
+    ctx.fillText(title, hx, 15); hx += ctx.measureText(title).width + 8;
+    if (focus) {
+      title = ser[0].ap[ser[0].lr].toFixed(_pxDec(fcP));
+      ctx.fillStyle = dirC; ctx.fillText(title, hx, 15); hx += ctx.measureText(title).width + 8;
+      bj = Math.min(sA, ser[0].lr);
+      while (bj < ser[0].lr && ser[0].ap[bj] === -1) bj++;
+      q = (ser[0].ap[ser[0].lr] - ser[0].ap[bj]) / ser[0].ap[bj] * 100;
+      if (!narrow) proChip(ctx, hx, 15, (q >= 0 ? "▲ +" : "▼ ") + q.toFixed(2) + "% SESSION", "#FFFFFF", q >= 0 ? PC.up : PC.dn, "left");
+    } else proChip(ctx, hx, 15, ser.length + " LINES", "#FFFFFF", "#026FD3", "left");
+    var cx2 = 8, chip2 = function (t, fg, bg, bd) {
+      ctx.font = "700 10px " + MONO;
+      if (cx2 + ctx.measureText(t).width + 12 > W - 4) return;
+      cx2 += proChip(ctx, cx2, 34, t, fg, bg, "left", bd) + 5;
+    };
+    if (focus && stat) {
+      chip2((stat.up ? "▲ BUY " : "▼ SELL ") + stat.sg.type + " C" + stat.sg.c + " R" + stat.sg.r + " X" + stat.sg.s1, "#FFFFFF", stat.up ? PC.up : PC.dn);
+      chip2("✓ " + stat.w + "  ✗ " + stat.l, "#FFFFFF", PC.panel, stat.w >= stat.l ? PC.up : PC.dn);
+    }
+    chip2(PRO.follow ? "● LIVE" : "◂ HISTORY " + tcFmt(Math.max(0, tL), true), PRO.follow ? PC.up : PC.gold, PC.panel, PRO.follow ? PC.up : PC.gold);
+    chip2("S" + _ssSel + "  " + tcFmt(sA) + " - " + tcFmt(Math.min(86400, SB.b - 1)), PC.text, PC.panel, "rgba(255,255,255,.15)");
+    var bs = (PRO.follow ? "L" : "H") + (PRO.fit ? "F" : "");
+    if (PRO.bs !== bs && PRO.bLive && PRO.bSes) {
+      PRO.bs = bs;
+      PRO.bLive.style.background = PRO.follow ? PC.btn : PC.gold; PRO.bLive.style.color = PRO.follow ? PC.text : PC.ink;
+      PRO.bSes.style.background = PRO.fit ? "#026FD3" : PC.btn; PRO.bSes.style.color = "#FFFFFF";
+    }
+    var hv = PRO.hover;
+    if (hv && !PRO.g && hv.x >= x0 && hv.x <= x1 && hv.y >= y0 && hv.y <= y1) {
+      proLine(ctx, hv.x, y0, hv.x, y1, "#FFFFFF", [3, 3], 0.5);
+      proLine(ctx, x0, hv.y, x1, hv.y, "#FFFFFF", [3, 3], 0.5);
+      q = tL + (hv.x - x0) / pps;
+      proChip(ctx, Math.max(34, hv.x), y1 + 11, tcFmt(Math.max(0, q), true), PC.ink, "#FFFFFF");
+      if (focus) proChip(ctx, x1 + 3, hv.y, (lo + (1 - (hv.y - y0) / (y1 - y0)) * (hi - lo)).toFixed(_pxDec(fcP)), PC.ink, "#FFFFFF", "left");
+      else {
+        var near = null, nd = 14, hi2 = Math.min(end, Math.max(i0, Math.round(q)));
+        for (i = 0; i < ser.length; i++) {
+          j = proLast(ser[i].ap, Math.min(hi2, ser[i].lr), Math.max(i0, hi2 - 120));
+          if (j < 0) continue;
+          q = sv(ser[i], ser[i].ap[j]);
+          if (Math.abs(yOf(q) - hv.y) < nd) { nd = Math.abs(yOf(q) - hv.y); near = { s: ser[i], v: q }; }
+        }
+        if (near) {
+          proDot(ctx, hv.x, yOf(near.v), 4.5, near.s.col);
+          proChip(ctx, Math.max(x0, Math.min(hv.x + 10, x1 - 110)), Math.max(y0 + 9, yOf(near.v) - 14), near.s.name + " " + (near.v >= 0 ? "+" : "") + near.v.toFixed(3) + "%", PC.ink, near.s.col, "left");
+        }
+      }
+    }
+    ctx.strokeStyle = "#353A4D"; ctx.lineWidth = 1; ctx.globalAlpha = 1;
+    bxRR(ctx, 1, 1, W - 2, H - 2, 12); ctx.stroke();
+    ctx.restore();
+  }
+
+  // Chart Toolbar & Gestures
+  (function () {
+    var host = TC.wrap, box = document.createElement("div");
+    box.setAttribute("data-tcc", "1");
+    box.style.cssText = "position:absolute;top:4px;right:5px;z-index:31;display:flex;gap:3px;";
+    var mk = function (txt, fn) {
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = txt;
+      b.style.cssText = "height:22px;min-width:24px;padding:0 6px;border-radius:7px;border:1px solid rgba(255,255,255,.15);background:" + PC.btn + ";color:" + PC.text + ";font:700 10px 'Roboto Mono',monospace;cursor:pointer;outline:none;";
+      b.onclick = fn;
+      box.appendChild(b);
+      return b;
+    };
+    var step = function (f) { var v = PRO.view; if (v) proZoom(f, v.follow ? v.x1 : (v.x0 + v.x1) / 2); };
+    mk("−", function () { step(1.5); });
+    mk("+", function () { step(1 / 1.5); });
+    PRO.bSes = mk("SESSION", function () { proSet("session"); tcDraw(); });
+    PRO.bLive = mk("LIVE ▶", function () { proSet("live"); tcDraw(); });
+    host.appendChild(box);
+    var local = function (e) { var rc = TC.cv.getBoundingClientRect(); return { x: e.clientX - rc.left, y: e.clientY - rc.top }; };
+    var mine = function (e) { return e.target === TC.cv; };
+    var begin = function () {
+      var v = PRO.view, k = Object.keys(PRO.ptr), moved = !!(PRO.g && PRO.g.moved);
+      PRO.g = null;
+      if (!v || !k.length) return;
+      var a = PRO.ptr[k[0]], b = PRO.ptr[k[1]], left = TC.cv.getBoundingClientRect().left;
+      var cx = b ? (a.x + b.x) / 2 - left : 0;
+      if (b) PRO.g = { two: true, moved: true, d0: Math.max(24, Math.hypot(a.x - b.x, a.y - b.y)), cx: cx, span: v.span, tA: v.tL + (cx - v.x0) / v.pps, follow: v.follow };
+      else PRO.g = { two: false, moved: moved, pan: false, x: a.x, y: a.y, tL: v.tL, yZ: PRO.yZ, axis: a.x - left > v.x1, lx: a.x, lt: Date.now(), vx: 0 };
+    };
+    var finish = function (e) {
+      if (!PRO.ptr[e.pointerId]) return;
+      e.stopPropagation();
+      var g = PRO.g;
+      delete PRO.ptr[e.pointerId];
+      try { TC.cv.releasePointerCapture(e.pointerId); } catch (er) {}
+      if (g && g.moved) window._tcGestureUntil = Date.now() + 400;
+      if (Object.keys(PRO.ptr).length) { begin(); return; }
+      if (g && !g.two && g.pan && e.type === "pointerup" && Date.now() - g.lt < 90 && Math.abs(g.vx) > 0.35) { PRO.vel = g.vx; PRO.at = Date.now(); }
+      PRO.g = null;
+      TC.cv.style.cursor = "crosshair";
+      tcDraw();
+    };
+    host.addEventListener("pointerdown", function (e) {
+      if (!mine(e)) return;
+      e.stopPropagation();
+      if (e.isPrimary) { PRO.ptr = {}; PRO.g = null; }
+      PRO.ptr[e.pointerId] = { x: e.clientX, y: e.clientY };
+      try { TC.cv.setPointerCapture(e.pointerId); } catch (er) {}
+      PRO.vel = 0; PRO.hover = null;
+      begin();
+    }, true);
+    host.addEventListener("pointermove", function (e) {
+      if (!mine(e)) return;
+      e.stopPropagation();
+      var p = PRO.ptr[e.pointerId], v = PRO.view, g, k, a, b, cx, span, dx, dy, now;
+      if (p && e.pointerType === "mouse" && !e.buttons) { PRO.ptr = {}; PRO.g = null; p = null; }
+      if (!p) { if (e.pointerType === "mouse") { PRO.hover = local(e); tcDraw(); } return; }
+      p.x = e.clientX; p.y = e.clientY;
+      g = PRO.g;
+      if (!g || !v) return;
+      if (g.two) {
+        k = Object.keys(PRO.ptr); a = PRO.ptr[k[0]]; b = PRO.ptr[k[1]];
+        if (!a || !b) return;
+        cx = (a.x + b.x) / 2 - TC.cv.getBoundingClientRect().left;
+        span = Math.max(20, Math.min(v.maxSpan, g.span * g.d0 / Math.max(24, Math.hypot(a.x - b.x, a.y - b.y))));
+        proApply(span, g.tA - (cx - v.x0) * span * (1 + v.fr) / (v.x1 - v.x0), g.follow && g.cx >= v.x0 + (v.x1 - v.x0) * 0.65 && Math.abs(cx - g.cx) < 30);
+        return;
+      }
+      dx = e.clientX - g.x; dy = e.clientY - g.y;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) g.moved = true;
+      if (!g.moved) return;
+      TC.cv.style.cursor = "grabbing";
+      if (g.axis) { PRO.yZ = Math.max(0.3, Math.min(12, g.yZ * Math.exp(-dy / 150))); tcDraw(); return; }
+      now = Date.now();
+      g.vx = g.vx * 0.35 + (e.clientX - g.lx) / Math.max(1, now - g.lt) * 0.65; g.lx = e.clientX; g.lt = now;
+      if (g.pan || Math.abs(dx) > 4) { g.pan = true; proApply(v.span, g.tL - dx / v.pps, false); }
+    }, true);
+    host.addEventListener("pointerup", finish, true);
+    host.addEventListener("pointercancel", finish, true);
+    host.addEventListener("wheel", function (e) {
+      if (!mine(e)) return;
+      e.preventDefault(); e.stopPropagation();
+      var v = PRO.view, m = e.deltaMode === 1 ? 16 : 1, dx = e.deltaX * m, dy = e.deltaY * m;
+      if (!v) return;
+      PRO.vel = 0;
+      if (Math.abs(dx) > Math.abs(dy)) proApply(v.span, v.tL + dx / v.pps, false);
+      else proZoom(Math.max(0.6, Math.min(1.6, Math.exp(dy / 400))), local(e).x);
+    }, { capture: true, passive: false });
+    host.addEventListener("dblclick", function (e) {
+      if (!mine(e)) return;
+      e.stopPropagation(); proSet(window._tcFocusPair ? "session" : "live"); tcDraw();
+    }, true);
+    TC.cv.addEventListener("pointerleave", function () { PRO.hover = null; });
+  })();
+
+  function tcDrawNow() {
+    if (document.hidden) return;
+    var W = TC.wrap.clientWidth, H = TC.wrap.clientHeight;
+    if (W < 80 || H < 80) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (TC.W !== W || TC.H !== H || TC.dpr !== dpr) {
+      TC.W = W; TC.H = H; TC.dpr = dpr;
+      TC.cv.width = Math.round(W * dpr); TC.cv.height = Math.round(H * dpr);
+      TC.cv.style.width = W + "px"; TC.cv.style.height = H + "px";
+    }
+    var ctx = TC.ctx;
+    ctx.save();
+    try {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+      tcProDraw(ctx, W, H, dpr);
+    } finally { ctx.restore(); }
+  }
+
+  function tcDraw() { if (!TC._rq && !document.hidden) TC._rq = requestAnimationFrame(function () { TC._rq = 0; tcDrawNow(); }); }
+  window.tcRedraw = tcDraw;
+  setInterval(function () { if (!document.hidden) tcDraw(); }, 40);
+  window.addEventListener("resize", tcDraw);
+  window.addEventListener("orientationchange", function () { setTimeout(tcDraw, 120); });
+  if (window.ResizeObserver) new ResizeObserver(tcDraw).observe(TC.wrap);
+})();
+
+// ── Merge Bottom Control Bar with /dev Patch Bar (when framed inside dev.html) ──
+(function () {
+  try {
+    if (window.parent === window) return;
+    var pd = window.parent.document;
+    if (!pd) return;
+    try {
+      pd.documentElement.style.setProperty("--k", PAL.k);
+      pd.documentElement.style.setProperty("--up", PAL.up);
+      pd.documentElement.style.setProperty("--bar-fill", "#2B3040");
+    } catch (e1) {}
+    if (!pd.getElementById("hideDevCtl")) {
+      var hs = pd.createElement("style");
+      hs.id = "hideDevCtl";
+      hs.textContent = "#bAuto,#bApply,#bUndo,#bRedo,#bMark,#bRestore,#bRestart,#bErr,#bLog,#status{display:none!important;}";
+      pd.head.appendChild(hs);
+      try {
+        if (window.parent.sessionStorage.getItem("dp-auto") === "0") {
+          var ab = pd.getElementById("bAuto");
+          if (ab) ab.click();
+        }
+      } catch (e2) {}
+    }
+    if (!pd.getElementById("mergeBarCtl")) {
+      var ps = pd.createElement("style");
+      ps.id = "mergeBarCtl";
+      ps.textContent = ":root{--bar:0px!important;}#bar{left:auto!important;right:5px!important;bottom:5px!important;width:clamp(180px,26vw,320px)!important;height:30px!important;padding:0!important;gap:0!important;flex-direction:row!important;background:#2B3040!important;border:0!important;border-left:var(--bw,1.5px) solid rgba(255,255,255,.15)!important;border-radius:0 12px 12px 0!important;box-shadow:none!important;overflow:hidden!important;}#bar .row{flex:1 1 auto!important;gap:0!important;min-width:0!important;align-items:stretch!important;}#ins{height:30px!important;border:0!important;border-radius:0!important;background:#2B3040!important;color:#FFFFFF!important;caret-color:#2B99FF!important;-webkit-text-fill-color:#FFFFFF!important;font-size:11px!important;font-weight:600!important;padding:0 8px!important;}#ins::placeholder{color:rgba(255,255,255,.50)!important;opacity:1!important;}#bar button{height:30px!important;min-width:30px!important;padding:0 6px!important;border:0!important;border-left:var(--bw,1.5px) solid rgba(255,255,255,.15)!important;border-radius:0!important;background:#353A4D!important;font-size:11px!important;font-weight:600!important;color:#FFFFFF!important;}#bar button *{color:#FFFFFF!important;font-size:11px!important;font-weight:600!important;}#toast,#pop{bottom:42px!important;}";
+      pd.head.appendChild(ps);
+    }
+    var ms = document.createElement("style");
+    ms.id = "mergeBarCtlIn";
+    ms.textContent = "#rangePill{align-self:flex-start!important;width:calc(100% - clamp(180px,26vw,320px) + 1px)!important;border:0!important;border-radius:12px 0 0 12px!important;}#tradePill,#tradePill>*{height:30px!important;}";
+    document.head.appendChild(ms);
+    var yi = function () {
+      try {
+        var bs = Array.prototype.filter.call(pd.querySelectorAll("#bar button"), function (b) {
+          return window.parent.getComputedStyle(b).display !== "none";
+        });
+        var pb = bs[bs.length - 1];
+        if (pb && bs.length > 1 && pb.textContent !== "\u2B06\uFE0E") pb.textContent = "\u2B06\uFE0E";
+      } catch (e3) {}
+    };
+    yi();
+    setInterval(yi, 700);
+  } catch (e) {}
+})();
+
+// ── Unified Control Pill (C min, C max, Scan Int, Session, R0, LOG) ──
+(function () {
+  var _ucSig = "", _ucErrKey = null, _ucErrTimer = null, _ucHold = null, _ucDrag = null, _ucSuppressClickUntil = 0;
+  var _ucOrderKey = "wsUnifiedBarOrderV2";
+  var _ucDefaultOrder = ["minC", "maxC", "scanInt", "ssMin", "r0Only", "log"];
+  var _ucAllowed = { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, log: 1 };
+  var _ucSessFallback = [
+    { value: 60, label: "1h" }, { value: 120, label: "2h" }, { value: 240, label: "4h" },
+    { value: 300, label: "5h" }, { value: 600, label: "10h" }, { value: 1200, label: "20h" }
+  ];
+
+  function _ucLoadOrder() {
+    try {
+      var raw = localStorage.getItem(_ucOrderKey);
+      if (raw) {
+        var arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length) return arr.map(String);
+      }
+    } catch (e) {}
+    return _ucDefaultOrder.slice();
+  }
+  var _ucOrder = _ucLoadOrder();
+  function _ucSaveOrder() { try { localStorage.setItem(_ucOrderKey, JSON.stringify(_ucOrder)); } catch (e) {} }
+  function _ucFlashErr(key) {
+    _ucErrKey = key; clearTimeout(_ucErrTimer); _ucSig = ""; _ucRender();
+    _ucErrTimer = setTimeout(function () { if (_ucErrKey === key) { _ucErrKey = null; _ucSig = ""; _ucRender(); } }, 900);
+  }
+  function _ucParseVal(key, raw) {
+    var s = String(raw || "").trim();
+    if (!s) return null;
+    if (key === "minC" || key === "maxC") {
+      var cleanC = s.replace(/^[cC]+|[sS]+$/g, "").trim();
+      var rng = /^(\d+)\s*[-:, ]\s*(\d+)$/.exec(cleanC);
+      if (rng) return { minC: +rng[1], maxC: +rng[2] };
+      if (/^\d+$/.test(cleanC)) { var cp = {}; cp[key] = +cleanC; return cp; }
+      return null;
+    }
+    var n = Number(s.replace(/[sS]+$/, "").trim());
+    if (!Number.isFinite(n)) return null;
+    var patch = {}; patch[key] = n; return patch;
+  }
+  function _ucRestoreBtn(node, txt, attrName, attrVal) {
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "ucBtn";
+    btn.setAttribute("data-uc-id", node.getAttribute("data-uc-id") || attrVal || "");
+    btn.setAttribute(attrName, attrVal || "");
+    btn.title = node.title || ""; btn.textContent = txt;
+    if (node.parentNode) node.parentNode.replaceChild(btn, node);
+    return btn;
+  }
+  function _ucCommitInline(inp, cancel) {
+    if (!inp || inp._done) return;
+    inp._done = true;
+    var key = inp.getAttribute("data-uc-key") || "";
+    var initVal = inp.getAttribute("data-uc-init") || "";
+    var origTxt = inp.getAttribute("data-uc-txt") || initVal;
+    var raw = String(inp.value || "").trim();
+    if (cancel || !raw || raw === initVal) { _ucRestoreBtn(inp, origTxt, "data-uc-key", key); _ucSig = ""; return; }
+    var patch = _ucParseVal(key, raw);
+    if (!patch) { _ucRestoreBtn(inp, origTxt, "data-uc-key", key); _ucFlashErr(key); return; }
+    _ucRestoreBtn(inp, raw, "data-uc-key", key);
+    _ucSig = "";
+    srvControl({ action: "set_settings", patch: patch }).then(function (res) {
+      if (!res || !res.ok || res.saved === false) _ucFlashErr(key);
+      else _ucRender();
+    });
+  }
+  function _ucStartInline(btn, key) {
+    if (!btn || !btn.parentNode) return;
+    var initVal = String(_lpSettingVal(key) == null ? "" : _lpSettingVal(key));
+    var inp = document.createElement("input");
+    inp.type = "text"; inp.className = "ucIn"; inp.value = initVal; inp.title = btn.title || "";
+    inp.setAttribute("autocomplete", "off"); inp.setAttribute("spellcheck", "false"); inp.setAttribute("inputmode", "decimal");
+    inp.setAttribute("data-uc-id", btn.getAttribute("data-uc-id") || key);
+    inp.setAttribute("data-uc-key", key); inp.setAttribute("data-uc-init", initVal); inp.setAttribute("data-uc-txt", btn.textContent || initVal);
+    inp.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") { ev.preventDefault(); _ucCommitInline(inp, false); }
+      else if (ev.key === "Escape") { ev.preventDefault(); _ucCommitInline(inp, true); }
+    });
+    inp.addEventListener("blur", function () { _ucCommitInline(inp, false); });
+    btn.parentNode.replaceChild(inp, btn);
+    inp.focus();
+    try { inp.select(); } catch (e) {}
+  }
+  function _ucStartSelect(btn, key) {
+    if (!btn || !btn.parentNode) return;
+    var f = _lpFindField(key);
+    var opts = (f && Array.isArray(f.options) && f.options.length) ? f.options : _ucSessFallback;
+    var curVal = _lpSettingVal(key), origTxt = btn.textContent || "";
+    var sel = document.createElement("select");
+    sel.className = "ucSel"; sel.title = btn.title || "";
+    sel.setAttribute("data-uc-id", btn.getAttribute("data-uc-id") || key);
+    sel.setAttribute("data-uc-sel", key); sel.setAttribute("data-uc-txt", origTxt);
+    for (var i = 0; i < opts.length; i++) {
+      var o = opts[i], op = document.createElement("option");
+      op.value = String(o.value); op.textContent = String(o.label || o.value);
+      if (String(o.value) === String(curVal)) op.selected = true;
+      sel.appendChild(op);
+    }
+    var finishSel = function (commit) {
+      if (sel._done) return;
+      sel._done = true;
+      var chosenLbl = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : origTxt;
+      var chosenVal = sel.value;
+      _ucRestoreBtn(sel, commit ? chosenLbl : origTxt, "data-uc-sel", key);
+      _ucSig = "";
+      if (!commit || String(chosenVal) === String(curVal)) return;
+      var patch = {}; patch[key] = Number(chosenVal);
+      srvControl({ action: "set_settings", patch: patch }).then(function (res) {
+        if (!res || !res.ok || res.saved === false) _ucFlashErr(key);
+        else _ucRender();
+      });
+    };
+    sel.addEventListener("change", function () { finishSel(true); });
+    sel.addEventListener("blur", function () { finishSel(false); });
+    sel.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { ev.preventDefault(); finishSel(false); } });
+    btn.parentNode.replaceChild(sel, btn);
+    sel.focus();
+    try { if (typeof sel.showPicker === "function") sel.showPicker(); } catch (e) {}
+  }
+  function _ucHasActiveEdit(container) {
+    var ae = document.activeElement;
+    return !!(container && ae && container.contains(ae) && (ae.tagName === "INPUT" || ae.tagName === "SELECT"));
+  }
+  function _ucOrderedIds() {
+    var out = [], seen = {}, i;
+    for (i = 0; i < _ucOrder.length; i++) if (_ucAllowed[_ucOrder[i]] && !seen[_ucOrder[i]]) { seen[_ucOrder[i]] = 1; out.push(_ucOrder[i]); }
+    for (i = 0; i < _ucDefaultOrder.length; i++) if (!seen[_ucDefaultOrder[i]]) { seen[_ucDefaultOrder[i]] = 1; out.push(_ucDefaultOrder[i]); }
+    return out;
+  }
+  function _ucSyncStat() {
+    var sy = srvState.sync || {}, bf = srvState.backfill || {};
+    var total = +sy.totalPairs || ALL_PAIRS.length || 29;
+    var nS = typeof sy.syncedCount === "number" ? sy.syncedCount : 0;
+    var ws = !!srvState.wsConnected;
+    var allOk = typeof sy.allSynced === "boolean" ? sy.allSynced : (total > 0 && nS === total && !bf.active);
+    return {
+      txt: "SYNC " + nS + "/" + total,
+      cls: !ws ? "lgSyncDown" : (allOk ? "lgSyncOk" : "lgSyncWarn"),
+      title: "Click: Rescan Now | Live Synced: " + nS + "/" + total + " (" + (allOk ? "ALL LIVE" : (ws ? "SYNCING" : "WS DOWN")) + ") | Hold: Move"
+    };
+  }
+  function _ucApplyLogBtn(btn, info) {
+    if (!btn || !info) return;
+    if (btn.textContent !== info.txt) btn.textContent = info.txt;
+    if (btn.title !== info.title) btn.title = info.title;
+    var wantCls = "ucBtn " + info.cls + (btn.classList.contains("ucDrag") ? " ucDrag" : "");
+    if (btn.className !== wantCls) btn.className = wantCls;
+  }
+  function _ucRender() {
+    var pillEl = document.getElementById("tradePill");
+    if (!pillEl) return;
+    var sc = srvState.scan || {}, logInfo = _ucSyncStat();
+    if (_ucHold || _ucDrag || _ucHasActiveEdit(pillEl)) {
+      _ucApplyLogBtn(document.getElementById("logBtn"), logInfo);
+      return;
+    }
+    var minC = Number(_lpSettingVal("minC")) || sc.minC || 30;
+    var maxC = Number(_lpSettingVal("maxC")) || sc.maxC || minC;
+    var scanInt = Number(_lpSettingVal("scanInt")) || sc.scanInt || 30;
+    var ssMin = Number(_lpSettingVal("ssMin"));
+    if (!Number.isFinite(ssMin)) ssMin = (sc.ssMin !== undefined && sc.ssMin !== null) ? +sc.ssMin : 1200;
+    var r0On = (sc.r0Only !== undefined && sc.r0Only !== null) ? !!sc.r0Only : !!_lpSettingVal("r0Only");
+    var itemMap = {
+      minC: '<button type="button" class="ucBtn' + (_ucErrKey === "minC" ? " ucErr" : "") + '" data-uc-id="minC" data-uc-key="minC" title="Click: Edit Min Cycle | Hold: Move">C' + minC + '</button>',
+      maxC: '<button type="button" class="ucBtn' + (_ucErrKey === "maxC" ? " ucErr" : "") + '" data-uc-id="maxC" data-uc-key="maxC" title="Click: Edit Max Cycle | Hold: Move">C' + maxC + '</button>',
+      scanInt: '<button type="button" class="ucBtn' + (_ucErrKey === "scanInt" ? " ucErr" : "") + '" data-uc-id="scanInt" data-uc-key="scanInt" title="Click: Edit Scan Int | Hold: Move">' + scanInt + 's</button>',
+      ssMin: '<button type="button" class="ucBtn' + (_ucErrKey === "ssMin" ? " ucErr" : "") + '" data-uc-id="ssMin" data-uc-sel="ssMin" title="Click: Select Session | Hold: Move">' + _esc(_ssLbl(ssMin)) + '</button>',
+      r0Only: '<button type="button" class="ucBtn' + (r0On ? " on" : "") + '" data-uc-id="r0Only" data-uc-bool="r0Only" title="Click: Toggle R0 | Hold: Move">R0</button>',
+      log: '<button type="button" id="logBtn" class="ucBtn ' + logInfo.cls + '" data-uc-id="log" data-uc-act="log" title="' + _esc(logInfo.title) + '">' + _esc(logInfo.txt) + '</button>'
+    };
+    var ordered = _ucOrderedIds();
+    var structSig = ordered.join(",") + "|" + minC + "|" + maxC + "|" + scanInt + "|" + ssMin + "|" + (r0On ? 1 : 0) + "|" + (_ucErrKey || "");
+    if (structSig !== _ucSig) {
+      _ucSig = structSig;
+      pillEl.innerHTML = ordered.map(function (id) { return itemMap[id]; }).join("");
+    } else {
+      _ucApplyLogBtn(document.getElementById("logBtn"), logInfo);
+    }
+  }
+
+  var pillEl = document.getElementById("tradePill");
+  if (pillEl) {
+    pillEl.addEventListener("contextmenu", function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest("button[data-uc-id]")) ev.preventDefault();
+    });
+    pillEl.addEventListener("pointerdown", function (ev) {
+      if (ev.button && ev.button !== 0) return;
+      var b = ev.target && ev.target.closest ? ev.target.closest("button[data-uc-id]") : null;
+      if (!b || _ucHasActiveEdit(pillEl)) return;
+      if (_ucHold) clearTimeout(_ucHold.timer);
+      _ucHold = {
+        id: b.getAttribute("data-uc-id"), btn: b, pid: ev.pointerId, x0: ev.clientX, y0: ev.clientY,
+        timer: setTimeout(function () {
+          if (!_ucHold || _ucHold.btn !== b || !b.isConnected) return;
+          _ucDrag = { id: _ucHold.id, btn: b, pid: _ucHold.pid };
+          _ucHold = null;
+          b.classList.add("ucDrag"); pillEl.classList.add("ucReordering");
+          try { pillEl.setPointerCapture(_ucDrag.pid); } catch (e) {}
+          try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) {}
+        }, 260)
+      };
+    });
+    var _ucMoveDrag = function (ev) {
+      if (_ucHold && ev.pointerId === _ucHold.pid) {
+        if (Math.hypot(ev.clientX - _ucHold.x0, ev.clientY - _ucHold.y0) > 10) { clearTimeout(_ucHold.timer); _ucHold = null; }
+        return;
+      }
+      if (!_ucDrag || ev.pointerId !== _ucDrag.pid) return;
+      if (ev.cancelable) ev.preventDefault();
+      var pr = pillEl.getBoundingClientRect();
+      if (ev.clientX < pr.left + 24) pillEl.scrollLeft -= 10;
+      else if (ev.clientX > pr.right - 24) pillEl.scrollLeft += 10;
+      var items = Array.prototype.slice.call(pillEl.querySelectorAll("[data-uc-id]"));
+      if (items.length < 2) return;
+      var curIdx = items.indexOf(_ucDrag.btn);
+      if (curIdx < 0) return;
+      var targetIdx = -1, rFirst = items[0].getBoundingClientRect(), rLast = items[items.length - 1].getBoundingClientRect();
+      if (ev.clientX <= rFirst.left) targetIdx = 0;
+      else if (ev.clientX >= rLast.right) targetIdx = items.length - 1;
+      else {
+        for (var i = 0; i < items.length; i++) {
+          var rc = items[i].getBoundingClientRect();
+          if (ev.clientX >= rc.left && ev.clientX <= rc.right) { targetIdx = i; break; }
+        }
+      }
+      if (targetIdx >= 0 && targetIdx !== curIdx) {
+        if (targetIdx < curIdx) pillEl.insertBefore(_ucDrag.btn, items[targetIdx]);
+        else pillEl.insertBefore(_ucDrag.btn, items[targetIdx].nextSibling);
+        _ucOrder = Array.prototype.slice.call(pillEl.querySelectorAll("[data-uc-id]")).map(function (el) { return el.getAttribute("data-uc-id"); });
+        _ucSaveOrder();
+      }
+    };
+    var _ucEndDrag = function (ev) {
+      if (_ucHold && ev.pointerId === _ucHold.pid) { clearTimeout(_ucHold.timer); _ucHold = null; }
+      if (!_ucDrag || ev.pointerId !== _ucDrag.pid) return;
+      _ucDrag.btn.classList.remove("ucDrag"); pillEl.classList.remove("ucReordering");
+      try { pillEl.releasePointerCapture(_ucDrag.pid); } catch (e) {}
+      _ucDrag = null; _ucSuppressClickUntil = Date.now() + 350; _ucSig = ""; _ucRender();
+    };
+    document.addEventListener("pointermove", _ucMoveDrag, { passive: false });
+    document.addEventListener("pointerup", _ucEndDrag);
+    document.addEventListener("pointercancel", _ucEndDrag);
+    pillEl.addEventListener("click", function (ev) {
+      if (Date.now() < _ucSuppressClickUntil) { ev.preventDefault(); ev.stopPropagation(); return; }
+      var b = ev.target && ev.target.closest ? ev.target.closest("button[data-uc-id]") : null;
+      if (!b) return;
+      var key = b.getAttribute("data-uc-key"), selKey = b.getAttribute("data-uc-sel"), boolKey = b.getAttribute("data-uc-bool"), act = b.getAttribute("data-uc-act");
+      if (key) { _ucStartInline(b, key); return; }
+      if (selKey) { _ucStartSelect(b, selKey); return; }
+      if (boolKey) {
+        var scBool = srvState.scan || {};
+        var curBool = (scBool[boolKey] !== undefined && scBool[boolKey] !== null) ? !!scBool[boolKey] : !!_lpSettingVal(boolKey);
+        var patch = {}; patch[boolKey] = !curBool;
+        srvControl({ action: "set_settings", patch: patch });
+        return;
+      }
+      if (act === "log") { _ls.nextAt = 0; _lsTick(); }
+    });
+  }
+
+  window._ucRender = _ucRender;
+  _ucRender();
+})();
+
+// ── Boot ──
+window.onload = async function () {
+  bootLog("Connecting to server: " + TICK_SERVER);
+  var ok = await pollState();
+  bootLog(ok ? ("Connected — Feed: " + srvState.feedState + " | Pairs: " + ALL_PAIRS.length) : "Server waking up (retrying...)");
+  syncActiveChartPairs();
+  setInterval(pollState, 1000);
+  setInterval(syncActiveChartPairs, 1000);
+  setTimeout(function () {
+    var o = document.getElementById("bootOverlay");
+    if (o) o.style.display = "none";
+  }, ok ? 350 : 1800);
+};
+</script>
+</body>
+</html>
