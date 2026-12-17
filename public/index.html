@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#1C1F2D">
+<meta name="theme-color" content="#E9DFFF">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>WALLSPECTRUM — 29 PAIRS</title>
 <style>
-:root{color-scheme:dark;--bw:1.5px;--k:#1C1F2D;--surf:#2B3040;--surf2:#272A37;--elev:#353A4D;--blue:#026FD3;--up:#2B99FF;--dn:#FF6251;--k-rgb:28,31,45;--up-rgb:43,153,255;--dn-rgb:255,98,81;--sig-up:#0FAF59;--sig-dn:#FF6251;--warn:#FF8A00;--bar-fill:#2B3040;--ac:#FFFFFF;--ln:rgba(255,255,255,.15);--pf-bg:var(--k);--pf-text:#FFFFFF;--pf-mute:rgba(255,255,255,.30);--pf-up:#0FAF59;--pf-dn:#FF6251;}
+:root{color-scheme:light;--bw:1.5px;--k:#F3EEFF;--surf:#E3F0FF;--surf2:#E2F8EA;--elev:#C9BCF5;--blue:#6C5CE7;--up:#3B7BE0;--dn:#8B4FD9;--k-rgb:243,238,255;--up-rgb:59,123,224;--dn-rgb:139,79,217;--sig-up:#0B7A4A;--sig-dn:#7A3FD0;--warn:#A85800;--bar-fill:#E3F0FF;--ac:#2A2550;--ln:rgba(42,37,80,.15);--pf-bg:var(--k);--pf-text:#2A2550;--pf-mute:rgba(42,37,80,.45);--pf-up:#0B7A4A;--pf-dn:#7A3FD0;}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;border-width:var(--bw)!important;}
 html,body{height:100%;height:100dvh;background:var(--k);color:var(--pf-text);font-family:'Roboto Mono',monospace;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-font-smoothing:antialiased;}
 #main-container{height:100%;display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:5px;padding:5px;overflow:hidden;position:relative;background:var(--k);}
@@ -92,6 +92,34 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
   #main-container #wall-finder-pane td:first-child>div>b{flex:0 0 auto;padding-right:2px!important;margin-left:auto;}
   #main-container #wall-finder-pane td:first-child *{font-size:clamp(6px,1.1vh,10px)!important;line-height:1!important;}
 }
+/* Pastel theme: lilac, sky, mint */
+#main-container,#bootOverlay{background:linear-gradient(135deg,#E9DFFF,#DBEDFF 50%,#D8F6E3);}
+#wall-finder-pane{background:transparent;--tb-base:#FFFFFF;--tb-ln:rgba(42,37,80,.12);--tb-gold:#FFC266;}
+.table-col{background:transparent;}
+#main-container #wall-finder-pane .tables-split{border-color:#C9BCF5;background:linear-gradient(180deg,#EEE7FF,#E3F1FF,#E1F8EA);}
+td[colspan]{color:rgba(42,37,80,.65)!important;}
+tr.highlight-gem{--tm:#2A2550;--tq:rgba(42,37,80,.7);--tn:#2A2550;}
+tr.highlight-gem[data-sel="1"]{--tq:rgba(42,37,80,.85);--rt:#2A2550;}
+tr.row-green{--rc:#1F9D63;--rc-rgb:47,191,122;--rt:#0B4F30;}
+tr.row-red{--rc:#8B5CF6;--rc-rgb:155,107,242;--rt:#3B1D80;}
+tr.highlight-gem>td:last-child{text-shadow:none;}
+tr.highlight-gem[data-wpe="MISS"][data-wph="1"]>td:nth-child(4)::after{background:#C9BCF5;color:#2A2550;}
+tr.blankRow:nth-child(3n)>td{background:#E9E0FF;}
+tr.blankRow:nth-child(3n+1)>td{background:#DCEDFF;}
+tr.blankRow:nth-child(3n+2)>td{background:#DAF5E5;}
+tr:not(.highlight-gem):not(.blankRow)>td[colspan]{background:linear-gradient(90deg,#E9E0FF,#DCEDFF,#DAF5E5);box-shadow:inset 0 0 0 var(--bw) #C9BCF5;}
+#rangePill{--ac:#2A2550;--ln:rgba(42,37,80,.15);}
+#tradePill>*{color:#2A2550;}
+#tradePill>:nth-child(3n+1){background:#E4D8FF;}
+#tradePill>:nth-child(3n+2){background:#D3E9FF;}
+#tradePill>:nth-child(3n){background:#D2F3DF;}
+#tradePill>.ucBtn::after{background:rgba(42,37,80,.15);}
+#tradePill>.ucSel option{background:#E3F0FF;color:#2A2550;}
+#tradePill>.ucIn{background:#FFFFFF;color:#2A2550;caret-color:#6C5CE7;-webkit-text-fill-color:#2A2550;}
+#tradePill>.ucBtn.on{color:#FFFFFF;}
+#tradePill>.ucBtn.ucErr{background:#C92A62;color:#FFFFFF;}
+#bootOverlay>div:first-child,#bootLogBox{color:#2A2550;}
+[data-tcc] button{border-color:#C9BCF5!important;}
 </style>
 </head>
 <body>
@@ -166,7 +194,7 @@ var srvState = {
   settingsVersion: 0,
   sync: null
 };
-var PAL = { k: "#1C1F2D", up: "#2B99FF", dn: "#FF6251", sUp: "#0FAF59", sDn: "#FF6251" };
+var PAL = { k: "#F3EEFF", up: "#3B7BE0", dn: "#8B4FD9", sUp: "#0B7A4A", sDn: "#7A3FD0" };
 window._wpTmrMap = {};
 
 function _syncViewParams() {
@@ -1115,7 +1143,7 @@ function _lpSettingVal(key) {
   }, true);
 
   var PRO = { follow: true, fit: false, span: 180, left: 0, yZ: 1, vel: 0, at: 0, view: null, yr: null, yk: "", sm: {}, dir: {}, hover: null, ses: "", g: null, ptr: {}, bLive: null, bSes: null, bs: "", pc: {}, plc: {}, plcN: 0 };
-  var PC = { text: "#FFFFFF", mute: "#73829B", grid: "rgba(115,130,155,.16)", axis: "rgba(255,255,255,.15)", line: "#2B99FF", up: "#0FAF59", dn: "#FF6251", gold: "#FF8A00", ink: "#1C1F2D", panel: "rgba(43,48,64,.94)", btn: "#353A4D" };
+  var PC = { text: "#2A2550", mute: "#66618C", grid: "rgba(108,92,231,.14)", axis: "rgba(42,37,80,.18)", line: "#3B7BE0", up: "#0E8F57", dn: "#8B4FD9", gold: "#B45F00", ink: "#FFFFFF", panel: "rgba(255,255,255,.94)", btn: "#E9E0FF" };
 
   function proSet(kind) {
     PRO.follow = true; PRO.fit = kind === "session"; PRO.span = 180; PRO.yZ = 1; PRO.vel = 0; PRO.yr = null; PRO.view = null; PRO.hover = null;
@@ -1198,7 +1226,9 @@ function _lpSettingVal(key) {
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.setLineDash([]); ctx.globalAlpha = 1; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
-    ctx.fillStyle = "#1C1F2D"; ctx.fillRect(0, 0, W, H);
+    var bgG = ctx.createLinearGradient(0, 0, W, H);
+    bgG.addColorStop(0, "#F1EAFF"); bgG.addColorStop(0.5, "#E8F4FF"); bgG.addColorStop(1, "#E6F9ED");
+    ctx.fillStyle = bgG; ctx.fillRect(0, 0, W, H);
     var sv = function (s, v) { return focus ? v : (v - s.base) / s.base * 100; };
     var i0 = Math.max(sLo, Math.floor(tL)), i1 = Math.min(end, Math.ceil(tR));
     var stp = Math.max(1, Math.floor((i1 - i0) / (focus ? 2600 : Math.max(220, plotW * 0.8))));
@@ -1236,7 +1266,7 @@ function _lpSettingVal(key) {
       sm = PRO.sm[p];
       if (sm === undefined || Math.abs(sm - ap[lr]) > Math.abs(ap[lr]) * 0.004) sm = ap[lr]; else sm += (ap[lr] - sm) * 0.35;
       PRO.sm[p] = sm;
-      sr = { p: p, ap: ap, lr: lr, sm: sm, dir: PRO.dir[p] || 1, base: pc.base, pts: pc.pts, head: lr <= tR && lr >= tL - 2, hx: null, hy: 0, ev: null, name: getPairDisplayName(p), col: focus ? PC.line : "hsl(" + Math.round((Math.max(0, all.indexOf(p)) * 137.508 + 212) % 360) + ",82%,68%)" };
+      sr = { p: p, ap: ap, lr: lr, sm: sm, dir: PRO.dir[p] || 1, base: pc.base, pts: pc.pts, head: lr <= tR && lr >= tL - 2, hx: null, hy: 0, ev: null, name: getPairDisplayName(p), col: focus ? PC.line : "hsl(" + Math.round((Math.max(0, all.indexOf(p)) * 137.508 + 212) % 360) + ",70%,42%)" };
       if (pc.bMn < mn) mn = pc.bMn;
       if (pc.bMx > mx) mx = pc.bMx;
       if (sr.head) { q = sv(sr, sm); sr.ev = q; if (q < mn) mn = q; if (q > mx) mx = q; }
@@ -1261,10 +1291,10 @@ function _lpSettingVal(key) {
     lo = mid - half; hi = mid + half;
     var xOf = function (t) { return x0 + (t - tL) * pps; };
     var yOf = function (v) { return y0 + (1 - (v - lo) / (hi - lo)) * (y1 - y0); };
-    ctx.fillStyle = "rgba(255,255,255,.05)"; ctx.textAlign = "center"; ctx.font = "700 " + (narrow ? 28 : 52) + "px " + MONO;
+    ctx.fillStyle = "rgba(108,92,231,.11)"; ctx.textAlign = "center"; ctx.font = "700 " + (narrow ? 28 : 52) + "px " + MONO;
     ctx.fillText(focus ? getPairDisplayName(fcP) : "ALL MARKETS", x0 + plotW / 2, (y0 + y1) / 2);
     var sx = xOf(sA);
-    if (sx > x0) { ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.fillRect(x0, y0, Math.min(sx, x1) - x0, y1 - y0); }
+    if (sx > x0) { ctx.fillStyle = "rgba(108,92,231,.09)"; ctx.fillRect(x0, y0, Math.min(sx, x1) - x0, y1 - y0); }
     var yRaw = (hi - lo) / Math.max(2, (y1 - y0) / 52), yMag = Math.pow(10, Math.floor(Math.log10(yRaw))), yNr = yRaw / yMag;
     var yst = (yNr <= 1 ? 1 : (yNr <= 2 ? 2 : (yNr <= 5 ? 5 : 10))) * yMag;
     var dec = Math.max(focus ? _pxDec(fcP) : 2, Math.min(6, Math.ceil(-Math.log10(yst) - 1e-9)));
@@ -1294,7 +1324,7 @@ function _lpSettingVal(key) {
       if (XY.length < 4) continue;
       if (focus) {
         ag = ctx.createLinearGradient(0, y0, 0, y1);
-        ag.addColorStop(0, "rgba(0,114,208,.45)"); ag.addColorStop(0.55, "rgba(0,106,205,.18)"); ag.addColorStop(1, "rgba(0,114,208,0)");
+        ag.addColorStop(0, "rgba(155,107,242,.38)"); ag.addColorStop(0.55, "rgba(59,123,224,.18)"); ag.addColorStop(1, "rgba(47,191,122,.06)");
         ctx.beginPath(); ctx.moveTo(XY[0], y1);
         for (k = 0; k < XY.length; k += 2) ctx.lineTo(XY[k], XY[k + 1]);
         ctx.lineTo(XY[XY.length - 2], y1); ctx.closePath(); ctx.fillStyle = ag; ctx.fill();
@@ -1419,7 +1449,7 @@ function _lpSettingVal(key) {
         ctx.fillStyle = PC.ink; ctx.fillText(lT, lAx + 4, lCy + 0.5);
       }
     }
-    ctx.fillStyle = "rgba(39,42,55,.96)"; ctx.fillRect(0, y1, W, H - y1);
+    ctx.fillStyle = "rgba(227,240,255,.96)"; ctx.fillRect(0, y1, W, H - y1);
     proLine(ctx, 0, y1 + 0.5, W, y1 + 0.5, PC.axis);
     ctx.fillStyle = PC.mute; ctx.font = "600 10px " + MONO; ctx.textAlign = "center";
     for (k = 0; k < xl.length; k++) if (xl[k].x > 26 && xl[k].x < x1 - 14) ctx.fillText(tcFmt(xl[k].t, tst < 60), xl[k].x, y1 + 11.5);
@@ -1429,10 +1459,10 @@ function _lpSettingVal(key) {
       proChip(ctx, Math.max(34, q), y1 + 11, tcFmt(nowS, true), "#FFFFFF", "#026FD3");
     }
     var hg = ctx.createLinearGradient(0, 0, 0, y0);
-    hg.addColorStop(0, "rgba(43,48,64,.96)"); hg.addColorStop(1, "rgba(28,31,45,.72)");
+    hg.addColorStop(0, "rgba(233,224,255,.96)"); hg.addColorStop(1, "rgba(218,245,229,.85)");
     ctx.fillStyle = hg; ctx.fillRect(0, 0, W, y0 - 4);
     var title = focus ? getPairDisplayName(fcP) : (narrow ? "ALL" : "ALL MARKETS"), hx = 10;
-    ctx.textAlign = "left"; ctx.font = "700 " + (narrow ? 12 : 15) + "px " + MONO; ctx.fillStyle = "#FFFFFF";
+    ctx.textAlign = "left"; ctx.font = "700 " + (narrow ? 12 : 15) + "px " + MONO; ctx.fillStyle = PC.text;
     ctx.fillText(title, hx, 15); hx += ctx.measureText(title).width + 8;
     if (focus) {
       title = ser[0].ap[ser[0].lr].toFixed(_pxDec(fcP));
@@ -1449,23 +1479,23 @@ function _lpSettingVal(key) {
     };
     if (focus && stat) {
       chip2((stat.up ? "▲ BUY " : "▼ SELL ") + stat.sg.type + " C" + stat.sg.c + " R" + stat.sg.r + " X" + stat.sg.s1, "#FFFFFF", stat.up ? PC.up : PC.dn);
-      chip2("✓ " + stat.w + "  ✗ " + stat.l, "#FFFFFF", PC.panel, stat.w >= stat.l ? PC.up : PC.dn);
+      chip2("✓ " + stat.w + "  ✗ " + stat.l, PC.text, PC.panel, stat.w >= stat.l ? PC.up : PC.dn);
     }
     chip2(PRO.follow ? "● LIVE" : "◂ HISTORY " + tcFmt(Math.max(0, tL), true), PRO.follow ? PC.up : PC.gold, PC.panel, PRO.follow ? PC.up : PC.gold);
-    chip2("S" + _ssSel + "  " + tcFmt(sA) + " - " + tcFmt(Math.min(86400, SB.b - 1)), PC.text, PC.panel, "rgba(255,255,255,.15)");
+    chip2("S" + _ssSel + "  " + tcFmt(sA) + " - " + tcFmt(Math.min(86400, SB.b - 1)), PC.text, PC.panel, PC.axis);
     var bs = (PRO.follow ? "L" : "H") + (PRO.fit ? "F" : "");
     if (PRO.bs !== bs && PRO.bLive && PRO.bSes) {
       PRO.bs = bs;
       PRO.bLive.style.background = PRO.follow ? PC.btn : PC.gold; PRO.bLive.style.color = PRO.follow ? PC.text : PC.ink;
-      PRO.bSes.style.background = PRO.fit ? "#026FD3" : PC.btn; PRO.bSes.style.color = "#FFFFFF";
+      PRO.bSes.style.background = PRO.fit ? "#6C5CE7" : PC.btn; PRO.bSes.style.color = PRO.fit ? "#FFFFFF" : PC.text;
     }
     var hv = PRO.hover;
     if (hv && !PRO.g && hv.x >= x0 && hv.x <= x1 && hv.y >= y0 && hv.y <= y1) {
-      proLine(ctx, hv.x, y0, hv.x, y1, "#FFFFFF", [3, 3], 0.5);
-      proLine(ctx, x0, hv.y, x1, hv.y, "#FFFFFF", [3, 3], 0.5);
+      proLine(ctx, hv.x, y0, hv.x, y1, PC.text, [3, 3], 0.5);
+      proLine(ctx, x0, hv.y, x1, hv.y, PC.text, [3, 3], 0.5);
       q = tL + (hv.x - x0) / pps;
-      proChip(ctx, Math.max(34, hv.x), y1 + 11, tcFmt(Math.max(0, q), true), PC.ink, "#FFFFFF");
-      if (focus) proChip(ctx, x1 + 3, hv.y, (lo + (1 - (hv.y - y0) / (y1 - y0)) * (hi - lo)).toFixed(_pxDec(fcP)), PC.ink, "#FFFFFF", "left");
+      proChip(ctx, Math.max(34, hv.x), y1 + 11, tcFmt(Math.max(0, q), true), PC.ink, PC.text);
+      if (focus) proChip(ctx, x1 + 3, hv.y, (lo + (1 - (hv.y - y0) / (y1 - y0)) * (hi - lo)).toFixed(_pxDec(fcP)), PC.ink, PC.text, "left");
       else {
         var near = null, nd = 14, hi2 = Math.min(end, Math.max(i0, Math.round(q)));
         for (i = 0; i < ser.length; i++) {
@@ -1480,7 +1510,7 @@ function _lpSettingVal(key) {
         }
       }
     }
-    ctx.strokeStyle = "#353A4D"; ctx.lineWidth = 1; ctx.globalAlpha = 1;
+    ctx.strokeStyle = "#C9BCF5"; ctx.lineWidth = 1; ctx.globalAlpha = 1;
     bxRR(ctx, 1, 1, W - 2, H - 2, 12); ctx.stroke();
     ctx.restore();
   }
@@ -1617,7 +1647,7 @@ function _lpSettingVal(key) {
     try {
       pd.documentElement.style.setProperty("--k", PAL.k);
       pd.documentElement.style.setProperty("--up", PAL.up);
-      pd.documentElement.style.setProperty("--bar-fill", "#2B3040");
+      pd.documentElement.style.setProperty("--bar-fill", "#E3F0FF");
     } catch (e1) {}
     if (!pd.getElementById("hideDevCtl")) {
       var hs = pd.createElement("style");
@@ -1637,6 +1667,10 @@ function _lpSettingVal(key) {
       ps.textContent = ":root{--bar:0px!important;}#bar{left:auto!important;right:5px!important;bottom:5px!important;width:clamp(180px,26vw,320px)!important;height:30px!important;padding:0!important;gap:0!important;flex-direction:row!important;background:#2B3040!important;border:0!important;border-left:var(--bw,1.5px) solid rgba(255,255,255,.15)!important;border-radius:0 12px 12px 0!important;box-shadow:none!important;overflow:hidden!important;}#bar .row{flex:1 1 auto!important;gap:0!important;min-width:0!important;align-items:stretch!important;}#ins{height:30px!important;border:0!important;border-radius:0!important;background:#2B3040!important;color:#FFFFFF!important;caret-color:#2B99FF!important;-webkit-text-fill-color:#FFFFFF!important;font-size:11px!important;font-weight:600!important;padding:0 8px!important;}#ins::placeholder{color:rgba(255,255,255,.50)!important;opacity:1!important;}#bar button{height:30px!important;min-width:30px!important;padding:0 6px!important;border:0!important;border-left:var(--bw,1.5px) solid rgba(255,255,255,.15)!important;border-radius:0!important;background:#353A4D!important;font-size:11px!important;font-weight:600!important;color:#FFFFFF!important;}#bar button *{color:#FFFFFF!important;font-size:11px!important;font-weight:600!important;}#toast,#pop{bottom:42px!important;}";
       pd.head.appendChild(ps);
     }
+    var th = pd.getElementById("pastelBar") || pd.createElement("style");
+    th.id = "pastelBar";
+    th.textContent = "#bar{background:#E3F0FF!important;border-left-color:#C9BCF5!important;}#ins{background:#E3F0FF!important;color:#2A2550!important;-webkit-text-fill-color:#2A2550!important;caret-color:#6C5CE7!important;}#ins::placeholder{color:rgba(42,37,80,.55)!important;-webkit-text-fill-color:rgba(42,37,80,.55)!important;}#bar button{background:#D2F3DF!important;border-left-color:#C9BCF5!important;color:#2A2550!important;}#bar button *{color:#2A2550!important;}";
+    pd.head.appendChild(th);
     var ms = document.createElement("style");
     ms.id = "mergeBarCtlIn";
     ms.textContent = "#rangePill{align-self:flex-start!important;width:calc(100% - clamp(180px,26vw,320px) + 1px)!important;border:0!important;border-radius:12px 0 0 12px!important;}#tradePill,#tradePill>*{height:30px!important;}";
