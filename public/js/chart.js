@@ -63,7 +63,7 @@ if (!inChartOrTbl) return;
 tcDraw();
 }, true);
 var PRO = { follow: true, fit: false, span: 180, left: 0, yZ: 1, vel: 0, at: 0, view: null, yr: null, yk: "", sm: {}, dir: {}, hover: null, ses: "", g: null, ptr: {}, bLive: null, bSes: null, bs: "", pc: {}, plc: {}, plcN: 0 };
-var PC = { bg: "#EEF2F6", bar: "rgba(238,242,246,.96)", text: "#1E293B", mute: "#64748B", grid: "rgba(15,23,42,.07)", axis: "rgba(15,23,42,.20)", line: "#0369A1", up: "#15803D", dn: "#DC2626", gold: "#B45309", ink: "#FFFFFF", panel: "rgba(255,255,255,.94)", btn: "#E2E8F0", border: "rgba(15,23,42,.14)" };
+var PC = { bg: "#181D25", bar: "rgba(24,29,37,.96)", text: "#D5DBE3", mute: "#8B96A5", grid: "rgba(203,213,225,.07)", axis: "rgba(203,213,225,.22)", line: "#5BB4DC", up: "#5CBF84", dn: "#E8797C", gold: "#D6A35C", ink: "#12161C", panel: "rgba(30,36,45,.94)", btn: "#272F3A", border: "rgba(203,213,225,.14)" };
 function proSet(kind) {
 PRO.follow = true; PRO.fit = kind === "session"; PRO.span = 180; PRO.yZ = 1; PRO.vel = 0; PRO.yr = null; PRO.view = null; PRO.hover = null;
 }
