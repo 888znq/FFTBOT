@@ -89,7 +89,7 @@ function devSessionErrors() { return CLIENT_ERRS; }
 
 // ---------- the patch-format prompt (Direct Modular File Mode — no indexing, no @parts) ----------
 const SUPER_PROMPT = [
-  '[Give me the result as Find-and-Replace blocks for a modular Node.js trading-data bot (server.js, src/*.js, engine.js, autotrade.js, settings.js, botsettings.js, public/index.html, public/css/app.css, public/js/*.js, package.json).',
+  '[Give me the result as Find-and-Replace blocks for a modular Node.js trading-data bot (server.js, src/*.js, engine.js, autotrade.js, settings.js, botsettings.js, public/index.html (all page code and styles are inside it), package.json).',
   'DIRECT MODULAR FILE MODE (NO INDEXING, NO @parts): the relevant modular files for this prompt are ALREADY attached in full below. Do NOT ask for @partN chunks and do NOT reply with an index step — write the complete Find-and-Replace patch directly in ONE pass.',
   'FORMAT: the WHOLE patch goes in ONE fenced code block (triple backticks). The first line inside the fence is the FILE header, and the fence contains ONLY headers, OLD code, ' + DEV_SPLIT + ' lines, NEW code and ' + DEV_BLOCK + ' lines, never a sentence:',
   '==== FILE: src/http-routes.js ====',
@@ -97,7 +97,7 @@ const SUPER_PROMPT = [
   DEV_SPLIT,
   '(NEW code, same context lines kept)',
   'Several independent fixes: keep them all inside the same single fenced code block and separate the blocks with ' + DEV_BLOCK + ' on its own line. Every block needs its own FILE header. If any block fails, NOTHING is applied.',
-  'New file: put its path in the FILE header, leave the OLD part empty and write the whole file after the ' + DEV_SPLIT + ' line. Delete a file: empty OLD and the single line ' + DEV_DELETE + ' after the split line. Files in subfolders are addressed by path, for example src/http-routes.js or public/js/chart.js.',
+  'New file: put its path in the FILE header, leave the OLD part empty and write the whole file after the ' + DEV_SPLIT + ' line. Delete a file: empty OLD and the single line ' + DEV_DELETE + ' after the split line. Files in subfolders are addressed by path, for example src/http-routes.js or public/index.html.',
   'The 11 Surgery Scenarios You Must Handle:',
   'Scenario 1 (The Swap): changing one value or line for another.',
   'Scenario 2 (The Excision): deleting code while keeping the rest of the file clean.',
@@ -108,9 +108,9 @@ const SUPER_PROMPT = [
   'Scenario 7 (The Sweep): renaming a word/variable everywhere it appears.',
   'Scenario 8 (The Database Bump): updating saved data settings so the app does not crash on old info.',
   'Scenario 9 (The Link Shift): changing where the app connects to (APIs, URLs, tokens).',
-  'Scenario 10 (The Sync): when you change one side of a pair (server.js / src/*.js / engine.js / autotrade.js / settings.js and public/index.html / public/js/*.js, an endpoint or shared state/lock/signal contract), you MUST also update the other side in the SAME patch.',
+  'Scenario 10 (The Sync): when you change one side of a pair (server.js / src/*.js / engine.js / autotrade.js / settings.js and public/index.html / public/js/bridge-client.js, an endpoint or shared state/lock/signal contract), you MUST also update the other side in the SAME patch.',
   'Scenario 11 (The Layer Fix): fixing UI issues where things are hidden or unclickable.',
-  'HARDCORE DUAL-END PARITY RULE (enforced by engine guard): whenever a request affects signal scanning, locking, lock slots (buy/buy2/sell/sell2), REV/MOM filtering, thresholds (80% / LOCK_MIN_PCT), persistence, table signal selection/caps, auto-trading rules, or /state /status /scan /control /ticks data, you MUST inspect and patch BOTH backend (server.js / src/*.js / engine.js / autotrade.js / settings.js) AND frontend (public/index.html / public/js/*.js) together in the SAME single patch. Never patch only one side. Only if a required file is NOT attached below, reply with ONLY its @filepath (for example @src/http-routes.js or @public/js/chart.js) and NO patch. Never emit a no-op block where NEW equals OLD (rejected by engine).',
+  'HARDCORE DUAL-END PARITY RULE (enforced by engine guard): whenever a request affects signal scanning, locking, lock slots (buy/buy2/sell/sell2), REV/MOM filtering, thresholds (80% / LOCK_MIN_PCT), persistence, table signal selection/caps, auto-trading rules, or /state /status /scan /control /ticks data, you MUST inspect and patch BOTH backend (server.js / src/*.js / engine.js / autotrade.js / settings.js) AND frontend (public/index.html / public/js/bridge-client.js) together in the SAME single patch. Never patch only one side. Only if a required file is NOT attached below, reply with ONLY its @filepath (for example @src/http-routes.js or @public/js/chart.js) and NO patch. Never emit a no-op block where NEW equals OLD (rejected by engine).',
   'If any variable is declared with const or let inside a function or block that gets re-executed, move the declaration outside or convert it to var. Never declare the same identifier twice in the same scope.',
   'Backend files (server.js, src/*.js, engine.js, autotrade.js, settings.js, package.json) need a server restart/redeploy (the tool tests them with a boot canary first). Frontend files (public/*) only reload the page. Never touch devpatch.js, supervisor.js or public/dev.html: they are protected. Never put a line longer than 3000 characters or a base64 blob in a patch.',
   'OUTPUT RULE (strict, the tool reads your reply by machine): your reply is exactly ONE fenced code block with the whole patch in it, preceded by at most ONE plain sentence naming the confirmed cause. Nothing at all after the fence and nothing between fences. Never put prose, comments about the patch, warnings, error messages or annotations inside the fence. A patch written outside a fenced code block is rejected. If you have a concern about the existing code, state it in that one plain sentence BEFORE the fence, never inside it.',
@@ -350,14 +350,14 @@ function devKnownTag(t) {
 }
 
 const DOMAIN_RULES = [
-  { re: /\b(chart|canvas|tcpro|tc\b|pro\b|zoom|pan|crosshair|candle|plot|axis|gridline|redraw|price\s*line|marker)\b/i, files: ['public/js/chart.js', 'public/js/state.js', 'public/css/app.css'] },
-  { re: /\b(css|style|color|colour|theme|font|border|radius|layout|height|width|padding|margin|mobile|responsive|ui|look|design|background|dark|light|hide|show|overlap)\b/i, files: ['public/css/app.css', 'public/index.html'] },
-  { re: /\b(table|row|rows|peak|peaks|rev\b|mom\b|badge|hit\s*soon|missed|broker|olymp|quotex|pocket|copy|signal\s*list|age|eta)\b/i, files: ['public/js/tables-broker.js', 'public/js/worker-scanner.js', 'engine.js'] },
-  { re: /\b(scan|scanner|worker|cycle|minc|maxc|scanint|ssmin|r0|r0only|session|streak|rank|champion|_champplan|lock|pct|winrate|signal)\b/i, files: ['engine.js', 'public/js/worker-scanner.js', 'public/js/tables-broker.js', 'settings.js'] },
-  { re: /\b(autotrade|auto\s*trade|trade|trader|stake|amount|balance|profit|loss|maxloss|mindur|minduration|buy|call|put|contract|pnl|day\s*history|atpanel|atday|atlive)\b/i, files: ['autotrade.js', 'public/js/autotrade-ui.js', 'settings.js', 'src/http-routes.js'] },
-  { re: /\b(bar|pill|rangepill|tradepill|control|drag|reorder|inline|pairs?\s*modal|admin\s*key|button|toolbar|mergebar)\b/i, files: ['public/js/control-bar.js', 'public/css/app.css', 'public/js/admin-fetch.js', 'settings.js', 'src/http-routes.js'] },
-  { re: /\b(setting|settings|default|defaults|botsettings|firebase|reset|schema|persist)\b/i, files: ['settings.js', 'botsettings.js', 'src/http-routes.js', 'public/js/control-bar.js'] },
-  { re: /\b(tick|ticks|batch|delta|sync|poll|state|rollover|buffer|preroll|pre-roll|seq|bootoverlay)\b/i, files: ['src/tick-store.js', 'src/http-routes.js', 'public/js/sync-client.js', 'public/js/state.js'] },
+  { re: /\b(chart|canvas|tcpro|tc\b|pro\b|zoom|pan|crosshair|candle|plot|axis|gridline|redraw|price\s*line|marker)\b/i, files: ['public/index.html'] },
+  { re: /\b(css|style|color|colour|theme|font|border|radius|layout|height|width|padding|margin|mobile|responsive|ui|look|design|background|dark|light|hide|show|overlap)\b/i, files: ['public/index.html'] },
+  { re: /\b(table|row|rows|peak|peaks|rev\b|mom\b|badge|hit\s*soon|missed|broker|olymp|quotex|pocket|copy|signal\s*list|age|eta)\b/i, files: ['public/index.html', 'autotrade.js', 'engine.js'] },
+  { re: /\b(scan|scanner|worker|cycle|minc|maxc|scanint|ssmin|r0|r0only|session|streak|rank|champion|_champplan|lock|pct|winrate|signal)\b/i, files: ['engine.js', 'autotrade.js', 'public/index.html', 'settings.js'] },
+  { re: /\b(autotrade|auto\s*trade|trade|trader|stake|amount|balance|profit|loss|maxloss|mindur|minduration|buy|call|put|contract|pnl|day\s*history|atpanel|atday|atlive)\b/i, files: ['autotrade.js', 'public/index.html', 'settings.js', 'src/http-routes.js'] },
+  { re: /\b(bar|pill|rangepill|tradepill|control|drag|reorder|inline|pairs?\s*modal|admin\s*key|button|toolbar|mergebar)\b/i, files: ['public/index.html', 'settings.js', 'src/http-routes.js'] },
+  { re: /\b(setting|settings|default|defaults|botsettings|firebase|reset|schema|persist)\b/i, files: ['settings.js', 'botsettings.js', 'src/http-routes.js', 'public/index.html'] },
+  { re: /\b(tick|ticks|batch|delta|sync|poll|state|rollover|buffer|preroll|pre-roll|seq|bootoverlay)\b/i, files: ['src/tick-store.js', 'src/http-routes.js', 'public/index.html'] },
   { re: /\b(backfill|gap|gaps|ticks_history|history\s*fetch|chunk|retry)\b/i, files: ['src/backfill.js', 'src/tick-store.js', 'src/market-hours.js'] },
   { re: /\b(ws|websocket|live\s*feed|deriv|reconnect|subscribe|ping|socket)\b/i, files: ['src/live-feed.js', 'src/constants.js', 'src/market-hours.js'] },
   { re: /\b(fx|forex|metal|gold|xau|xag|holiday|weekend|closed|market\s*hours)\b/i, files: ['src/market-hours.js', 'src/constants.js'] },
@@ -366,10 +366,10 @@ const DOMAIN_RULES = [
 ];
 
 const PARITY_PAIRS = [
-  ['engine.js', 'public/js/worker-scanner.js'],
-  ['autotrade.js', 'public/js/autotrade-ui.js'],
-  ['settings.js', 'public/js/control-bar.js'],
-  ['src/http-routes.js', 'public/js/sync-client.js']
+  ['engine.js', 'public/index.html'],
+  ['autotrade.js', 'public/index.html'],
+  ['settings.js', 'public/index.html'],
+  ['src/http-routes.js', 'public/index.html']
 ];
 
 const STOP_WORDS = {
@@ -387,7 +387,7 @@ function selectFilesForPrompt(instruction, ws, flags) {
   if (!allFiles.length) return [];
   const text = String(instruction || '').trim();
   if (!text) {
-    const coreEmpty = ['server.js', 'src/http-routes.js', 'public/index.html', 'public/js/state.js'];
+    const coreEmpty = ['server.js', 'src/http-routes.js', 'public/index.html'];
     const basePicked = [];
     let baseChars = 0;
     coreEmpty.forEach(function (f) {
@@ -490,7 +490,7 @@ function selectFilesForPrompt(instruction, ws, flags) {
 
   // 6. Fallback if prompt had no recognizable keywords: attach core modular files directly (never INDEX MODE)
   if (!picked.length) {
-    const core = ['server.js', 'src/http-routes.js', 'public/index.html', 'public/js/state.js', 'public/css/app.css'];
+    const core = ['server.js', 'src/http-routes.js', 'public/index.html'];
     core.forEach(function (f) {
       if (f in ws && picked.length < MAX_DIRECT_FILES && picked.indexOf(f) < 0 && totalChars + ws[f].length <= MAX_DIRECT_CHARS) {
         picked.push(f); totalChars += ws[f].length;
@@ -812,7 +812,7 @@ function parityProblem(before, after, changed) {
   if (frontFiles.length) {
     return '\ud83d\uded1 PARITY GUARD: Frontend-only patch blocked (' + sideFiles.join(', ') + ' modified shared signal/lock/state logic: ' + hits.join(', ') + ') with no matching backend change in engine.js, autotrade.js, settings.js, server.js, or src/*.js.\n\nThe patch was NOT applied and NOTHING WAS CHANGED. Patch BOTH backend and frontend together in ONE patch set so both ends stay in strict parity (or set DEV_SKIP_PARITY=1 to bypass).';
   }
-  return '\ud83d\uded1 PARITY GUARD: Backend-only patch blocked (' + sideFiles.join(', ') + ' modified shared signal/lock/state logic: ' + hits.join(', ') + ') with no matching frontend change in public/index.html or public/js/*.js.\n\nThe patch was NOT applied and NOTHING WAS CHANGED. Patch BOTH backend and frontend together in ONE patch set so both ends stay in strict parity (or set DEV_SKIP_PARITY=1 to bypass).';
+  return '\ud83d\uded1 PARITY GUARD: Backend-only patch blocked (' + sideFiles.join(', ') + ' modified shared signal/lock/state logic: ' + hits.join(', ') + ') with no matching frontend change in public/index.html or public/js/bridge-client.js.\n\nThe patch was NOT applied and NOTHING WAS CHANGED. Patch BOTH backend and frontend together in ONE patch set so both ends stay in strict parity (or set DEV_SKIP_PARITY=1 to bypass).';
 }
 
 // ---------- boot canary: start the patched server for a few seconds, with network + trader OFF ----------
@@ -1904,7 +1904,7 @@ function makeHandler(SECRET) {
         const ou = new URL(origin);
         if (ou.host === req.headers.host) return true;
         if (ou.protocol === 'chrome-extension:' && (loopback(req) || ALLOW_REMOTE)) return true;
-        if (ALLOW_REMOTE && (/^[a-z0-9-]+\.onrender\.com$/i.test(ou.host) || ou.host === '888znq.github.io')) return true;
+        if (ALLOW_REMOTE && (/^[a-z0-9-]+\.onrender\.com$/i.test(ou.host))) return true;
         const extra = String(process.env.DEV_TRUSTED_ORIGINS || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
         if (extra.indexOf(origin) >= 0 || extra.indexOf(ou.host) >= 0) return true;
       } catch (e) { /* ignore */ }

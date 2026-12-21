@@ -22,7 +22,7 @@ exports.create = function ({ pairs, log, settings, data }) {
   const virt = [], vpend = [];
   const self = {};
   const ctx = vm.createContext({ self, allPairData: {}, _preRoll: {}, currentStartTsUtc: 0, _ssMin: 1440, _ssSel: 1 });
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "engine.js"), "utf8").replace(/\bLV\s*=\s*\d+/, "LV = 1") + "\n_lsWorkerMain();", ctx);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "engine.js"), "utf8") + "\n_lsWorkerMain();", ctx);
   self.postMessage = m => { if (m.ok) res = m; else log("SCAN_ERR", m.err); };
 
   const day0 = () => Math.floor(Date.now() / 86400000) * 86400;

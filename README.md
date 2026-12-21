@@ -17,7 +17,7 @@
 - `DEV_SECRET` 16+ characters, for the patch tool at `/dev`
 - `GH_TOKEN`, `GH_REPO` (owner/repo), `GH_BRANCH` so patches survive redeploys
 
-`engine.js` is a copy of the UI's scan logic: change both together.
+`engine.js` is a copy of the scan logic inside `public/index.html`: change both together.
 
 ## Modular Structure
 - `server.js` — thin entrypoint wiring config, devpatch, settings, autotrade, and `src/*`
@@ -28,16 +28,7 @@
 - `src/live-feed.js` — Deriv live tick WebSocket with auto-reconnect and resubscribe
 - `src/monitor-page.js` — `/monitor` server diagnostics HTML page
 - `src/http-routes.js` — HTTP API routes (`/control`, `/state`, `/ticks-batch`, `/ticks`, `/status`, `/trade`, `/ping`, `/monitor`) and cached static serving for `public/`
-- `public/index.html` — slim dashboard shell
-- `public/css/app.css` — dashboard styles
-- `public/js/admin-fetch.js` — `x-admin-key` fetch interceptor and DPI hairline border helper
-- `public/js/state.js` — shared state, tick buffers, pair formatting helpers, `/control` client
-- `public/js/worker-scanner.js` — Web Worker pool scanner (`_lsWorkerMain`) and ranking/merge engine
-- `public/js/sync-client.js` — `/state` poller and binary delta/full `/ticks-batch` decoder
-- `public/js/tables-broker.js` — signal table renderer, broker bridge, champion plan, age refresher
-- `public/js/chart.js` — interactive canvas chart (`TC` / `PRO`) with pan/zoom and markers
-- `public/js/control-bar.js` — `/dev` toolbar merge, unified bottom pill bar, inline editors, pairs modal
-- `public/js/autotrade-ui.js` — live trade panel, day history modal, trade polling, `window.onload` boot
+- `public/index.html` - the whole dashboard (HTML, styles and scripts), served at `/` on Render
 
 ## Cloud Thin-Bridge WebSocket (`/ws-bridge`)
 - Optional env var: `BRIDGE_SECRET` (shared secret sent via `x-bridge-secret` header or `?token=` query param). If unset, `/ws-bridge` accepts connections openly.

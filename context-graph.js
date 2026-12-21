@@ -38,7 +38,6 @@ const IGNORE_FILES = new Set([
 const INDEXABLE_EXT_RE = /\.(js|mjs|cjs|html|htm|css|json|md)$/i;
 
 const SHARED_STATE_FILES = new Set([
-  'public/js/state.js',
   'settings.js',
   'botsettings.js',
   'src/constants.js'
