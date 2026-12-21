@@ -24,7 +24,7 @@ return (n > 0 ? "+" : "") + n.toFixed(2);
 }
 function pnlColor(v) {
 var n = Math.round((+v || 0) * 100) / 100;
-return n < 0 ? "var(--sig-dn)" : (n > 0 ? "var(--sig-up)" : "#FFFFFF");
+return n < 0 ? "var(--sig-dn)" : (n > 0 ? "var(--sig-up)" : "var(--pf-text)");
 }
 function getDaySessions() {
 var now = Math.floor(Date.now() / 1000), day = Math.floor(now / 86400), day0 = day * 86400;
