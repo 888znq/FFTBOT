@@ -22,7 +22,7 @@ exports.create = function ({ pairs, log, settings, data }) {
   const virt = [], vpend = [];
   const self = {};
   const ctx = vm.createContext({ self, allPairData: {}, _preRoll: {}, currentStartTsUtc: 0, _ssMin: 1440, _ssSel: 1 });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, "engine.js"), "utf8") + "\n_lsWorkerMain();", ctx);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "engine.js"), "utf8").replace(/\bLV\s*=\s*\d+/, "LV = 1") + "\n_lsWorkerMain();", ctx);
   self.postMessage = m => { if (m.ok) res = m; else log("SCAN_ERR", m.err); };
 
   const day0 = () => Math.floor(Date.now() / 86400000) * 86400;
@@ -50,9 +50,60 @@ exports.create = function ({ pairs, log, settings, data }) {
   };
   const inFlight = () => busy.size > 0 || today().some(t => t.status === "OPEN" && Date.now() / 1000 < t.exp + 600);
   const open = p => today().some(t => t.sym === p && t.status === "OPEN" && Date.now() / 1000 < t.exp + 30);
-  const lowPay = x => { const q = pays.get(x.pair); return !!q && q.type === (ctx._isBuyDir(x) ? "CALL" : "PUT") && q.pct !== null && q.pct < minPay(); };
+    const lowPay = x => { const q = pays.get(x.pair); return !!q && Date.now() - q.at < 60000 && q.type === (ctx._isBuyDir(x) ? "CALL" : "PUT") && q.pct !== null && q.pct < minPay(); };
   const heldSlots = () => [slots.REV, slots.MOM].filter(Boolean).sort(ctx._lsPbRank);
   const freshFire = (pl, day, now) => !!pl && pl.kind === "FIRED" && now - (day + pl.idx) <= MAX_AGE;
+    const isX1X2 = x => !!x && Number(x.s1) === 1 && Number(x.s2) === 2;
+  // Locks at most 4 signals: the #1 of each global bucket (REV-R, REV-G, MOM-R, MOM-G), picked from each pair's single best signal.
+  const bucketOf = s => (s.type === "MOM" ? "MOM" : "REV") + (s.col === "G" ? "G" : "R");
+  function armPairs(day, now) {
+    const ok = cfg().pairs;
+    for (const [p, s] of pairLocks) {
+      if (s.until) {
+        if (now >= s.until && !busy.has(p) && !open(p)) pairLocks.delete(p);
+        continue;
+      }
+      const pl = ctx._champPlan(s);
+      if (!isX1X2(s) || lowPay(s) || !ok.includes(p)) pairLocks.delete(p);
+      else if (freshFire(pl, day, now)) s.until = day + pl.idx + Number(s.c);
+      else if (pl && pl.kind !== "FUT") pairLocks.delete(p);
+    }
+    // Pinned locks (box running, or trade in flight / pending settlement) keep their pair and their bucket slot.
+    const pinned = new Set(), taken = new Set();
+    for (const [p, s] of pairLocks) if (s.until || busy.has(p) || open(p)) { pinned.add(p); taken.add(bucketOf(s)); }
+    // Stage 1: one overall best signal per pair (any type / colour), ranked with _lsPbRank.
+    const pool = res && Array.isArray(res.cand) ? res.cand : [];
+    const cands = [];
+    for (const x of pool) {
+      if (!(x.c > 0) || !isX1X2(x) || !ok.includes(x.pair) || lowPay(x) || pinned.has(x.pair)) continue;
+      if (now < (locks.get(x.pair) || 0) || busy.has(x.pair) || open(x.pair)) continue;
+      const pl = ctx._champPlan(x), fired = freshFire(pl, day, now);
+      if (fired || (pl && pl.kind === "FUT")) cands.push({ x, pl, fired, held: false });
+    }
+    for (const [p, s] of pairLocks) if (!pinned.has(p)) cands.push({ x: s, pl: null, fired: false, held: true });
+    cands.sort((a, b) => ctx._lsPbRank(a.x, b.x));
+    const perPair = new Map();
+    for (const e of cands) if (!perPair.has(e.x.pair)) perPair.set(e.x.pair, e);
+    // Stage 2: #1 of each global bucket (max 4); empty buckets stay empty, no secondary pulls.
+    const win = new Map();
+    for (const e of perPair.values()) {
+      const b = bucketOf(e.x);
+      if (!taken.has(b) && !win.has(b)) win.set(b, e);
+    }
+    const keep = new Set([...win.values()].map(e => e.x.pair));
+    for (const p of [...pairLocks.keys()]) if (!pinned.has(p) && !keep.has(p)) pairLocks.delete(p);
+    for (const e of win.values()) {
+      if (e.held) continue;
+      pairLocks.set(e.x.pair, Object.assign({}, e.x, { since: now }, e.fired ? { until: day + e.pl.idx + Number(e.x.c) } : null));
+    }
+    // Hard cap: never more than 4 locks (evict worst non-pinned first).
+    if (pairLocks.size > 4) {
+      for (const s of [...pairLocks.values()].sort(ctx._lsPbRank).reverse()) {
+        if (pairLocks.size <= 4) break;
+        if (!s.until && !busy.has(s.pair) && !open(s.pair)) pairLocks.delete(s.pair);
+      }
+    }
+  }
   // One locked REV and one locked MOM signal: held until its box ends, or until it can no longer fire.
   function holdSlots(day, now) {
     const ok = cfg().pairs, types = ["REV", "MOM"];
@@ -65,11 +116,12 @@ exports.create = function ({ pairs, log, settings, data }) {
       }
       const pl = ctx._champPlan(s);
       if (lowPay(s)) { cooled.set(s.pair + "|" + ctx._isBuyDir(s), now + 60); slots[type] = null; }
-      else if (!ok.includes(s.pair)) slots[type] = null;
+            else if (!ok.includes(s.pair)) slots[type] = null;
+      else if (![ "c", "r", "type", "col" ].every(k => (pairLocks.get(s.pair) || {})[k] === s[k])) slots[type] = null;
       else if (freshFire(pl, day, now)) s.until = day + pl.idx + Number(s.c);
       else if (pl && pl.kind !== "FUT") slots[type] = null;
     }
-    const pool = res && Array.isArray(res.cand) ? [...res.cand].sort(ctx._lsPbRank) : [];
+        const pool = [...pairLocks.values()].sort(ctx._lsPbRank);
     for (const type of types) {
       if (slots[type]) continue;
       const other = slots[type === "REV" ? "MOM" : "REV"];
@@ -238,19 +290,7 @@ exports.create = function ({ pairs, log, settings, data }) {
       const n = Math.min(86400, now - d.day + 1);
       self.onmessage({ data: { id: 1, pairs: d.ready.map(p => ({ pair: p, day: d.dayTicks[p].subarray(0, n), off: 0, pre: d.preTicks[p] })), dayEpoch: d.day, minC: Number(c.minC), maxC: Number(c.maxC), ssMin: Number(c.ssMin), sess, r0Only: !!c.r0Only, rsig, nowS: now } });
     }
-    if (res && Array.isArray(res.pairBest)) {
-      var seen = new Set();
-      for (const x of res.pairBest) {
-        if (!x || !x.pair) continue;
-        seen.add(x.pair);
-        if (!pairLocks.has(x.pair) || (now >= (locks.get(x.pair) || 0) && !busy.has(x.pair) && !open(x.pair))) {
-          pairLocks.set(x.pair, x);
-        }
-      }
-      for (const p of [...pairLocks.keys()]) {
-        if (!seen.has(p) && now >= (locks.get(p) || 0) && !busy.has(p) && !open(p)) pairLocks.delete(p);
-      }
-    }
+        armPairs(d.day, now);
     holdSlots(d.day, now);
     for (let vi = vpend.length - 1; vi >= 0; vi--) {
       const v = vpend[vi];
