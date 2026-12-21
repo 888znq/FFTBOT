@@ -3,21 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#F8FAFC">
+<meta name="theme-color" content="#12161C">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>FFT — WALLSPECTRUM LOCAL</title>
 <style id="appCss">
-:root{color-scheme:light;--bw:1.5px;--k:#F8FAFC;--surf:#FFFFFF;--surf2:#F1F5F9;--elev:#E2E8F0;--blue:#026FD3;--up:#0284C7;--sig-up:#15803D;--sig-dn:#DC2626;--warn:#B45309;--bar-fill:#FFFFFF;--ac:#0F172A;--text:#0F172A;--ln:rgba(15,23,42,.18);--pf-bg:var(--k);--pf-text:var(--text);}
-html:root{color-scheme:light!important;--k:#F8FAFC!important;--surf:#FFFFFF!important;--surf2:#F1F5F9!important;--elev:#E2E8F0!important;--blue:#026FD3!important;--up:#0284C7!important;--sig-up:#15803D!important;--sig-dn:#DC2626!important;--warn:#B45309!important;--bar-fill:#FFFFFF!important;--ac:#0F172A!important;--text:#0F172A!important;--ln:rgba(15,23,42,.18)!important;--edge:rgba(15,23,42,.28)!important;--pf-bg:var(--k)!important;--pf-text:var(--text)!important;}
+:root{color-scheme:dark;--bw:1.5px;--k:#12161C;--surf:#181D25;--surf2:#1E242D;--elev:#272F3A;--blue:#6CA8E8;--up:#5BB4DC;--sig-up:#5CBF84;--sig-dn:#E8797C;--warn:#D6A35C;--bar-fill:#181D25;--ac:#D5DBE3;--text:#D5DBE3;--ln:rgba(203,213,225,.10);--edge:rgba(203,213,225,.18);--pf-bg:var(--k);--pf-text:var(--text);}
+html:root{color-scheme:dark!important;--k:#12161C!important;--surf:#181D25!important;--surf2:#1E242D!important;--elev:#272F3A!important;--blue:#6CA8E8!important;--up:#5BB4DC!important;--sig-up:#5CBF84!important;--sig-dn:#E8797C!important;--warn:#D6A35C!important;--bar-fill:#181D25!important;--ac:#D5DBE3!important;--text:#D5DBE3!important;--ln:rgba(203,213,225,.10)!important;--edge:rgba(203,213,225,.18)!important;--pf-bg:var(--k)!important;--pf-text:var(--text)!important;}
+html #tradePill{background-color:var(--surf2);color:var(--text);border-color:var(--edge);}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;border-width:var(--bw)!important;animation:none!important;transition:none!important;}
 html,body{height:100%;height:100dvh;background:var(--k);color:var(--pf-text);font-family:'Roboto Mono',monospace;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-font-smoothing:antialiased;}
 #main-container{height:100%;display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:2px;padding:2px;overflow:hidden;position:relative;background:var(--k);}
 #canvas-viewport{background:var(--pf-bg);grid-column:1;grid-row:1;position:relative;overflow:hidden;touch-action:none;border-radius:0;}
 #tcWrap{position:absolute;inset:0;z-index:6;background:var(--surf);border-radius:12px;touch-action:none;overflow:hidden;}
 #tcCanvas{display:block;position:absolute;top:0;left:0;touch-action:none;cursor:crosshair;}
-#wall-finder-pane{grid-column:1;grid-row:2;padding:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;overflow:hidden;z-index:10;background:var(--pf-bg);--tb-r:4px;--tb-base:#FFFFFF;--tb-ln:rgba(15,23,42,.18);--tb-gold:#B45309;}
+#wall-finder-pane{grid-column:1;grid-row:2;padding:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;overflow:hidden;z-index:10;background:var(--pf-bg);--tb-r:4px;--tb-base:#181D25;--tb-ln:rgba(203,213,225,.10);--tb-gold:#D6A35C;}
 .tables-split{display:flex;flex:0 0 auto;min-height:0;max-height:46vh;overflow:hidden;gap:var(--bw);padding:0;}
 .table-col{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;position:relative;background:var(--k);border:none;border-radius:0;padding:0;}
 .table-wrapper{flex:1;overflow-y:auto;scrollbar-width:none;}
