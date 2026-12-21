@@ -2088,7 +2088,7 @@ return null;
 }
 var n = Number(s.replace(/[$%xX]/g, "").replace(/[sS]+$/, "").trim());
 if (!s || !Number.isFinite(n)) return null;
-if (key === "mgPayout") n = Math.round((n - 1) * 10000) / 100;
+if (key === "mgPayout" && n > 1 && n < 5) n = Math.round((n - 1) * 10000) / 100;
 var patch = {}; patch[key] = n; return patch;
 }
 function _ucRestoreBtn(node, txt, attrName, attrVal) {
@@ -2945,7 +2945,7 @@ var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div>' + streakH
 '<div class="mgSheet">' + body + '<div class="mgHd">' +
 field(icoSteps, "mgSteps", "key", steps, String(steps)) +
 field("", "mgMult", "key", mult, (+mult).toFixed(2) + "\u00D7") +
-field("", "mgPayout", "key", payX, num(st.mg.mgPayout || 88) + "%") +
+field("", "mgPayout", "key", String(+st.mg.mgPayout || 88), num(st.mg.mgPayout || 88) + "%") +
 '<span class="mgF"><small>' + icoNeed + '</small></span><span class="mgF"><small>' + icoProfit + '</small></span></div></div>';
 if (strip._h === html && !strip._dirty) return;
 var old = strip.querySelector(".mgSheet"), gap = old ? old.scrollHeight - old.clientHeight - old.scrollTop : 0;

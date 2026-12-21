@@ -5,7 +5,7 @@
 // PARITY RULE for every future patch: any trade control or trade figure added to the page must be applied here on the server in the same patch.
 // Never ship a display-only or simulated trading feature.
 const fs = require("fs"), path = require("path"), vm = require("vm"), WebSocket = require("ws");
-const BASE = "https://api.derivws.com", MIN_AMT = 0.35, MAX_AGE = 3, WAIT_LOSSES = 3;
+const BASE = "https://api.derivws.com", MIN_AMT = 0.35, MAX_AGE = 3;
 
 exports.create = function ({ pairs, log, settings, data }) {
   const APP_ID = process.env.DERIV_APP_ID || "", TOKEN = process.env.API_TOKEN || "";
@@ -22,14 +22,15 @@ exports.create = function ({ pairs, log, settings, data }) {
   const virt = [], vpend = [];
   const self = {};
   const ctx = vm.createContext({ self, allPairData: {}, _preRoll: {}, currentStartTsUtc: 0, _ssMin: 1440, _ssSel: 1 });
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "engine.js"), "utf8") + "\n_lsWorkerMain();", ctx);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "engine.js"), "utf8").replace(/\bLV\s*=\s*\d+/, "LV = 1") + "\n_lsWorkerMain();", ctx);
   self.postMessage = m => { if (m.ok) res = m; else log("SCAN_ERR", m.err); };
 
   const day0 = () => Math.floor(Date.now() / 86400000) * 86400;
   const today = () => [...trades.values()].filter(t => t.t >= day0() * 1000);
-  const lossCap = () => Math.max(WAIT_LOSSES + 1, Math.round(Number(cfg().mgSteps)) || 6);
+  const waitLosses = () => { const w = Math.round(Number(cfg().mgWait)); return w >= 0 ? w : 3; };
+    const lossCap = () => Math.max(waitLosses() + 1, Math.round(Number(cfg().mgSteps)) || 6);
   const ladder = () => {
-    const c = cfg(), mult = Number(c.mgMult) || 2.3, steps = lossCap() - WAIT_LOSSES, base = baseStake();
+    const c = cfg(), mult = Number(c.mgMult) || 2.3, steps = lossCap() - waitLosses(), base = baseStake();
     return Array.from({ length: steps }, (_, i) => Math.max(MIN_AMT, Math.round(base * Math.pow(mult, i) * 100) / 100));
   };
   const stepsNow = () => {
@@ -42,7 +43,7 @@ exports.create = function ({ pairs, log, settings, data }) {
     }
     return out;
   };
-  const stake = p => { const lad = ladder(), s = stepsNow()[p] || 0; return lad[Math.min(lad.length - 1, Math.max(0, s - WAIT_LOSSES))]; };
+  const stake = p => { const lad = ladder(), s = stepsNow()[p] || 0; return lad[Math.min(lad.length - 1, Math.max(0, s - waitLosses()))]; };
   const pxAt = (arr, i) => {
     if (!arr) return 0;
     for (let k = 0; k < 6 && i - k >= 0; k++) { const v = arr[i - k]; if (v > 0 && isFinite(v)) return v; }
@@ -231,7 +232,7 @@ exports.create = function ({ pairs, log, settings, data }) {
     let n = 0;
     for (const x of held.concat([...pairLocks.values()].filter(s => !used.has(s.pair)))) {
       if (n >= 4) break;
-      const amt = lad[Math.min(lad.length - 1, Math.max(0, (steps[x.pair] || 0) - WAIT_LOSSES))];
+      const amt = lad[Math.min(lad.length - 1, Math.max(0, (steps[x.pair] || 0) - waitLosses()))];
       const type = ctx._isBuyDir(x) ? "CALL" : "PUT", dur = Math.max(15, Number(x.c) || 0), key = type + "|" + dur + "|" + amt;
       const old = pays.get(x.pair);
       if (old && old.key === key && now - old.at < 15000) continue;
@@ -312,14 +313,14 @@ exports.create = function ({ pairs, log, settings, data }) {
       var id = [x.pair, x.type, x.col, x.c, x.r, start].join("|");
       if (now - start > MAX_AGE || now < start - 2 || !(left > 0) || done.has(id)) continue;
       var sc = stepsNow()[x.pair] || 0;
-      if (sc < WAIT_LOSSES) {
+      if (sc < waitLosses()) {
         var vwhy = !on() ? "AUTO OFF" : (!loaded ? "HISTORY NOT LOADED" : "");
         if (vwhy) { note(x, id, vwhy); continue; }
         vpend.push({ pair: x.pair, up: !!ctx._isBuyDir(x), t: now * 1000, day: d.day, xi: pl.idx + Number(x.c), entry: pxAt(d.dayTicks[x.pair], now - d.day) });
         delete whyMap[x.type];
         done.add(id); if (done.size > 1000) done.delete(done.values().next().value);
         locks.set(x.pair, start + Number(x.c));
-        log("VIRTUAL", id + " wait " + (sc + 1) + "/" + WAIT_LOSSES);
+        log("VIRTUAL", id + " wait " + (sc + 1) + "/" + waitLosses());
         continue;
       }
       var dir = ctx._isBuyDir(x) ? "CALL" : "PUT", q = pays.get(x.pair), why = "";
@@ -351,7 +352,7 @@ exports.create = function ({ pairs, log, settings, data }) {
       const live = today().find(t => t.status === "OPEN" && Date.now() / 1000 < t.exp + 30);
       const mgPair = live ? live.sym : (tp ? tp.pair : "");
       const vOut = vpend.map(v => ({ pair: v.pair, up: v.up, end: v.day + v.xi, step: (steps[v.pair] || 0) + 1 }));
-      const mg = { mgMult: Number(cfg().mgMult), mgSteps: lossCap(), mgWait: WAIT_LOSSES, mgPayout: minPay(), ladder: lad, steps, pair: mgPair, step: steps[mgPair] || 0, virtual: vOut };
+      const mg = { mgMult: Number(cfg().mgMult), mgSteps: lossCap(), mgWait: waitLosses(), mgPayout: minPay(), ladder: lad, steps, pair: mgPair, step: steps[mgPair] || 0, virtual: vOut };
       const locks2 = { REV: slots.REV ? toSig(slots.REV) : null, MOM: slots.MOM ? toSig(slots.MOM) : null };
       const whyOut = {};
       for (const k of Object.keys(whyMap)) if (Date.now() - whyMap[k].at < 5000) whyOut[k] = { pair: whyMap[k].pair, why: whyMap[k].why };

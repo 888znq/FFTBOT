@@ -34,16 +34,15 @@ const SESSION_OPTIONS = [
 const FACTORY = {
   minC: 30, maxC: 30, scanInt: 30, ssMin: 1440, r0Only: false,
   autoTrade: true, stake: 0.35, pairs: FALLBACK_PAIRS.slice(),
-  mgMult: 2.3, mgSteps: 6, mgPayout: 88
-};
+    mgMult: 2.3, mgWait: 3, mgSteps: 6, mgPayout: 88
+  };
 
 // What botsettings.js asks for (validated at start-up; falls back to FACTORY if rejected).
 function botDefaults() {
   const d = {};
   const take = (src, k) => { if (src[k] !== undefined && src[k] !== null) d[k] = src[k]; };
   ["minC", "maxC", "scanInt", "ssMin", "r0Only"].forEach(k => take(BS, k));
-  ["autoTrade", "stake", "pairs", "mgMult", "mgSteps", "mgPayout"].forEach(k => take(BT, k));
-  d.mgSteps = 6;   // max 6 losses in a chain: first 3 are waited, real betting starts on the 4th
+    ["autoTrade", "stake", "pairs", "mgMult", "mgWait", "mgSteps", "mgPayout"].forEach(k => take(BT, k));
   d.autoTrade = true;   // AUTO button is hidden in the UI, so Auto Trade is always on by default
   return d;
 }
@@ -58,7 +57,8 @@ const SETTINGS_SCHEMA = [
   { key: "stake", label: "STAKE", type: "number", min: 0.35, max: 100000, decimals: 2, step: 0.01, unit: "$", default: FACTORY.stake, persist: true, editable: true },
   { key: "pairs", label: "TRADE PAIRS", type: "list", options: FALLBACK_PAIRS.slice(), default: FACTORY.pairs.slice(), persist: true, editable: true },
   { key: "mgMult", label: "MULTIPLIER", type: "number", min: 1, max: 10, decimals: 2, step: 0.01, unit: "x", default: FACTORY.mgMult, persist: true, editable: true },
-  { key: "mgSteps", label: "MAX LOSS", type: "int", min: 4, max: 6, step: 1, default: FACTORY.mgSteps, persist: true, editable: true },
+    { key: "mgWait", label: "SKIP", type: "int", min: 0, max: 11, step: 1, default: FACTORY.mgWait, persist: true, editable: true },
+  { key: "mgSteps", label: "MAX LOSS", type: "int", min: 1, max: 12, step: 1, default: FACTORY.mgSteps, persist: true, editable: true },
   { key: "mgPayout", label: "PAYOUT", type: "number", min: 1, max: 1000, decimals: 2, step: 0.01, unit: "%", default: FACTORY.mgPayout, persist: true, editable: true }
 ];
 
@@ -169,7 +169,8 @@ function createSettings(ctx) {
     if (touched.minC && !touched.maxC && next.minC > next.maxC) next.maxC = next.minC;
     if (touched.maxC && !touched.minC && next.maxC < next.minC) next.minC = next.maxC;
     if (next.minC > next.maxC) { const t = next.minC; next.minC = next.maxC; next.maxC = t; }
-    if (next.maxC - next.minC > 300) return { ok: false, error: "Cycle range span max is 300s" };
+        if (next.maxC - next.minC > 300) return { ok: false, error: "Cycle range span max is 300s" };
+    if (next.mgWait >= next.mgSteps) return { ok: false, error: "SKIP must be lower than MAX LOSS" };
     const changed = {};
     for (const f of schema) {
       if (!same(next[f.key], cur[f.key])) changed[f.key] = next[f.key];
