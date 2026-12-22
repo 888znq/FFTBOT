@@ -1861,10 +1861,10 @@ proLine(ctx, q, y0, q, y1, PC.line, [1, 5], 0.6);
 proChip(ctx, Math.max(34, q), y1 + 11, tcFmt(nowS, true), "#FFFFFF", "#2563EB");
 }
 var hg = ctx.createLinearGradient(0, 0, 0, y0);
-hg.addColorStop(0, "rgba(27,34,44,.96)"); hg.addColorStop(1, "rgba(27,34,44,.8)");
+hg.addColorStop(0, "rgba(230,220,250,.96)"); hg.addColorStop(1, "rgba(230,220,250,.8)");
 ctx.fillStyle = hg; ctx.fillRect(0, 0, W, y0 - 4);
 var title = focus ? getPairDisplayName(fcP) : (narrow ? "ALL" : "ALL MARKETS"), hx = 10;
-ctx.textAlign = "left"; ctx.font = "700 " + (narrow ? 12 : 15) + "px " + MONO; ctx.fillStyle = PC.text;
+ctx.textAlign = "left"; ctx.font = "700 " + (narrow ? 12 : 15) + "px " + MONO; ctx.fillStyle = "#2E1A56";
 ctx.fillText(title, hx, 15); hx += ctx.measureText(title).width + 8;
 if (focus) {
 title = ser[0].ap[ser[0].lr].toFixed(_pxDec(fcP));
