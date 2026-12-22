@@ -477,6 +477,14 @@ body.trimUI #atDay .atdPairHead{display:none!important;}
 body.trimUI #tradePill>[data-uc-act="bal"]{display:none!important;}
 body.trimUI #atDay .atdRuns>.atdRun{flex:0 0 10%!important;min-height:0!important;box-sizing:border-box!important;}
 </style>
+
+<style id="fft-wall-fit-css">
+html,body{height:var(--app-h,100dvh);min-height:var(--app-h,100dvh);}
+#main-container{height:var(--app-h,100%);min-height:var(--app-h,100%);}
+body:not(.trimUI) #canvas-viewport{min-height:72px;}
+body:not(.trimUI) .tables-split{max-height:calc(var(--app-h,100dvh) * 0.40);}
+body:not(.trimUI) .mgSheet{max-height:calc(var(--app-h,100dvh) * 0.42);}
+</style>
 </head>
 <body>
 <div id="main-container">
@@ -2001,7 +2009,7 @@ TC.cv.addEventListener("pointerleave", function () { PRO.hover = null; });
 function tcDrawNow() {
 if (document.hidden) return;
 var W = TC.wrap.clientWidth, H = TC.wrap.clientHeight;
-if (W < 80 || H < 80) return;
+if (W < 40 || H < 40) return;
 var dpr = Math.min(window.devicePixelRatio || 1, 2);
 if (TC.W !== W || TC.H !== H || TC.dpr !== dpr) {
 TC.W = W; TC.H = H; TC.dpr = dpr;
@@ -3092,6 +3100,92 @@ if (o) o.style.display = "none";
 }, ok ? 350 : 1800);
 };
 
+</script>
+
+<script id="fft-wall-fit-js">
+(function () {
+  "use strict";
+  var rafId = 0, lastSig = "";
+
+  function applyWallFit() {
+    rafId = 0;
+    var html = document.documentElement;
+    var body = document.body;
+    var mc = document.getElementById("main-container");
+    if (!html || !body || !mc) return;
+
+    var z = parseFloat(getComputedStyle(html).zoom);
+    if (!isFinite(z) || z <= 0) z = 1;
+
+    var vh = (window.visualViewport && window.visualViewport.height > 0)
+      ? window.visualViewport.height
+      : window.innerHeight;
+    if (!(vh > 0)) return;
+
+    var sig = z.toFixed(3) + "|" + Math.round(vh);
+    var curRect = mc.getBoundingClientRect();
+    if (sig === lastSig && curRect && Math.abs(curRect.height - vh) <= 2) return;
+    lastSig = sig;
+
+    if (Math.abs(z - 1) < 0.005) {
+      html.style.removeProperty("--app-h");
+      html.style.removeProperty("height");
+      html.style.removeProperty("min-height");
+      body.style.removeProperty("height");
+      body.style.removeProperty("min-height");
+      mc.style.removeProperty("height");
+      mc.style.removeProperty("min-height");
+    } else {
+      var targetH = Math.ceil(vh / z);
+      var setH = function (h) {
+        var px = h + "px";
+        html.style.setProperty("--app-h", px);
+        html.style.setProperty("height", px, "important");
+        html.style.setProperty("min-height", px, "important");
+        body.style.setProperty("height", px, "important");
+        body.style.setProperty("min-height", px, "important");
+        mc.style.setProperty("height", px, "important");
+        mc.style.setProperty("min-height", px, "important");
+      };
+      setH(targetH);
+
+      var rect = mc.getBoundingClientRect();
+      if (rect && rect.height > 20 && Math.abs(rect.height - vh) > 2) {
+        var fixedH = Math.max(120, Math.round(targetH * (vh / rect.height)));
+        setH(fixedH);
+      }
+    }
+    if (window.tcRedraw) window.tcRedraw();
+  }
+
+  function scheduleFit() {
+    if (!rafId) rafId = requestAnimationFrame(applyWallFit);
+  }
+
+  window.__fftFitWalls = scheduleFit;
+  window.addEventListener("resize", scheduleFit);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", scheduleFit);
+  if (typeof MutationObserver !== "undefined") {
+    new MutationObserver(scheduleFit).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["style", "class"]
+    });
+    if (document.head) {
+      new MutationObserver(scheduleFit).observe(document.head, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", scheduleFit);
+  } else {
+    scheduleFit();
+  }
+  setTimeout(scheduleFit, 250);
+  setTimeout(scheduleFit, 900);
+})();
 </script>
 </body>
 </html>
