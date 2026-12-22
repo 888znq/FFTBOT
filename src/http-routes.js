@@ -300,8 +300,8 @@ function createRequestHandler({ store, marketHours, backfill, liveFeed, settings
       const state = { autoTrade: v.auto, stake: v.stake, mgSteps: v.mg.mgSteps, mgMult: v.mg.mgMult, mgWait: v.mg.mgWait, mgPayout: v.mg.mgPayout, minC: c.minC, maxC: c.maxC, scanInt: c.scanInt, ssMin: c.ssMin, r0Only: !!c.r0Only };
       if (v.bal !== null) state.balance = v.bal;
       const trades = list.map(t => ({
-        contract_id: String(t.id), timestamp_utc: fmt(t.t, 0) + " UTC", timestamp_ist: fmt(t.t, 19800000) + " IST",
-        day_epoch: Math.floor(t.t / 86400000) * 86400, pair: t.sym, direction: t.type, stake: t.amt, mg_level: t.mg, outcome: t.status, profit: t.profit
+                contract_id: String(t.id), timestamp_utc: fmt(t.t, 0) + " UTC", timestamp_ist: fmt(t.t, 19800000) + " IST",
+        day_epoch: Math.floor(t.t / 86400000) * 86400, pair: t.sym, direction: t.type, stake: t.amt, mg_level: t.mg, mg: t.mg, outcome: t.status, profit: t.profit
       }));
       return sendJson(res, 200, { ok: true, state, trades });
     }
