@@ -345,9 +345,9 @@ exports.create = function ({ pairs, log, settings, data }) {
       setInterval(history, 60000);
     },
     setStake(v) { return settings.apply({ stake: v }, { source: "control" }); },
-    journal: () => {
+        journal: () => {
       if (!loaded) return null;
-      const base = baseStake(), mult = Number(cfg().mgMult) || 2.3, cut = istDay0() * 1000;
+      const base = baseStake(), mult = Number(cfg().mgMult) || 2.3, cut = day0() * 1000;
       const level = amt => amt > base && mult > 1 ? Math.round(Math.log(amt / base) / Math.log(mult)) : 0;
       return [...trades.values()].filter(t => t.t >= cut && (t.status === "WON" || t.status === "LOST"))
         .sort((a, b) => a.t - b.t).map(t => Object.assign({ mg: level(t.amt) }, t));
