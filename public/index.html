@@ -1540,7 +1540,7 @@ if (!inChartOrTbl) return;
 tcDraw();
 }, true);
 var PRO = { follow: true, fit: false, span: 180, left: 0, yZ: 1, vel: 0, at: 0, view: null, yr: null, yk: "", sm: {}, dir: {}, hover: null, ses: "", g: null, ptr: {}, bLive: null, bSes: null, bs: "", pc: {}, plc: {}, plcN: 0 };
-var PC = { bg: "#E6DCFA", bar: "#E6DCFA", text: "#DCE3EC", mute: "#5B4B7A", grid: "rgba(76,29,149,.12)", axis: "rgba(76,29,149,.38)", line: "#2563EB", up: "#2EBD85", dn: "#F6616E", gold: "#E5A84B", ink: "#0F141B", panel: "#1C2531", btn: "#273242", border: "rgba(148,163,184,.28)" };
+var PC = { bg: "#E6DCFA", bar: "#E6DCFA", text: "#DCE3EC", mute: "#5B4B7A", grid: "rgba(76,29,149,.12)", axis: "rgba(76,29,149,.38)", line: "#C026D3", up: "#2EBD85", dn: "#F6616E", gold: "#E5A84B", ink: "#0F141B", panel: "#1C2531", btn: "#273242", border: "rgba(148,163,184,.28)" };
 function proSet(kind) {
 PRO.follow = true; PRO.fit = kind === "session"; PRO.span = 180; PRO.yZ = 1; PRO.vel = 0; PRO.yr = null; PRO.view = null; PRO.hover = null;
 }
@@ -1734,7 +1734,7 @@ if (q > sr.hx) { sr.hx = q; XY.push(q, sr.hy); }
 if (XY.length < 4) continue;
 if (focus) {
 ag = ctx.createLinearGradient(0, y0, 0, y1);
-ag.addColorStop(0, "rgba(56,189,248,.24)"); ag.addColorStop(0.55, "rgba(56,189,248,.07)"); ag.addColorStop(1, "rgba(56,189,248,0)");
+ag.addColorStop(0, "rgba(192,38,211,.24)"); ag.addColorStop(0.55, "rgba(192,38,211,.07)"); ag.addColorStop(1, "rgba(192,38,211,0)");
 ctx.beginPath(); ctx.moveTo(XY[0], y1);
 for (k = 0; k < XY.length; k += 2) ctx.lineTo(XY[k], XY[k + 1]);
 ctx.lineTo(XY[XY.length - 2], y1); ctx.closePath(); ctx.fillStyle = ag; ctx.fill();
