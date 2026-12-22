@@ -1701,10 +1701,10 @@ var mid = (yr.lo + yr.hi) / 2, half = Math.max(1e-9, (yr.hi - yr.lo) / 2 / PRO.y
 lo = mid - half; hi = mid + half;
 var xOf = function (t) { return x0 + (t - tL) * pps; };
 var yOf = function (v) { return y0 + (1 - (v - lo) / (hi - lo)) * (y1 - y0); };
-ctx.fillStyle = "rgba(226,232,240,.06)"; ctx.textAlign = "center"; ctx.font = "700 " + (narrow ? 28 : 52) + "px " + MONO;
+ctx.fillStyle = "rgba(76,29,149,.08)"; ctx.textAlign = "center"; ctx.font = "700 " + (narrow ? 28 : 52) + "px " + MONO;
 ctx.fillText(focus ? topSig.type + " " + getPairDisplayName(fcP) : "ALL MARKETS", x0 + plotW / 2, (y0 + y1) / 2);
 var sx = xOf(sA);
-if (sx > x0) { ctx.fillStyle = "rgba(11,17,26,.22)"; ctx.fillRect(x0, y0, Math.min(sx, x1) - x0, y1 - y0); }
+if (sx > x0) { ctx.fillStyle = "rgba(76,29,149,.08)"; ctx.fillRect(x0, y0, Math.min(sx, x1) - x0, y1 - y0); }
 var yRaw = (hi - lo) / Math.max(2, (y1 - y0) / 52), yMag = Math.pow(10, Math.floor(Math.log10(yRaw))), yNr = yRaw / yMag;
 var yst = (yNr <= 1 ? 1 : (yNr <= 2 ? 2 : (yNr <= 5 ? 5 : 10))) * yMag;
 var dec = Math.max(focus ? _pxDec(fcP) : 2, Math.min(6, Math.ceil(-Math.log10(yst) - 1e-9)));
