@@ -25,8 +25,10 @@ exports.create = function ({ pairs, log, settings, data }) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, "engine.js"), "utf8").replace(/\bLV\s*=\s*\d+/, "LV = 1") + "\n_lsWorkerMain();", ctx);
   self.postMessage = m => { if (m.ok) res = m; else log("SCAN_ERR", m.err); };
 
-    const day0 = () => Math.floor(Date.now() / 86400000) * 86400;
+        const day0 = () => Math.floor(Date.now() / 86400000) * 86400;
     const today = () => [...trades.values()].filter(t => t.t >= day0() * 1000);
+  const istDay0 = () => Math.floor((Date.now() / 1000 + 19800) / 86400) * 86400 - 19800;
+  const histFrom = () => Math.min(day0(), istDay0());
   const waitLosses = () => { const w = Math.round(Number(cfg().mgWait)); return w >= 0 ? w : 3; };
     const lossCap = () => Math.max(waitLosses() + 1, Math.round(Number(cfg().mgSteps)) || 6);
   const ladder = () => {
@@ -182,7 +184,7 @@ exports.create = function ({ pairs, log, settings, data }) {
     });
   }
   function history(to) {
-    var req = { profit_table: 1, description: 1, sort: "DESC", limit: 500, date_from: String(day0()) };
+    var req = { profit_table: 1, description: 1, sort: "DESC", limit: 500, date_from: String(histFrom()) };
     if (to) req.date_to = String(to);
     send(req, m => {
       if (!m.profit_table) {
@@ -193,7 +195,7 @@ exports.create = function ({ pairs, log, settings, data }) {
       }
       hfail = 0;
       if (!to) {
-        const cut = day0() * 1000;
+        const cut = histFrom() * 1000;
         for (const [id, tr] of trades) if (tr.status !== "OPEN" && tr.t < cut) trades.delete(id);
       }
       var list = m.profit_table.transactions || [];
@@ -345,7 +347,7 @@ exports.create = function ({ pairs, log, settings, data }) {
     setStake(v) { return settings.apply({ stake: v }, { source: "control" }); },
     journal: () => {
       if (!loaded) return null;
-      const base = baseStake(), mult = Number(cfg().mgMult) || 2.3, cut = day0() * 1000;
+      const base = baseStake(), mult = Number(cfg().mgMult) || 2.3, cut = istDay0() * 1000;
       const level = amt => amt > base && mult > 1 ? Math.round(Math.log(amt / base) / Math.log(mult)) : 0;
       return [...trades.values()].filter(t => t.t >= cut && (t.status === "WON" || t.status === "LOST"))
         .sort((a, b) => a.t - b.t).map(t => Object.assign({ mg: level(t.amt) }, t));
