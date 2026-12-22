@@ -1893,8 +1893,8 @@ PRO.bSes.style.background = PRO.fit ? "#2563EB" : PC.btn; PRO.bSes.style.color =
 }
 var hv = PRO.hover;
 if (hv && !PRO.g && hv.x >= x0 && hv.x <= x1 && hv.y >= y0 && hv.y <= y1) {
-proLine(ctx, hv.x, y0, hv.x, y1, "rgba(226,232,240,.5)", [3, 3], 0.65);
-proLine(ctx, x0, hv.y, x1, hv.y, "rgba(226,232,240,.5)", [3, 3], 0.65);
+proLine(ctx, hv.x, y0, hv.x, y1, "rgba(46,26,86,.5)", [3, 3], 0.65);
+proLine(ctx, x0, hv.y, x1, hv.y, "rgba(46,26,86,.5)", [3, 3], 0.65);
 q = tL + (hv.x - x0) / pps;
 proChip(ctx, Math.max(34, hv.x), y1 + 11, tcFmt(Math.max(0, q), true), "#0B111A", "#E2E8F0");
 if (focus) proChip(ctx, x1 + 3, hv.y, (lo + (1 - (hv.y - y0) / (y1 - y0)) * (hi - lo)).toFixed(_pxDec(fcP)), "#0B111A", "#E2E8F0", "left");
