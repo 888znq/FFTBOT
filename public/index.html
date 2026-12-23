@@ -3,23 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#0F141B">
+<meta name="theme-color" content="#0E0F11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>FFT — WALLSPECTRUM LOCAL</title>
 <style id="appCss">
-:root{color-scheme:dark;--bw:1.5px;--k:#0F141B;--surf:#161D27;--surf2:#1C2531;--elev:#273242;--blue:#4C8DF6;--up:#4FB3D9;--sig-up:#2EBD85;--sig-dn:#F6616E;--warn:#E5A84B;--bar-fill:#161D27;--ac:#DCE3EC;--text:#DCE3EC;--ln:rgba(148,163,184,.16);--edge:rgba(148,163,184,.28);--pf-bg:var(--k);--pf-text:var(--text);}
-html:root{color-scheme:dark!important;--k:#0F141B!important;--surf:#161D27!important;--surf2:#1C2531!important;--elev:#273242!important;--blue:#4C8DF6!important;--up:#4FB3D9!important;--sig-up:#2EBD85!important;--sig-dn:#F6616E!important;--warn:#E5A84B!important;--bar-fill:#161D27!important;--ac:#DCE3EC!important;--text:#DCE3EC!important;--ln:rgba(148,163,184,.16)!important;--edge:rgba(148,163,184,.28)!important;--pf-bg:var(--k)!important;--pf-text:var(--text)!important;}
+/* Graphite theme (public/index.html). Red, green and amber status colours are unchanged. Hard-coded colours in the chart drawing code and in unreviewed parts of this file may still need recolouring. */
+:root{color-scheme:dark;--bw:1.5px;--k:#0E0F11;--surf:#16181B;--surf2:#1D2024;--elev:#2A2E33;--blue:#4B525C;--up:#C5CAD1;--sig-up:#2EBD85;--sig-dn:#F6616E;--warn:#E5A84B;--bar-fill:#16181B;--ac:#E6E8EB;--text:#E6E8EB;--ln:rgba(160,166,175,.16);--edge:rgba(160,166,175,.28);--pf-bg:var(--k);--pf-text:var(--text);}
+html:root{color-scheme:dark!important;--k:#0E0F11!important;--surf:#16181B!important;--surf2:#1D2024!important;--elev:#2A2E33!important;--blue:#4B525C!important;--up:#C5CAD1!important;--sig-up:#2EBD85!important;--sig-dn:#F6616E!important;--warn:#E5A84B!important;--bar-fill:#16181B!important;--ac:#E6E8EB!important;--text:#E6E8EB!important;--ln:rgba(160,166,175,.16)!important;--edge:rgba(160,166,175,.28)!important;--pf-bg:var(--k)!important;--pf-text:var(--text)!important;}
 html #tradePill{background-color:var(--surf2);color:var(--text);border-color:var(--edge);}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;border-width:var(--bw)!important;animation:none!important;transition:none!important;}
 html,body{height:100%;height:100dvh;background:var(--k);color:var(--pf-text);font-family:'Roboto Mono',monospace;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-font-smoothing:antialiased;}
 #main-container{height:100%;display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:2px;padding:2px;overflow:hidden;position:relative;background:var(--k);}
 #canvas-viewport{background:var(--pf-bg);grid-column:1;grid-row:1;position:relative;overflow:hidden;touch-action:none;border-radius:0;}
-#tcWrap{position:absolute;inset:0;z-index:6;background:var(--surf);border-radius:12px;touch-action:none;overflow:hidden;filter:invert(1) hue-rotate(180deg);} /* Light tick chart: flips the whole chart wrapper (background, grid, text, overlays), keeping hues roughly the same. Canvas draw code not reviewed; check on device. */
+#tcWrap{position:absolute;inset:0;z-index:6;background:var(--surf);border-radius:12px;touch-action:none;overflow:hidden;}
 #tcCanvas{display:block;position:absolute;top:0;left:0;touch-action:none;cursor:crosshair;}
-#canvas-viewport::after{content:"";position:absolute;inset:0;z-index:7;background:#D6FFFF;mix-blend-mode:multiply;border-radius:12px;pointer-events:none;} /* Light cyan tint over the inverted chart. Also tints chart lines and text slightly. Canvas draw code not reviewed; check the shade on device. */
-#wall-finder-pane{grid-column:1;grid-row:2;padding:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;overflow:hidden;z-index:10;background:var(--pf-bg);--tb-r:4px;--tb-base:#181D25;--tb-ln:rgba(203,213,225,.10);--tb-gold:#D6A35C;}
+#wall-finder-pane{grid-column:1;grid-row:2;padding:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;overflow:hidden;z-index:10;background:var(--pf-bg);--tb-r:4px;--tb-base:#16181B;--tb-ln:rgba(160,166,175,.12);--tb-gold:#D6A35C;}
 .tables-split{display:flex;flex:0 0 auto;min-height:0;max-height:46vh;overflow:hidden;gap:var(--bw);padding:0;}
 .table-col{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;position:relative;background:var(--k);border:none;border-radius:0;padding:0;}
 .table-wrapper{flex:1;overflow-y:auto;scrollbar-width:none;}
@@ -44,11 +44,11 @@ tr.highlight-gem[data-wpe][data-wph="1"]>td:nth-child(4){position:relative;color
 tr.highlight-gem[data-wpe][data-wph="1"]>td:nth-child(4)::after{position:absolute;inset:max(1px,calc(50% - 8px)) 3px;display:flex;align-items:center;justify-content:center;border-radius:4px;font-size:inherit;font-weight:700;letter-spacing:.02em;line-height:1;color:#FFFFFF;background:var(--rc);box-shadow:0 0 8px rgba(var(--rc-rgb),.55);}
 tr.highlight-gem[data-wpe="WARN"][data-wph="1"]>td:nth-child(4)::after{content:"HIT SOON";background:var(--tb-gold);color:#0B0E14;box-shadow:0 0 8px rgba(255,176,32,.6);}
 tr.highlight-gem[data-wpe="HIT"][data-wph="1"]>td:nth-child(4)::after{content:"HIT";}
-tr.highlight-gem[data-wpe="MISS"][data-wph="1"]>td:nth-child(4)::after{content:"MISSED";background:#2A3442;color:#FFFFFF;box-shadow:none;}
+tr.highlight-gem[data-wpe="MISS"][data-wph="1"]>td:nth-child(4)::after{content:"MISSED";background:var(--elev);color:#FFFFFF;box-shadow:none;}
 tr.blankRow>td{background:rgba(255,255,255,.05);box-shadow:none;}
 tr.blankRow>td:first-child{border-radius:var(--tb-r) 0 0 var(--tb-r);}
 tr.blankRow>td:last-child{border-radius:0 var(--tb-r) var(--tb-r) 0;}
-tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);background:linear-gradient(90deg,#141A23,#10151C);box-shadow:inset 0 0 0 var(--bw) rgba(255,255,255,.15);}
+tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);background:var(--surf);box-shadow:inset 0 0 0 var(--bw) rgba(255,255,255,.15);}
 #rangePill{--ac:#FFFFFF;--ln:rgba(255,255,255,.15);flex-shrink:0;display:flex;flex-wrap:nowrap;align-items:stretch;justify-content:stretch;height:30px;background:var(--surf);border:var(--bw) solid var(--elev);border-radius:12px;overflow:hidden;font:600 11px 'Roboto Mono',monospace;white-space:nowrap;}
 #tradePill{display:flex;flex:1 1 0;flex-wrap:nowrap;align-items:stretch;justify-content:stretch;width:100%;min-width:0;height:28px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;font:600 11px 'Roboto Mono',monospace;white-space:nowrap;}
 #tradePill::-webkit-scrollbar{display:none;}
