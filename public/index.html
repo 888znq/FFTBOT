@@ -482,8 +482,8 @@ body.trimUI #atDay .atdRuns>.atdRun{flex:0 0 10%!important;min-height:0!importan
 <style id="fft-wall-fit-css">
 html,body{height:var(--app-h,100dvh);min-height:var(--app-h,100dvh);}
 #main-container{height:var(--app-h,100%);min-height:var(--app-h,100%);}
-body:not(.trimUI) #canvas-viewport{min-height:72px;background:#E6DCFA;}
-#tcWrap,#tcCanvas{background:#E6DCFA;}
+body:not(.trimUI) #canvas-viewport{min-height:72px;background:#161D27;}
+#tcWrap,#tcCanvas{background:#161D27;}
 body:not(.trimUI) .tables-split{max-height:calc(var(--app-h,100dvh) * 0.40);}
 body:not(.trimUI) .mgSheet{max-height:calc(var(--app-h,100dvh) * 0.42);}
 </style>
@@ -1540,7 +1540,7 @@ if (!inChartOrTbl) return;
 tcDraw();
 }, true);
 var PRO = { follow: true, fit: false, span: 180, left: 0, yZ: 1, vel: 0, at: 0, view: null, yr: null, yk: "", sm: {}, dir: {}, hover: null, ses: "", g: null, ptr: {}, bLive: null, bSes: null, bs: "", pc: {}, plc: {}, plcN: 0 };
-var PC = { bg: "#E6DCFA", bar: "#E6DCFA", text: "#DCE3EC", mute: "#5B4B7A", grid: "rgba(76,29,149,.12)", axis: "rgba(76,29,149,.38)", line: "#C026D3", up: "#2EBD85", dn: "#F6616E", gold: "#E5A84B", ink: "#0F141B", panel: "#1C2531", btn: "#273242", border: "rgba(148,163,184,.28)" };
+var PC = { bg: "#161D27", bar: "#161D27", text: "#DCE3EC", mute: "#94A3B8", grid: "rgba(148,163,184,.12)", axis: "rgba(148,163,184,.38)", line: "#C026D3", up: "#2EBD85", dn: "#F6616E", gold: "#E5A84B", ink: "#0F141B", panel: "#1C2531", btn: "#273242", border: "rgba(148,163,184,.28)" };
 function proSet(kind) {
 PRO.follow = true; PRO.fit = kind === "session"; PRO.span = 180; PRO.yZ = 1; PRO.vel = 0; PRO.yr = null; PRO.view = null; PRO.hover = null;
 }
@@ -1701,10 +1701,10 @@ var mid = (yr.lo + yr.hi) / 2, half = Math.max(1e-9, (yr.hi - yr.lo) / 2 / PRO.y
 lo = mid - half; hi = mid + half;
 var xOf = function (t) { return x0 + (t - tL) * pps; };
 var yOf = function (v) { return y0 + (1 - (v - lo) / (hi - lo)) * (y1 - y0); };
-ctx.fillStyle = "rgba(76,29,149,.08)"; ctx.textAlign = "center"; ctx.font = "700 " + (narrow ? 28 : 52) + "px " + MONO;
+ctx.fillStyle = "rgba(148,163,184,.08)"; ctx.textAlign = "center"; ctx.font = "700 " + (narrow ? 28 : 52) + "px " + MONO;
 ctx.fillText(focus ? topSig.type + " " + getPairDisplayName(fcP) : "ALL MARKETS", x0 + plotW / 2, (y0 + y1) / 2);
 var sx = xOf(sA);
-if (sx > x0) { ctx.fillStyle = "rgba(76,29,149,.08)"; ctx.fillRect(x0, y0, Math.min(sx, x1) - x0, y1 - y0); }
+if (sx > x0) { ctx.fillStyle = "rgba(148,163,184,.08)"; ctx.fillRect(x0, y0, Math.min(sx, x1) - x0, y1 - y0); }
 var yRaw = (hi - lo) / Math.max(2, (y1 - y0) / 52), yMag = Math.pow(10, Math.floor(Math.log10(yRaw))), yNr = yRaw / yMag;
 var yst = (yNr <= 1 ? 1 : (yNr <= 2 ? 2 : (yNr <= 5 ? 5 : 10))) * yMag;
 var dec = Math.max(focus ? _pxDec(fcP) : 2, Math.min(6, Math.ceil(-Math.log10(yst) - 1e-9)));
@@ -1861,10 +1861,10 @@ proLine(ctx, q, y0, q, y1, PC.line, [1, 5], 0.6);
 proChip(ctx, Math.max(34, q), y1 + 11, tcFmt(nowS, true), "#FFFFFF", "#2563EB");
 }
 var hg = ctx.createLinearGradient(0, 0, 0, y0);
-hg.addColorStop(0, "rgba(230,220,250,.96)"); hg.addColorStop(1, "rgba(230,220,250,.8)");
+hg.addColorStop(0, "rgba(22,29,39,.96)"); hg.addColorStop(1, "rgba(22,29,39,.8)");
 ctx.fillStyle = hg; ctx.fillRect(0, 0, W, y0 - 4);
 var title = focus ? getPairDisplayName(fcP) : (narrow ? "ALL" : "ALL MARKETS"), hx = 10;
-ctx.textAlign = "left"; ctx.font = "700 " + (narrow ? 12 : 15) + "px " + MONO; ctx.fillStyle = "#2E1A56";
+ctx.textAlign = "left"; ctx.font = "700 " + (narrow ? 12 : 15) + "px " + MONO; ctx.fillStyle = "#F1F5F9";
 ctx.fillText(title, hx, 15); hx += ctx.measureText(title).width + 8;
 if (focus) {
 title = ser[0].ap[ser[0].lr].toFixed(_pxDec(fcP));
