@@ -3,14 +3,45 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#0E0F11">
+<meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>FFT — WALLSPECTRUM LOCAL</title>
 <style id="appCss">
-/* Graphite theme (public/index.html). Red, green and amber status colours are unchanged. Hard-coded colours in the chart drawing code and in unreviewed parts of this file may still need recolouring. */
-:root{color-scheme:dark;--bw:1.5px;--k:#0E0F11;--surf:#16181B;--surf2:#1D2024;--elev:#2A2E33;--blue:#4B525C;--up:#C5CAD1;--sig-up:#2EBD85;--sig-dn:#F6616E;--warn:#E5A84B;--bar-fill:#16181B;--ac:#E6E8EB;--text:#E6E8EB;--ln:rgba(160,166,175,.16);--edge:rgba(160,166,175,.28);--pf-bg:var(--k);--pf-text:var(--text);--chart-bg:#E9DDFB;--chart-bar:#DCCBF7;--chart-text:#1E1530;--chart-mute:#5F5478;--chart-line:#C026D3;}
+/* Black + teal theme. PARTIAL COVERAGE: built from lines 1-350 of public/index.html only.
+   NOT yet reviewed or recoloured: the rest of this file (including chart drawing code), root index.html,
+   public/dev.html, src/monitor-page.js and other UI-generating JS.
+   Check the chart for dark hard-coded colours that may disappear on black. Red, green and amber status colours are unchanged. */
+:root{color-scheme:dark;--bw:1.5px;--teal:#00D6C9;--k:#000000;--surf:#030B0A;--surf2:#071514;--elev:#0F5F59;--blue:#0F766E;--up:#00D6C9;--sig-up:#2EBD85;--sig-dn:#F6616E;--warn:#E5A84B;--bar-fill:#030B0A;--ac:#F4FFFD;--text:#F4FFFD;--ln:rgba(0,214,201,.24);--edge:rgba(0,214,201,.60);--pf-bg:var(--k);--pf-text:var(--text);--chart-bg:#000000;--chart-bar:#071514;--chart-text:#F4FFFD;--chart-mute:#7FBDB7;--chart-line:#00D6C9;}
+/* The html prefix raises specificity so these win over the matching rules further down. */
+html #wall-finder-pane{--tb-base:#000000;--tb-ln:rgba(0,214,201,.24);}
+html #tradePill>*{color:var(--teal);}
+html #tradePill>.ucBtn::after{background:var(--edge);}
+html #rangePill{--ln:rgba(0,214,201,.24);border-color:var(--edge);}
+html tr:not(.highlight-gem):not(.blankRow)>td[colspan]{box-shadow:inset 0 0 0 var(--bw) var(--edge);}
+html tr.blankRow>td{background:rgba(0,214,201,.07);}
+html #bootOverlay>div:first-child{color:var(--teal);border-color:var(--edge);}
+html #bootLogBox{border-color:var(--edge);}
+html .atpHead,html .atpTotal,html .atpTitle{color:var(--teal);}
+html .atpNav{color:var(--teal);border-color:var(--edge);}
+html #atPairs{border-color:var(--edge);}
+html .atpPairs input{accent-color:var(--teal);}
+html #atHist .ahCard{border-color:var(--edge);}
+html #atHist .ahHead{color:var(--teal);border-bottom-color:var(--edge);}
+html #atHist .ahAgg,html #atHist .ahRow{border-bottom-color:var(--ln);}
+html #atMg .mgCard{border-color:var(--edge);}
+html .mgSheet{background:var(--surf);border-color:var(--edge);box-shadow:none;}
+html .mgHd{background:var(--surf);color:var(--teal);border-top-color:var(--edge);}
+html .mgOrd.on{background:var(--blue);border-color:var(--teal);box-shadow:0 0 8px rgba(0,214,201,.6);}
+html #atStrip .mgSheet{border-color:var(--edge);}
+html #atStrip .mgHd{color:var(--teal);border-top-color:var(--edge);}
+html #atStrip .mgF>small{color:var(--teal);}
+html #atStrip .ucBtn,html #atStrip .ucSel{background:#000000;border-color:var(--elev);}
+html #atStrip .ucIn{background:#000000;border-color:var(--teal);}
+html #atStrip .ucBtn:hover,html #atStrip .mgSheet .ucBtn:hover{border-color:var(--teal);}
+html #atStrip .mgOrd.on{border-color:var(--teal);}
+html #atStrip .mgLn.mgLn.mgLn .mgOrd.on{border-color:var(--teal);box-shadow:0 0 0 1.5px #000000,0 0 0 3.5px var(--teal);}
 html #tradePill{background-color:var(--surf2);color:var(--text);border-color:var(--edge);}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;border-width:var(--bw)!important;animation:none!important;transition:none!important;}
 html,body{height:100%;height:100dvh;background:var(--k);color:var(--pf-text);font-family:'Roboto Mono',monospace;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-font-smoothing:antialiased;}
