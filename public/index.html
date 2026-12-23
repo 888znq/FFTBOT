@@ -106,7 +106,7 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 .mgRow::-webkit-scrollbar{display:none;}
 .mgTop{display:flex;align-items:center;gap:8px;cursor:pointer;}
 .mgTop>.mgDots{flex:1 1 0;min-width:0;}
-#atDay .atdRuns{cursor:pointer;}
+#atDay .atdRuns,#atDay .atdPairHead,#atDay .atdRunTot{cursor:pointer;}
 #atHist{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:12px;}
 #atHist.open{display:flex;}
 #atHist .ahCard{width:min(420px,100%);max-height:80vh;display:flex;flex-direction:column;background:var(--surf,#000432);border:var(--bw,1px) solid rgba(255,255,255,.18);border-radius:6px;overflow:hidden;color:#fff;font-family:inherit;box-shadow:0 12px 32px rgba(0,0,0,.6);}
@@ -126,7 +126,10 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 #atHist .ahRes small{font-size:9px;font-weight:700;letter-spacing:.3px;opacity:.85;}
 #atHist .ahEmpty{padding:20px 12px;text-align:center;font-size:12px;opacity:.65;letter-spacing:.4px;}
 #atStrip .mgTop{display:none!important;}
-#atDay .atdPairHead{display:none!important;}
+#atDay.full .atdPairHead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;padding:5px 10px;position:sticky;top:0;z-index:1;background:var(--surf);color:var(--text);font-size:11px;border-bottom:1px solid var(--edge);}
+#atDay.full .atdPairHead b{min-width:0;}
+#atDay.full .atdPairHead>span:nth-child(3),#atDay.full .atdPairHead>span:nth-child(5){justify-self:end;}
+#atDay.full .atdPairHead>span:nth-child(4){grid-column:1/3;}
 .mgSheet{--ln:rgba(148,197,214,.11);--sig-up:#34D399;--sig-dn:#FF5C6C;width:100%;max-height:46vh;overflow-y:auto;scrollbar-width:none;border:var(--bw) solid rgba(56,189,248,.24);border-radius:12px;background:linear-gradient(180deg,#0E1823,#122231);color:#F1F7FB;font:700 12px 'Roboto Mono',monospace;font-variant-numeric:tabular-nums;box-shadow:0 4px 18px rgba(0,0,0,.4),0 0 14px rgba(56,189,248,.07);}
 .mgSheet::-webkit-scrollbar{display:none;}
 .mgHd,.mgLn{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:stretch;text-align:center;border-bottom:var(--bw) solid var(--ln);}
@@ -474,7 +477,7 @@ body.trimUI #atDay .atdHead{display:none!important;}
 body.trimUI #atDay .atdCard{height:100%!important;}
 body.trimUI #atDay .atdBody{flex:1 1 0!important;min-height:0!important;overflow:hidden!important;}
 body.trimUI #atDay .atdRuns{flex:1 1 0!important;min-height:0!important;margin-top:0!important;justify-content:flex-start!important;}
-body.trimUI #atDay .atdPairHead{display:none!important;}
+===DELETE===
 body.trimUI #tradePill>[data-uc-act="bal"]{display:none!important;}
 body.trimUI #atDay .atdRuns>.atdRun{flex:0 0 10%!important;min-height:0!important;box-sizing:border-box!important;}
 </style>
@@ -1879,15 +1882,15 @@ cx2 += proChip(ctx, cx2, 34, t, fg, bg, "left", bd) + 5;
 };
 if (focus && stat) {
 chip2((stat.up ? "▲ BUY " : "▼ SELL ") + stat.sg.type + " C" + stat.sg.c + " R" + stat.sg.r + " X" + stat.sg.s1, PC.ink, stat.up ? PC.up : PC.dn);
-chip2("✓ " + stat.w + "  ✗ " + stat.l, PC.text, PC.panel, stat.w >= stat.l ? PC.up : PC.dn);
+chip2("✓ " + stat.w + "  ✗ " + stat.l, "#E6E8EB", PC.panel, stat.w >= stat.l ? PC.up : PC.dn);
 }
 chip2(PRO.follow ? "● LIVE" : "◂ HISTORY " + tcFmt(Math.max(0, tL), true), PRO.follow ? PC.up : PC.gold, PC.panel, PRO.follow ? PC.up : PC.gold);
-chip2("S" + _ssSel + "  " + tcFmt(sA) + " - " + tcFmt(Math.min(86400, SB.b - 1)), PC.text, PC.panel, PC.axis);
+chip2("S" + _ssSel + "  " + tcFmt(sA) + " - " + tcFmt(Math.min(86400, SB.b - 1)), "#E6E8EB", PC.panel, PC.axis);
 var bs = (PRO.follow ? "L" : "H") + (PRO.fit ? "F" : "");
 if (PRO.bs !== bs && PRO.bLive && PRO.bSes) {
 PRO.bs = bs;
-PRO.bLive.style.background = PRO.follow ? PC.btn : PC.gold; PRO.bLive.style.color = PRO.follow ? PC.text : PC.ink;
-PRO.bSes.style.background = PRO.fit ? "#2563EB" : PC.btn; PRO.bSes.style.color = PRO.fit ? "#FFFFFF" : PC.text;
+PRO.bLive.style.background = PRO.follow ? PC.btn : PC.gold; PRO.bLive.style.color = PRO.follow ? "#E6E8EB" : PC.ink;
+PRO.bSes.style.background = PRO.fit ? "#2563EB" : PC.btn; PRO.bSes.style.color = PRO.fit ? "#FFFFFF" : "#E6E8EB";
 }
 var hv = PRO.hover;
 if (hv && !PRO.g && hv.x >= x0 && hv.x <= x1 && hv.y >= y0 && hv.y <= y1) {
@@ -1919,7 +1922,7 @@ box.style.cssText = "position:absolute;top:4px;right:5px;z-index:31;display:flex
 var mk = function (txt, fn) {
 var b = document.createElement("button");
 b.type = "button"; b.textContent = txt;
-b.style.cssText = "height:22px;min-width:24px;padding:0 6px;border-radius:7px;border:1px solid " + PC.border + ";background:" + PC.btn + ";color:" + PC.text + ";font:700 10px 'Roboto Mono',monospace;cursor:pointer;outline:none;";
+b.style.cssText = "height:22px;min-width:24px;padding:0 6px;border-radius:7px;border:1px solid " + PC.border + ";background:" + PC.btn + ";color:#E6E8EB;font:700 10px 'Roboto Mono',monospace;cursor:pointer;outline:none;";
 b.onclick = fn;
 box.appendChild(b);
 return b;
@@ -2618,7 +2621,7 @@ el.setAttribute("role", "dialog");
 el.setAttribute("aria-modal", "true");
 el.addEventListener("click", function (ev) {
 if (ev.target === el || (ev.target && ev.target.closest && ev.target.closest("[data-atd-close]"))) return closeDayModal();
-if (ev.target && ev.target.closest && ev.target.closest(".atdRuns")) { openHist(); return; }
+if (ev.target && ev.target.closest && ev.target.closest(".atdPairHead,.atdRuns,.atdRunTot")) { openHist(); return; }
 var dot = ev.target && ev.target.closest && ev.target.closest("[data-tid]");
 if (!dot) return;
 var id = dot.getAttribute("data-tid");
