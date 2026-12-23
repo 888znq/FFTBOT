@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 /* devpatch.js - the in-app patch engine for WALLSPECTRUM (replaces patcher.py).
  *
  * Direct Modular File workflow: payload (auto-selected full modular files matching the prompt) ->
@@ -1093,6 +1093,7 @@ async function applyPatch(text, opts) {
   const _tWrite = Date.now();
   const _timing = { scan: _tScan - _t0, guard: _tGuard - _tScan, graph: _tGraph - _tGuard, write: _tWrite - _tGraph, total: _tWrite - _t0 };
   dlog('PATCH', 'OK ' + blocks.length + ' block(s) [' + _timing.total + 'ms scan=' + _timing.scan + ' guard=' + _timing.guard + ' graph=' + _timing.graph + ' write=' + _timing.write + ']: ' + label);
+  emitThirdEye({ level: _timing.total <= 40 && _timing.graph === 0 ? 'OK' : 'DRIFT', loop: 'L4', quantumId: 'P19', edgeId: 'E06', nodeId: 'S3', ms: _timing.total, msg: 'Server apply ' + _timing.total + 'ms (' + changed.join(', ') + ')', payload: Object.assign({ changed: changed }, _timing) });
   setImmediate(function () { try { const _cg = getGraphInstance(false); if (_cg) _cg.build(false); } catch (e) {} });
 
   // Automatic zero-click push immediately after verified healthy patch (runs BEFORE any server restart)
@@ -1833,6 +1834,20 @@ function stateObj() {
   };
 }
 
+function emitThirdEye(ev) {
+  setImmediate(function () {
+    try {
+      const base = String(process.env.THIRD_EYE_FB_URL || (new URL(KEYS_FB_URL).origin + '/third_eye_audit/fft/events.json')).trim();
+      if (!base || typeof fetch !== 'function') return;
+      fetch(base, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({ ts: Date.now(), workspace: 'fft' }, ev))
+      }).catch(function () {});
+    } catch (e) {}
+  });
+}
+
 function makeHandler(SECRET) {
   const routes = {
     state: async function () { return stateObj(); },
@@ -1851,7 +1866,7 @@ function makeHandler(SECRET) {
       return { ok: true, msg: 'Restarting...' };
     },
     keys: async function (b) { return handleKeysRoute(b); },
-    push: async function () { return pushToGitHub(); },
+    push: async function () { const _pt0 = Date.now(); const r = await pushToGitHub(); emitThirdEye({ level: r && r.ok ? 'OK' : 'ERR', loop: 'L4', quantumId: 'P21', edgeId: 'E07', nodeId: 'S3', ms: Date.now() - _pt0, msg: r && r.ok ? ('BG push OK ' + String(r.sha || '').slice(0, 7)) : ('BG push failed: ' + (r && r.error || '')), payload: r }); return r; },
     stable: async function (b) { return stableAction(String(b.action || '')); },
     ackerror: async function () { try { fs.unlinkSync(LAST_ERR); } catch (e) { /* ignore */ } return { ok: true }; }
   };
@@ -1918,6 +1933,7 @@ function makeHandler(SECRET) {
         if (ou.host === req.headers.host) return true;
         if (ou.protocol === 'chrome-extension:' && (loopback(req) || ALLOW_REMOTE)) return true;
         if (ALLOW_REMOTE && (/^[a-z0-9-]+\.onrender\.com$/i.test(ou.host))) return true;
+        if (ALLOW_REMOTE && (/^(888znq\.github\.io|localhost|127\.0\.0\.1)$/i.test(ou.hostname))) return true;
         const extra = String(process.env.DEV_TRUSTED_ORIGINS || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
         if (extra.indexOf(origin) >= 0 || extra.indexOf(ou.host) >= 0) return true;
       } catch (e) { /* ignore */ }
@@ -1975,7 +1991,7 @@ if (ENABLED) {
   } else {
     handle = makeHandler(secret);
     dlog('ON', 'patch tool at /dev (' + (ALLOW_REMOTE ? 'REMOTE ALLOWED' : 'local only') + ', ' + (ON_RENDER ? 'render' : (SUPERVISED ? 'supervised' : 'unsupervised')) + ', auto-push ' + (AUTO_PUSH ? 'ON' : 'OFF') + ', boot ' + BOOT_ID + ')');
-    syncKeysFromFirebase().catch(function () {});
+    syncKeysFromFirebase().then(function () { emitThirdEye({ level: ghReady() ? 'OK' : 'DRIFT', loop: 'L1', quantumId: 'P02', edgeId: 'E01', nodeId: 'S3', msg: ghReady() ? ('Boot ' + BOOT_ID + ' Firebase keys hydrated') : ('Boot ' + BOOT_ID + ' missing GH key') }); }).catch(function () {});
     // a restart after a patch counts as healthy when it survives 20 s
     const pend = readJson(PENDING);
     if (pend && pend.t && Date.now() - pend.t < 180000) {
