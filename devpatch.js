@@ -1085,7 +1085,7 @@ async function applyPatch(text, opts) {
   hist.redo = [];
   histSave();
   dlog('PATCH', 'OK ' + blocks.length + ' block(s): ' + label);
-  try { const _cg = getGraphInstance(false); if (_cg) _cg.build(false); } catch (e) {}
+  setImmediate(function () { try { const _cg = getGraphInstance(false); if (_cg) _cg.build(false); } catch (e) {} });
 
   // Automatic zero-click push immediately after verified healthy patch (runs BEFORE any server restart)
   const wantAutoPush = AUTO_PUSH && opts.autoPush !== false && ghReady();
