@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 /* devpatch.js - the in-app patch engine for WALLSPECTRUM (replaces patcher.py).
  *
  * Direct Modular File workflow: payload (auto-selected full modular files matching the prompt) ->
@@ -87,10 +87,10 @@ let devHist = { undo: [], redo: [] };
 let CLIENT_ERRS = [];
 function devSessionErrors() { return CLIENT_ERRS; }
 
-// ---------- the patch-format prompt (Direct Modular File Mode — no indexing, no @parts) ----------
+// ---------- the patch-format prompt (Direct Modular File Mode â€” no indexing, no @parts) ----------
 const SUPER_PROMPT = [
   '[Give me the result as Find-and-Replace blocks for a modular Node.js trading-data bot (server.js, src/*.js, engine.js, autotrade.js, settings.js, botsettings.js, public/index.html (all page code and styles are inside it), package.json).',
-  'DIRECT MODULAR FILE MODE (NO INDEXING, NO @parts): the relevant modular files for this prompt are ALREADY attached in full below. Do NOT ask for @partN chunks and do NOT reply with an index step — write the complete Find-and-Replace patch directly in ONE pass.',
+  'DIRECT MODULAR FILE MODE (NO INDEXING, NO @parts): the relevant modular files for this prompt are ALREADY attached in full below. Do NOT ask for @partN chunks and do NOT reply with an index step â€” write the complete Find-and-Replace patch directly in ONE pass.',
   'FORMAT: the WHOLE patch goes in ONE fenced code block (triple backticks). The first line inside the fence is the FILE header, and the fence contains ONLY headers, OLD code, ' + DEV_SPLIT + ' lines, NEW code and ' + DEV_BLOCK + ' lines, never a sentence:',
   '==== FILE: src/http-routes.js ====',
   '(OLD code, copied exactly from the code shown, unique inside that file, with 6-8 lines of unchanged context)',
@@ -522,7 +522,7 @@ function formatDirectSource(selected, ws) {
   const allFiles = sortFiles(Object.keys(ws || {}));
   const sel = sortFiles((selected || []).filter(function (f) { return ws && ws[f] != null; }));
   if (!sel.length) return '(no project files)';
-  let out = 'DIRECT MODULAR CODE (' + sel.length + ' of ' + allFiles.length + ' files attached in full — patch directly in one pass):\n\n';
+  let out = 'DIRECT MODULAR CODE (' + sel.length + ' of ' + allFiles.length + ' files attached in full â€” patch directly in one pass):\n\n';
   out += sel.map(function (f) { return '==== FILE: ' + f + ' ====\n' + ws[f]; }).join('\n\n');
   const rest = allFiles.filter(function (f) { return sel.indexOf(f) < 0; });
   if (rest.length) {
@@ -954,8 +954,10 @@ function afterChange(changed, entryId, pushed) {
 }
 
 async function applyPatch(text, opts) {
+  const _t0 = Date.now();
   opts = opts || {};
   const w = scanWorkspace();
+  const _tScan = Date.now();
   const before = Object.assign({}, w.ws);
   devWorkspace = Object.assign({}, w.ws);
   devFailOld = '';
@@ -1015,22 +1017,30 @@ async function applyPatch(text, opts) {
   const guard = guardChanges(bMap, aMap);
   if (guard) { devWorkspace = Object.assign({}, before); return fail(guard, 'SYNTAX_GUARD'); }
 
-  const wasRef = {};
-  refProblems(before).forEach(function (x) { wasRef[x] = 1; });
-  const badRef = refProblems(devWorkspace).filter(function (x) { return !wasRef[x]; });
-  if (badRef.length) {
-    devWorkspace = Object.assign({}, before);
-    return fail('\ud83d\uded1 REFERENCE CHECK: ' + badRef.join('; ') + '.\n\nThe patch was NOT applied and NOTHING WAS CHANGED. Create the file in the same patch (FILE header, empty OLD) or fix the reference.', 'REF_GUARD');
-  }
-
-  const cgCheck = getGraphInstance(false);
-  if (cgCheck) {
-    const cRes = cgCheck.checkContractIntegrity(cgCheck.discovery.selfLabel, aMap);
-    if (!cRes.ok && cRes.violations && cRes.violations.length) {
+  const _tGuard = Date.now();
+  const _hasServerJs = changed.some(function (f) { return /\.js$/i.test(f) && f.indexOf('public/') !== 0; });
+  if (_hasServerJs) {
+    const wasRef = {};
+    refProblems(before).forEach(function (x) { wasRef[x] = 1; });
+    const badRef = refProblems(devWorkspace).filter(function (x) { return !wasRef[x]; });
+    if (badRef.length) {
       devWorkspace = Object.assign({}, before);
-      return fail('\ud83d\uded1 CONTRACT INTEGRITY GATE: ' + cRes.violations.map(function (v) { return v.reason; }).join('; ') + '.\n\nThe patch was NOT applied and NOTHING WAS CHANGED.', 'CONTRACT_INTEGRITY');
+      return fail('\ud83d\uded1 REFERENCE CHECK: ' + badRef.join('; ') + '.\n\nThe patch was NOT applied and NOTHING WAS CHANGED. Create the file in the same patch (FILE header, empty OLD) or fix the reference.', 'REF_GUARD');
     }
   }
+
+  const _isServerTouch = changed.some(isServerSide);
+  if (_isServerTouch) {
+    const cgCheck = getGraphInstance(false);
+    if (cgCheck) {
+      const cRes = cgCheck.checkContractIntegrity(cgCheck.discovery.selfLabel, aMap);
+      if (!cRes.ok && cRes.violations && cRes.violations.length) {
+        devWorkspace = Object.assign({}, before);
+        return fail('\ud83d\uded1 CONTRACT INTEGRITY GATE: ' + cRes.violations.map(function (v) { return v.reason; }).join('; ') + '.\n\nThe patch was NOT applied and NOTHING WAS CHANGED.', 'CONTRACT_INTEGRITY');
+      }
+    }
+  }
+  const _tGraph = Date.now();
 
   if (changed.some(isServerSide)) {
     dlog('CANARY', 'booting the patched server on a scratch port...');
@@ -1062,10 +1072,6 @@ async function applyPatch(text, opts) {
       if (!verifyRaw || sha(verifyRaw) !== expectedSha) {
         throw new Error('Post-write checksum mismatch on ' + f);
       }
-      const verifySyntax = syntaxProblem(f, verifyRaw.toString('utf8').replace(/\r\n/g, '\n'));
-      if (verifySyntax) {
-        throw new Error('Post-write syntax check failed on ' + f + ': ' + verifySyntax);
-      }
       files[f].a = expectedSha;
     });
   } catch (writeErr) {
@@ -1084,7 +1090,9 @@ async function applyPatch(text, opts) {
   hist.undo.push(entry);
   hist.redo = [];
   histSave();
-  dlog('PATCH', 'OK ' + blocks.length + ' block(s): ' + label);
+  const _tWrite = Date.now();
+  const _timing = { scan: _tScan - _t0, guard: _tGuard - _tScan, graph: _tGraph - _tGuard, write: _tWrite - _tGraph, total: _tWrite - _t0 };
+  dlog('PATCH', 'OK ' + blocks.length + ' block(s) [' + _timing.total + 'ms scan=' + _timing.scan + ' guard=' + _timing.guard + ' graph=' + _timing.graph + ' write=' + _timing.write + ']: ' + label);
   setImmediate(function () { try { const _cg = getGraphInstance(false); if (_cg) _cg.build(false); } catch (e) {} });
 
   // Automatic zero-click push immediately after verified healthy patch (runs BEFORE any server restart)
@@ -1126,7 +1134,8 @@ async function applyPatch(text, opts) {
     note: next.note,
     entry: entry.id,
     autoPush: wantAutoPush,
-    push: pushRes
+    push: pushRes,
+    timing: _timing
   };
 }
 
@@ -1377,7 +1386,7 @@ const PUSH_BASE = ['server.js', 'engine.js', 'autotrade.js', 'settings.js', 'bot
 
 async function pushToGitHub() {
   if (!ghReady()) await syncKeysFromFirebase();
-  if (!ghReady()) throw new Error('GitHub is not configured: tap the 🔑 button in the bottom bar to save your token & repo.');
+  if (!ghReady()) throw new Error('GitHub is not configured: tap the ðŸ”‘ button in the bottom bar to save your token & repo.');
   const names = PUSH_BASE.concat(Object.keys(scanWorkspace().ws)).filter(function (f, i, a) { return a.indexOf(f) === i && safeRel(f) && fs.existsSync(path.join(ROOT, f)); });
   const items = [];
   names.forEach(function (f) {
@@ -1400,7 +1409,7 @@ async function pushToGitHub() {
       if (GH_TOKEN && GH_TOKEN !== prevTok) {
         ref = await gh('GET', '/git/ref/heads/' + GH_BRANCH);
       } else {
-        throw new Error('GitHub token rejected (401 Bad credentials). Tap 🔑 to save a fresh token.');
+        throw new Error('GitHub token rejected (401 Bad credentials). Tap ðŸ”‘ to save a fresh token.');
       }
     } else {
       throw e;
@@ -1437,7 +1446,7 @@ async function setStableRef(shaVal) {
 }
 async function stableAction(action) {
   if (!ghReady()) await syncKeysFromFirebase();
-  if (!ghReady()) throw new Error('GitHub is not configured: tap 🔑 to set token & repo.');
+  if (!ghReady()) throw new Error('GitHub is not configured: tap ðŸ”‘ to set token & repo.');
   if (action === 'mark') {
     const shaVal = process.env.RENDER_GIT_COMMIT || (await gh('GET', '/git/ref/heads/' + GH_BRANCH)).object.sha;
     await setStableRef(shaVal);
@@ -1460,6 +1469,10 @@ async function stableAction(action) {
 }
 
 // ---------- Stage 5: Pre-Apply Verification Gate, Contract Integrity & Atomic Dual-Repo Mirror-Sync ----------
+if (contextGraphMod) {
+  const _cgWarm = setTimeout(function () { try { getGraphInstance(false); } catch (e) {} }, 1500);
+  if (_cgWarm && typeof _cgWarm.unref === 'function') _cgWarm.unref();
+}
 function getGraphInstance(force) {
   if (!contextGraphMod) return null;
   try {
