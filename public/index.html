@@ -482,8 +482,8 @@ body.trimUI #atDay .atdRuns>.atdRun{flex:0 0 10%!important;min-height:0!importan
 <style id="fft-wall-fit-css">
 html,body{height:var(--app-h,100dvh);min-height:var(--app-h,100dvh);}
 #main-container{height:var(--app-h,100%);min-height:var(--app-h,100%);}
-body:not(.trimUI) #canvas-viewport{min-height:72px;background:#0d1520;}
-#tcWrap,#tcCanvas{background:#0d1520;}
+body:not(.trimUI) #canvas-viewport{min-height:72px;background:#161d27;}
+#tcWrap,#tcCanvas{background:#161d27;}
 body:not(.trimUI) .tables-split{max-height:calc(var(--app-h,100dvh) * 0.40);}
 body:not(.trimUI) .mgSheet{max-height:calc(var(--app-h,100dvh) * 0.42);}
 </style>
@@ -1540,7 +1540,7 @@ if (!inChartOrTbl) return;
 tcDraw();
 }, true);
 var PRO = { follow: true, fit: false, span: 180, left: 0, yZ: 1, vel: 0, at: 0, view: null, yr: null, yk: "", sm: {}, dir: {}, hover: null, ses: "", g: null, ptr: {}, bLive: null, bSes: null, bs: "", pc: {}, plc: {}, plcN: 0 };
-var PC = { bg: "#0d1520", bar: "#0d1520", text: "#DCE3EC", mute: "#8B97A8", grid: "rgba(148,163,184,.12)", axis: "rgba(148,163,184,.32)", line: "#C026D3", up: "#2EBD85", dn: "#F6616E", gold: "#E5A84B", ink: "#0F141B", panel: "#1C2531", btn: "#273242", border: "rgba(148,163,184,.28)" };
+var PC = { bg: "#161d27", bar: "#161d27", text: "#DCE3EC", mute: "#8B97A8", grid: "rgba(148,163,184,.12)", axis: "rgba(148,163,184,.32)", line: "#C026D3", up: "#2EBD85", dn: "#F6616E", gold: "#E5A84B", ink: "#0F141B", panel: "#1C2531", btn: "#273242", border: "rgba(148,163,184,.28)" };
 function proSet(kind) {
 PRO.follow = true; PRO.fit = kind === "session"; PRO.span = 180; PRO.yZ = 1; PRO.vel = 0; PRO.yr = null; PRO.view = null; PRO.hover = null;
 }
