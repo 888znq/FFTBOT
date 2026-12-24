@@ -10,7 +10,7 @@
 <title>FFT — WALLSPECTRUM LOCAL</title>
 <style id="appCss">
 /* Graphite theme (public/index.html). Red, green and amber status colours are unchanged. Hard-coded colours in the chart drawing code and in unreviewed parts of this file may still need recolouring. */
-:root{color-scheme:dark;--bw:1.5px;--k:cyan;--surf:#16181B;--surf2:#1D2024;--elev:#2A2E33;--blue:#4B525C;--up:#C5CAD1;--sig-up:#2EBD85;--sig-dn:#F6616E;--warn:#E5A84B;--bar-fill:#16181B;--ac:#E6E8EB;--text:#E6E8EB;--ln:rgba(160,166,175,.16);--edge:rgba(160,166,175,.28);--pf-bg:var(--k);--pf-text:var(--text);--chart-bg:#FFFFFF;--chart-bar:#0E0F11;--chart-text:var(--text);--chart-mute:#8B97A8;--chart-line:#C026D3;}
+:root{color-scheme:dark;--bw:1.5px;--k:#000432;--surf:#16181B;--surf2:#1D2024;--elev:#2A2E33;--blue:#4B525C;--up:#C5CAD1;--sig-up:#2EBD85;--sig-dn:#F6616E;--warn:#E5A84B;--bar-fill:#16181B;--ac:#E6E8EB;--text:#E6E8EB;--ln:rgba(160,166,175,.16);--edge:rgba(160,166,175,.28);--pf-bg:var(--k);--pf-text:var(--text);--chart-bg:#FFFFFF;--chart-bar:#0E0F11;--chart-text:var(--text);--chart-mute:#8B97A8;--chart-line:#C026D3;}
 html #tradePill{background-color:var(--surf2);color:var(--text);border-color:var(--edge);}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;border-width:var(--bw)!important;animation:none!important;transition:none!important;}
 html,body{height:100%;height:100dvh;background:var(--k);color:var(--pf-text);font-family:'Roboto Mono',monospace;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-font-smoothing:antialiased;}
@@ -18,7 +18,7 @@ html,body{height:100%;height:100dvh;background:var(--k);color:var(--pf-text);fon
 #canvas-viewport{background:var(--pf-bg);grid-column:1;grid-row:1;position:relative;overflow:hidden;touch-action:none;border-radius:0;}
 #tcWrap{position:absolute;inset:0;z-index:6;background:var(--chart-bg);border-radius:12px;touch-action:none;overflow:hidden;}
 #tcCanvas{display:block;position:absolute;top:0;left:0;touch-action:none;cursor:crosshair;}
-#wall-finder-pane{grid-column:1;grid-row:2;padding:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;overflow:hidden;z-index:10;background:var(--pf-bg);--tb-r:4px;--tb-base:#16181B;--tb-ln:rgba(160,166,175,.12);--tb-gold:#D6A35C;}
+#wall-finder-pane{grid-column:1;grid-row:2;padding:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;overflow:hidden;z-index:10;background:var(--k);--tb-r:4px;--tb-base:#16181B;--tb-ln:rgba(160,166,175,.12);--tb-gold:#D6A35C;}
 .tables-split{display:flex;flex:0 0 auto;min-height:0;max-height:46vh;overflow:hidden;gap:var(--bw);padding:0;}
 .table-col{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;position:relative;background:var(--k);border:none;border-radius:0;padding:0;}
 .table-wrapper{flex:1;overflow-y:auto;scrollbar-width:none;}
