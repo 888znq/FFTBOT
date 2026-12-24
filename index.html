@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>FFT — WALLSPECTRUM LOCAL</title>
 <style id="appCss">
-:root{color-scheme:dark;--bw:1.5px;--k:#000432;--surf:#000432;--surf2:#000432;--elev:#000432;--blue:#FFFFFF;--up:#FFFFFF;--sig-up:#FFFFFF;--sig-dn:#FFFFFF;--warn:#FFFFFF;--bar-fill:#000432;--ac:#FFFFFF;--ln:rgba(203,213,225,.18);--pf-bg:var(--k);--pf-text:#F1F5F9;--chart-bg:#000432;--chart-line:#FFFFFF;}
+:root{color-scheme:dark;--bw:1.5px;--k:#000432;--surf:#000432;--surf2:#000432;--elev:#000432;--blue:#22C55E;--up:#FFFFFF;--sig-up:#22C55E;--sig-dn:#FF3B4E;--warn:#FACC15;--bar-fill:#000432;--ac:#FFFFFF;--ln:rgba(203,213,225,.18);--pf-bg:var(--k);--pf-text:#F1F5F9;--chart-bg:#000432;--chart-line:#FFFFFF;}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;border-width:var(--bw)!important;animation:none!important;transition:none!important;}
 html,body{height:100%;height:100dvh;background:var(--k);color:var(--pf-text);font-family:'Roboto Mono',monospace;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-font-smoothing:antialiased;}
 #main-container{height:100%;display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:2px;padding:2px;overflow:hidden;position:relative;background:var(--k);}
@@ -198,7 +198,7 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 @media(max-width:760px){
 #tradePill>*{flex:1 0 64px;width:auto;min-width:64px;font-size:11px;}
 }
-:root{--blue:#FFFFFF;--sig-up:#FFFFFF;--sig-dn:#FFFFFF;--warn:#FFFFFF;--ac:#FFFFFF;--ln:rgba(125,211,252,.2);--pf-text:#EFF6FF;--edge:rgba(125,211,252,.24);}
+:root{--blue:#22C55E;--sig-up:#22C55E;--sig-dn:#FF3B4E;--warn:#FACC15;--ac:#FFFFFF;--ln:rgba(125,211,252,.2);--pf-text:#EFF6FF;--edge:rgba(125,211,252,.24);}
 #wall-finder-pane{--tb-base:#0A1252;--tb-ln:rgba(125,211,252,.2);--tb-gold:#FFB800;}
 tr.highlight-gem{--sh:.08;--tm:#EFF6FF;--tq:rgba(219,234,254,.8);--tn:#FFFFFF;}
 tr.row-green{--rc:#22C55E;--rc-rgb:34,197,94;}
@@ -268,7 +268,7 @@ tr.highlight-gem[data-wpe="MISS"][data-wph="1"]>td:nth-child(4)::after{color:#CB
 #canvas-viewport{border-radius:14px;box-shadow:0 0 0 1px rgba(125,211,252,.2),0 8px 26px rgba(0,2,28,.6),0 0 30px rgba(0,229,255,.1);}
 #canvas-viewport::before{content:"";position:absolute;left:12%;right:12%;top:0;height:1.5px;z-index:8;pointer-events:none;background:linear-gradient(90deg,rgba(0,229,255,0),rgba(0,229,255,.75),rgba(0,229,255,0));}
 #tcWrap::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;background:none;}
-:root{--blue:#FFFFFF;--sig-up:#FFFFFF;--sig-dn:#FFFFFF;--warn:#FFFFFF;--ac:#FFFFFF;--ln:rgba(15,23,42,.12);--pf-text:#0F172A;--edge:rgba(15,23,42,.16);}
+:root{--blue:#22C55E;--sig-up:#22C55E;--sig-dn:#FF3B4E;--warn:#FACC15;--ac:#FFFFFF;--ln:rgba(15,23,42,.12);--pf-text:#0F172A;--edge:rgba(15,23,42,.16);}
 #wall-finder-pane{--tb-base:#FFFFFF;--tb-ln:rgba(15,23,42,.12);--tb-gold:#F59E0B;}
 tr.highlight-gem{--t1:.22;--t2:.14;--t3:.18;--sh:.35;--tm:#0F172A;--tq:#334155;--tn:#0F172A;}
 tr.row-green{--ac:#15803D;--rc:#16A34A;--rc-rgb:22,163,74;--rt:#14532D;}
@@ -325,7 +325,7 @@ tr.highlight-gem[data-wpe="MISS"][data-wph="1"]>td:nth-child(4)::after{color:#47
 #bootLogBox{color:#1E293B;background:#FFFFFF;border-color:rgba(15,23,42,.15);box-shadow:inset 0 1px 4px rgba(15,23,42,.08),0 6px 20px rgba(15,23,42,.08);}
 #canvas-viewport{box-shadow:0 0 0 1px rgba(15,23,42,.12),0 6px 18px rgba(15,23,42,.08);}
 #canvas-viewport::before{background:linear-gradient(90deg,rgba(2,132,199,0),rgba(2,132,199,.55),rgba(2,132,199,0));}
-:root{color-scheme:dark;--k:#000432;--surf:#000432;--surf2:#000432;--elev:#000432;--blue:#FFFFFF;--up:#FFFFFF;--sig-up:#FFFFFF;--sig-dn:#FFFFFF;--warn:#FFFFFF;--bar-fill:#000432;--ac:#FFFFFF;--ln:rgba(203,213,225,.18);--pf-text:#F1F5F9;--edge:rgba(203,213,225,.24);}
+:root{color-scheme:dark;--k:#000432;--surf:#000432;--surf2:#000432;--elev:#000432;--blue:#22C55E;--up:#FFFFFF;--sig-up:#22C55E;--sig-dn:#FF3B4E;--warn:#FACC15;--bar-fill:#000432;--ac:#FFFFFF;--ln:rgba(203,213,225,.18);--pf-text:#F1F5F9;--edge:rgba(203,213,225,.24);}
 #wall-finder-pane{--tb-base:#232D3B;--tb-ln:rgba(203,213,225,.16);--tb-gold:#FBBF24;}
 tr.highlight-gem{--t1:.34;--t2:.24;--t3:.28;--sh:.08;--tm:#F1F5F9;--tq:#CBD5E1;--tn:#FFFFFF;}
 tr.row-green{--ac:#4ADE80;--rc:#22C55E;--rc-rgb:34,197,94;--rt:#DCFCE7;}
@@ -414,7 +414,7 @@ body.trimUI #atDay .atdCard{border:0;border-radius:0;box-shadow:none;}
 #atStrip .mgSheet .mgLn .ucBtn,#atStrip .mgSheet .mgLn .ucIn{padding:0;text-align:center;text-align-last:center;}
 #atStrip .mgSheet .mgHd>span:first-child>small,#atStrip .mgSheet .mgHd>span:first-child>svg{display:none!important;}
 *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;box-shadow:none!important;text-shadow:none!important;filter:none!important;backdrop-filter:none!important;}
-:root{--k:#000432;--surf:#000432;--surf2:#000432;--elev:#000432;--blue:#FFFFFF;--up:#FFFFFF;--warn:#FFFFFF;--bar-fill:#000432;--ac:#FFFFFF;--ln:rgba(255,255,255,.28);--pf-text:#FFFFFF;--edge:rgba(255,255,255,.35);}
+:root{--k:#000432;--surf:#000432;--surf2:#000432;--elev:#000432;--blue:#22C55E;--up:#FFFFFF;--warn:#FACC15;--bar-fill:#000432;--ac:#FFFFFF;--ln:rgba(255,255,255,.28);--pf-text:#FFFFFF;--edge:rgba(255,255,255,.35);}
 #wall-finder-pane{--tb-base:#000000;--tb-ln:rgba(255,255,255,.28);--tb-gold:#FFB000;}
 #wall-finder-pane td[colspan]{color:#FFFFFF!important;}
 tr:not(.highlight-gem):not(.blankRow)>td[colspan]{background:#000000;}
@@ -486,17 +486,15 @@ body:not(.trimUI) #canvas-viewport{min-height:72px;background:#f4f6fa;}
 body:not(.trimUI) .tables-split{max-height:calc(var(--app-h,100dvh) * 0.40);}
 body:not(.trimUI) .mgSheet{max-height:calc(var(--app-h,100dvh) * 0.42);}
 </style>
-<style id="fft-bg-lock-000432">
+<style id="fft-5color-lock">
+/* STRICT 5-COLOR PALETTE ONLY: #000432 | #FFFFFF | #22C55E (GREEN) | #FF3B4E (RED) | #FACC15 (YELLOW) */
 :root,
 html,
 body,
 #wall-finder-pane,
 #atStrip,
 #atStrip .mgSheet,
-#rangePill,
-tr.highlight-gem,
-tr.row-green,
-tr.row-red {
+#rangePill {
   --k: #000432 !important;
   --surf: #000432 !important;
   --surf2: #000432 !important;
@@ -505,46 +503,42 @@ tr.row-red {
   --chart-bg: #000432 !important;
   --chart-bar: #000432 !important;
   --tb-base: #000432 !important;
-  --blue: #FFFFFF !important;
-  --up: #FFFFFF !important;
-  --sig-up: #FFFFFF !important;
-  --sig-dn: #FFFFFF !important;
-  --warn: #FFFFFF !important;
-  --ac: #FFFFFF !important;
   --text: #FFFFFF !important;
-  --ln: rgba(255,255,255,.32) !important;
-  --edge: #FFFFFF !important;
-  --chart-mute: #FFFFFF !important;
+  --ac: #FFFFFF !important;
+  --up: #FFFFFF !important;
+  --blue: #22C55E !important;
+  --sig-up: #22C55E !important;
+  --sig-dn: #FF3B4E !important;
+  --warn: #FACC15 !important;
+  --tb-gold: #FACC15 !important;
   --chart-line: #FFFFFF !important;
-  --tb-ln: rgba(255,255,255,.32) !important;
-  --tb-gold: #FFFFFF !important;
-  --ring: #FFFFFF !important;
+  --chart-mute: #FFFFFF !important;
+  --ln: rgba(255,255,255,.22) !important;
+  --edge: rgba(255,255,255,.42) !important;
+  --tb-ln: rgba(255,255,255,.22) !important;
   --tm: #FFFFFF !important;
-  --tq: #FFFFFF !important;
+  --tq: rgba(255,255,255,.82) !important;
   --tn: #FFFFFF !important;
-  --rc: #FFFFFF !important;
-  --rc-rgb: 255,255,255 !important;
   --rt: #FFFFFF !important;
 }
+
 html,
 body {
   background: #000432 !important;
   background-color: #000432 !important;
   color: #FFFFFF !important;
 }
+
 body *,
 body *::before,
 body *::after {
-  color: #FFFFFF !important;
-  -webkit-text-fill-color: #FFFFFF !important;
-  border-color: rgba(255,255,255,.45) !important;
+  text-shadow: none !important;
   outline-color: #FFFFFF !important;
   caret-color: #FFFFFF !important;
-  accent-color: #FFFFFF !important;
-  background-image: none !important;
-  text-shadow: none !important;
-  box-shadow: none !important;
+  accent-color: #22C55E !important;
 }
+
+/* Lock all structural backgrounds to #000432 (no legacy blue/slate/gray gradients) */
 #app,
 #canvas-viewport,
 #tcWrap,
@@ -552,24 +546,19 @@ body *::after {
 #wall-finder-pane,
 #wall-finder-pane table,
 #wall-finder-pane tbody,
-#wall-finder-pane tr,
-#wall-finder-pane td,
-tr.highlight-gem,
-tr.highlight-gem > td,
-tr.highlight-gem > td::after,
 tr:not(.highlight-gem):not(.blankRow) > td[colspan],
 tr.blankRow > td,
 #atStrip,
 #atStrip .mgTop,
 #atStrip .mgSheet,
 #atStrip .mgHd,
-#atStrip .mgLn,
-#atStrip .mgOrd,
-#atStrip .ucBtn,
+#atStrip .mgLn:not(.w):not(.l):not(.hit):not(.lvG):not(.lvR):not(.lvY),
+#atStrip .mgOrd:not(.on),
+#atStrip .ucBtn:not(.on):not(.ucErr),
 #atStrip .ucIn,
 #atStrip .ucSel,
 #tradePill,
-#tradePill > .ucBtn,
+#tradePill > .ucBtn:not(.on):not(.ucErr),
 #tradePill > .ucIn,
 #tradePill > .ucSel,
 #rangePill,
@@ -596,118 +585,339 @@ tr.blankRow > td,
 .atpPairs label,
 #atMg .mgCard,
 #atMg .mgHead,
-#atMg tbody tr > td,
+#atMg tbody tr:not(.now) > td,
 .atlRow,
-.atDot,
-.atdDot,
-.ahDot,
 #bootOverlay,
 #bootOverlay > div:first-child,
 #bootLogBox {
   background: #000432 !important;
   background-color: #000432 !important;
+  background-image: none !important;
+  color: #FFFFFF;
+  border-color: rgba(255,255,255,.32) !important;
+  box-shadow: none !important;
 }
+
 #atHist,
 #atMg {
   background: rgba(0,4,50,.88) !important;
 }
+
 #canvas-viewport::before {
   background: #FFFFFF !important;
 }
-.atDot,
-.atdDot,
-.ahDot,
-tr.highlight-gem > td::after {
-  border: 1.5px solid #FFFFFF !important;
-}
-#tradePill > .ucBtn.on,
-#atStrip .mgOrd.on,
-#atMg tbody tr.now > td,
-tr.highlight-gem[data-sel="1"] {
-  border-color: #FFFFFF !important;
-  box-shadow: inset 0 0 0 1.5px #FFFFFF !important;
-}
-svg {
-  color: #FFFFFF !important;
-}
-svg [stroke]:not([stroke="none"]) {
-  stroke: #FFFFFF !important;
-}
-svg [fill]:not([fill="none"]) {
-  fill: #FFFFFF !important;
-}
-::placeholder {
+
+/* Neutralize legacy colored text in martingale/inputs/boot */
+.mgLn > span:nth-child(3),
+.mgLn > span:nth-child(4),
+#atStrip .mgOrd,
+#atStrip .mgHd,
+#atStrip .ucBtn,
+#atStrip .ucIn,
+#atStrip .ucSel,
+#tradePill > .ucBtn,
+#tradePill > .ucIn,
+#tradePill > .ucSel,
+#bootLogBox,
+#bootOverlay > div:first-child,
+.atpTitle,
+.atpNav,
+.atpPairs label,
+#ucSelPop .ucSelOpt {
   color: #FFFFFF !important;
   -webkit-text-fill-color: #FFFFFF !important;
-  opacity: 0.75 !important;
 }
+
+/* ============ ALIGNED 7-COLUMN SIGNAL TABLE ============ */
+#wall-finder-pane {
+  border-top: 1px solid rgba(255,255,255,.42) !important;
+}
+#wall-finder-pane table {
+  width: 100% !important;
+  table-layout: fixed !important;
+  border-collapse: separate !important;
+  border-spacing: 0 2px !important;
+  font-variant-numeric: tabular-nums !important;
+}
+#peaksTableBodyRev tr.highlight-gem {
+  --t1: .22 !important;
+  --t2: .14 !important;
+  --t3: .18 !important;
+  --sh: 0 !important;
+}
+#peaksTableBodyRev tr.row-green {
+  --ac: #22C55E !important;
+  --rc: #22C55E !important;
+  --rc-rgb: 34,197,94 !important;
+  --rt: #22C55E !important;
+}
+#peaksTableBodyRev tr.row-red {
+  --ac: #FF3B4E !important;
+  --rc: #FF3B4E !important;
+  --rc-rgb: 255,59,78 !important;
+  --rt: #FF3B4E !important;
+}
+#peaksTableBodyRev tr.highlight-gem > td {
+  box-sizing: border-box !important;
+  height: 18px !important;
+  line-height: 18px !important;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  padding: 0 2px !important;
+  vertical-align: middle !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: clip !important;
+  color: #FFFFFF !important;
+  background: linear-gradient(rgba(var(--rc-rgb), var(--t2)), rgba(var(--rc-rgb), var(--t2))), #000432 !important;
+  box-shadow: inset 1px 0 0 rgba(255,255,255,.18) !important;
+  border: none !important;
+}
+#peaksTableBodyRev tr.highlight-gem > td:nth-child(1) {
+  width: 41% !important;
+  text-align: left !important;
+  padding: 0 5px 0 8px !important;
+  border-radius: 3px 0 0 3px !important;
+  box-shadow: inset 3px 0 0 var(--rc) !important;
+}
+#peaksTableBodyRev tr.highlight-gem > td:nth-child(1) > div {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+  gap: 4px !important;
+}
+#peaksTableBodyRev tr.highlight-gem > td:nth-child(1) * {
+  font-size: 9.5px !important;
+  line-height: 18px !important;
+}
+#peaksTableBodyRev tr.highlight-gem > td:nth-child(1) b.ageT {
+  padding-right: 0 !important;
+  margin-left: auto !important;
+  text-align: right !important;
+  color: rgba(255,255,255,.85) !important;
+}
+#peaksTableBodyRev tr.highlight-gem > td:nth-child(2) { width: 9% !important; text-align: center !important; }
+#peaksTableBodyRev tr.highlight-gem > td:nth-child(3) { width: 8% !important; text-align: center !important; }
+#peaksTableBodyRev tr.highlight-gem > td:nth-child(4) { width: 15% !important; text-align: center !important; }
+#peaksTableBodyRev tr.highlight-gem > td:nth-child(5) { width: 7.5% !important; text-align: center !important; }
+#peaksTableBodyRev tr.highlight-gem > td:nth-child(6) { width: 7.5% !important; text-align: center !important; }
+#peaksTableBodyRev tr.highlight-gem > td:nth-child(7) {
+  width: 12% !important;
+  text-align: right !important;
+  padding: 0 6px 0 2px !important;
+  border-radius: 0 3px 3px 0 !important;
+  color: var(--rt) !important;
+}
+#peaksTableBodyRev tr.highlight-gem[data-sel="1"] > td {
+  box-shadow: inset 1px 0 0 rgba(255,255,255,.22), inset 0 1.5px 0 var(--rc), inset 0 -1.5px 0 var(--rc) !important;
+}
+#peaksTableBodyRev tr.highlight-gem[data-sel="1"] > td:nth-child(1) {
+  box-shadow: inset 3.5px 0 0 var(--rc), inset 0 1.5px 0 var(--rc), inset 0 -1.5px 0 var(--rc) !important;
+}
+#peaksTableBodyRev tr.highlight-gem[data-sel="1"] > td:nth-child(7) {
+  box-shadow: inset 1px 0 0 rgba(255,255,255,.22), inset -1.5px 0 0 var(--rc), inset 0 1.5px 0 var(--rc), inset 0 -1.5px 0 var(--rc) !important;
+}
+#peaksTableBodyRev tr.highlight-gem[data-wpe][data-wph="1"] > td:nth-child(4)::after {
+  background: var(--rc) !important;
+  color: #000432 !important;
+  box-shadow: none !important;
+}
+#peaksTableBodyRev tr.highlight-gem[data-wpe="WARN"][data-wph="1"] > td:nth-child(4)::after {
+  background: #FACC15 !important;
+  color: #000432 !important;
+  box-shadow: none !important;
+}
+#peaksTableBodyRev tr.highlight-gem[data-wpe="MISS"][data-wph="1"] > td:nth-child(4)::after {
+  background: #000432 !important;
+  color: #FFFFFF !important;
+  box-shadow: inset 0 0 0 1px #FFFFFF !important;
+}
+
+/* ============ SEMANTIC GREEN / RED / YELLOW STATES ============ */
+.atDot,
+.atdDot,
+.ahDot {
+  color: #000432 !important;
+  -webkit-text-fill-color: #000432 !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+.atDot.g { background: #22C55E !important; }
+.atDot.r { background: #FF3B4E !important; }
+.atDot.y { background: #FACC15 !important; }
+
+/* Martingale Ladder Steps (Green=Won/LiveG, Red=Lost/LiveR, Yellow=Virtual/LiveY, White=Selected) */
+#atStrip .mgOrd.on,
+#atStrip .mgLn.mgLn.mgLn .mgOrd.on {
+  background: #FFFFFF !important;
+  background-image: none !important;
+  border-color: #FFFFFF !important;
+  color: #000432 !important;
+  -webkit-text-fill-color: #000432 !important;
+  box-shadow: none !important;
+}
+#atMg tbody tr.now > td {
+  background: #FFFFFF !important;
+  background-image: none !important;
+  color: #000432 !important;
+  -webkit-text-fill-color: #000432 !important;
+}
+#atStrip .mgLn.v .mgOrd {
+  border-color: #FACC15 !important;
+  color: #FACC15 !important;
+  -webkit-text-fill-color: #FACC15 !important;
+}
+#atStrip .mgLn.v.hit,
+#atStrip .mgLn.mgLn.lvY {
+  background: #FACC15 !important;
+  background-image: none !important;
+  --ln: rgba(0,4,50,.22) !important;
+}
+#atStrip .mgLn.mgLn.l,
+#atStrip .mgLn.mgLn.lvR {
+  background: #FF3B4E !important;
+  background-image: none !important;
+  --ln: rgba(0,4,50,.22) !important;
+}
+#atStrip .mgLn.mgLn.w,
+#atStrip .mgLn.mgLn.lvG {
+  background: #22C55E !important;
+  background-image: none !important;
+  --ln: rgba(0,4,50,.22) !important;
+}
+#atStrip .mgLn.v.hit *,
+#atStrip .mgLn.mgLn.l *,
+#atStrip .mgLn.mgLn.w *,
+#atStrip .mgLn.mgLn.lvY *,
+#atStrip .mgLn.mgLn.lvR *,
+#atStrip .mgLn.mgLn.lvG * {
+  color: #000432 !important;
+  -webkit-text-fill-color: #000432 !important;
+  border-color: rgba(0,4,50,.3) !important;
+}
+
+/* Bottom Control Bar & Active/Error/Sync Buttons (no blue!) */
+#tradePill > .ucBtn.on,
+#atStrip .ucBtn.on {
+  background: #22C55E !important;
+  background-image: none !important;
+  color: #000432 !important;
+  -webkit-text-fill-color: #000432 !important;
+  border-color: #22C55E !important;
+  box-shadow: none !important;
+}
+#tradePill > .ucBtn.on::before {
+  background: #000432 !important;
+  box-shadow: none !important;
+}
+#tradePill > .ucBtn.ucErr,
+#atStrip .ucBtn.ucErr,
+#atStrip .mgSheet .ucBtn.ucErr,
+#atStrip .mgSheet .mgLn .mgOrd.ucErr {
+  background: #FF3B4E !important;
+  background-image: none !important;
+  color: #000432 !important;
+  -webkit-text-fill-color: #000432 !important;
+  border-color: #FF3B4E !important;
+}
+#tradePill > .ucBtn.ucDrag {
+  background: #000432 !important;
+  color: #FACC15 !important;
+  -webkit-text-fill-color: #FACC15 !important;
+  box-shadow: inset 0 0 0 1.5px #FACC15 !important;
+}
+#tradePill > .ucBtn.lgSyncOk { color: #22C55E !important; -webkit-text-fill-color: #22C55E !important; }
+#tradePill > .ucBtn.lgSyncWarn { color: #FACC15 !important; -webkit-text-fill-color: #FACC15 !important; }
+#tradePill > .ucBtn.lgSyncDown { color: #FF3B4E !important; -webkit-text-fill-color: #FF3B4E !important; }
+
+/* Icons strictly white unless inheriting active dark/semantic color */
+svg [stroke]:not([stroke="none"]) { stroke: currentColor; }
+svg [fill]:not([fill="none"]) { fill: currentColor; }
 </style>
-<script id="fft-mono-canvas-lock">
+<script id="fft-5color-canvas-lock">
 (function () {
-  var BG = "#000432", FG = "#FFFFFF";
+  var BG = "#000432", WHT = "#FFFFFF", GRN = "#22C55E", RED = "#FF3B4E", YEL = "#FACC15";
   var fillCache = Object.create(null), strokeCache = Object.create(null);
 
-  function parseRgba(s) {
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+    if (d < 0.001) return [0, 0, l];
+    var s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    var h = mx === r ? ((g - b) / d + (g < b ? 6 : 0)) : (mx === g ? ((b - r) / d + 2) : ((r - g) / d + 4));
+    return [h * 60, s, l];
+  }
+
+  function parseColor(s) {
     var m = s.match(/^#([0-9a-f]{3,8})$/i);
     if (m) {
       var h = m[1];
       if (h.length === 3 || h.length === 4) {
-        return [
-          parseInt(h[0] + h[0], 16),
-          parseInt(h[1] + h[1], 16),
-          parseInt(h[2] + h[2], 16),
-          h.length === 4 ? parseInt(h[3] + h[3], 16) / 255 : 1
-        ];
+        return [parseInt(h[0]+h[0],16), parseInt(h[1]+h[1],16), parseInt(h[2]+h[2],16), h.length===4 ? parseInt(h[3]+h[3],16)/255 : 1];
       }
       if (h.length === 6 || h.length === 8) {
-        return [
-          parseInt(h.slice(0, 2), 16),
-          parseInt(h.slice(2, 4), 16),
-          parseInt(h.slice(4, 6), 16),
-          h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1
-        ];
+        return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16), h.length===8 ? parseInt(h.slice(6,8),16)/255 : 1];
       }
     }
     m = s.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/i);
     if (m) return [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]];
-    m = s.match(/^hsla?\([^,]+,[^,]+,[^,)]+(?:,\s*([\d.]+))?\s*\)$/i);
-    if (m) return [255, 255, 255, m[1] === undefined ? 1 : +m[1]];
+    m = s.match(/^hsla?\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%(?:\s*,\s*([\d.]+))?\s*\)$/i);
+    if (m) return { hsl: [+m[1] % 360, +m[2] / 100, +m[3] / 100], a: m[4] === undefined ? 1 : +m[4] };
     return null;
   }
 
-  function normFill(v) {
-    if (typeof v !== "string") return v;
-    if (fillCache[v] !== undefined) return fillCache[v];
-    var s = v.trim().toLowerCase();
-    if (!s || s === "transparent" || s === "none") return (fillCache[v] = v);
-    if (s === "black") return (fillCache[v] = BG);
-    var c = parseRgba(s);
-    if (!c) return (fillCache[v] = FG);
-    var lum = (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255;
-    var a = c[3];
-    if (a <= 0.001) return (fillCache[v] = "rgba(255,255,255,0)");
-    var out = (lum < 0.13)
-      ? (a >= 0.99 ? BG : "rgba(0,4,50," + a + ")")
-      : (a >= 0.99 ? FG : "rgba(255,255,255," + a + ")");
-    return (fillCache[v] = out);
+  function emit(hex, rgbStr, a) {
+    if (a <= 0.001) return "rgba(" + rgbStr + ",0)";
+    return a >= 0.99 ? hex : "rgba(" + rgbStr + "," + a + ")";
   }
 
-  function normStroke(v) {
+  function map5(v, isStroke) {
     if (typeof v !== "string") return v;
-    if (strokeCache[v] !== undefined) return strokeCache[v];
+    var cache = isStroke ? strokeCache : fillCache;
+    if (cache[v] !== undefined) return cache[v];
     var s = v.trim().toLowerCase();
-    if (!s || s === "transparent" || s === "none") return (strokeCache[v] = v);
-    var c = parseRgba(s);
-    if (!c) return (strokeCache[v] = FG);
-    var a = c[3];
-    if (a <= 0.001) return (strokeCache[v] = "rgba(255,255,255,0)");
-    return (strokeCache[v] = a >= 0.99 ? FG : "rgba(255,255,255," + a + ")");
+    if (!s || s === "transparent" || s === "none") return (cache[v] = v);
+    if (s === "black") return (cache[v] = isStroke ? WHT : BG);
+    if (s === "white") return (cache[v] = WHT);
+    var p = parseColor(s);
+    if (!p) return (cache[v] = WHT);
+
+    var h, sat, l, a, lum;
+    if (p.hsl) {
+      h = p.hsl[0]; sat = p.hsl[1]; l = p.hsl[2]; a = p.a; lum = l;
+    } else {
+      a = p[3];
+      lum = (0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2]) / 255;
+      var hsl = rgbToHsl(p[0], p[1], p[2]);
+      h = hsl[0]; sat = hsl[1]; l = hsl[2];
+    }
+
+    var out;
+    if (!isStroke && lum < 0.13) {
+      out = emit(BG, "0,4,50", a);
+    } else if (sat < 0.22 || l > 0.92) {
+      out = emit(WHT, "255,255,255", a);
+    } else if (h >= 85 && h <= 165) {
+      out = emit(GRN, "34,197,94", a);
+    } else if (h >= 325 || h <= 20) {
+      out = emit(RED, "255,59,78", a);
+    } else if (h > 20 && h < 85) {
+      out = emit(YEL, "250,204,21", a);
+    } else {
+      // Collapse all blues, cyans, purples, magentas strictly to WHITE
+      out = emit(WHT, "255,255,255", a);
+    }
+    return (cache[v] = out);
   }
 
-  function isSolidWhite(fs) {
+  function isSolidBright(fs) {
     if (typeof fs !== "string") return false;
     var s = fs.toLowerCase();
-    return s === "#ffffff" || s === "#fff" || s === "rgb(255, 255, 255)" || s === "rgb(255,255,255)";
+    return s === "#ffffff" || s === "#fff" || s === "rgb(255, 255, 255)" ||
+           s === "#22c55e" || s === "rgb(34, 197, 94)" ||
+           s === "#ff3b4e" || s === "rgb(255, 59, 78)" ||
+           s === "#facc15" || s === "rgb(250, 204, 21)";
   }
 
   function trackPt(ctx, x, y) {
@@ -724,7 +934,7 @@ svg [fill]:not([fill="none"]) {
       Object.defineProperty(proto, "fillStyle", {
         configurable: true,
         get: function () { return fDesc.get.call(this); },
-        set: function (v) { fDesc.set.call(this, normFill(v)); }
+        set: function (v) { fDesc.set.call(this, map5(v, false)); }
       });
     }
     var sDesc = Object.getOwnPropertyDescriptor(proto, "strokeStyle");
@@ -732,7 +942,7 @@ svg [fill]:not([fill="none"]) {
       Object.defineProperty(proto, "strokeStyle", {
         configurable: true,
         get: function () { return sDesc.get.call(this); },
-        set: function (v) { sDesc.set.call(this, normStroke(v)); }
+        set: function (v) { sDesc.set.call(this, map5(v, true)); }
       });
     }
 
@@ -740,7 +950,7 @@ svg [fill]:not([fill="none"]) {
     proto.beginPath = function () {
       this.__px0 = Infinity; this.__py0 = Infinity;
       this.__px1 = -Infinity; this.__py1 = -Infinity;
-      this.__whiteBox = null;
+      this.__brightBox = null;
       return origBegin.apply(this, arguments);
     };
     var origMove = proto.moveTo;
@@ -763,37 +973,37 @@ svg [fill]:not([fill="none"]) {
     }
     var origFill = proto.fill;
     proto.fill = function () {
-      if (isSolidWhite(this.fillStyle) && this.globalAlpha >= 0.75 && isFinite(this.__px0)) {
+      if (isSolidBright(this.fillStyle) && this.globalAlpha >= 0.75 && isFinite(this.__px0)) {
         var bw = this.__px1 - this.__px0, bh = this.__py1 - this.__py0;
         if (bw > 6 && bw < 320 && bh > 6 && bh < 60) {
-          this.__whiteBox = [this.__px0 - 4, this.__py0 - 4, this.__px1 + 4, this.__py1 + 4];
+          this.__brightBox = [this.__px0 - 4, this.__py0 - 4, this.__px1 + 4, this.__py1 + 4];
         } else {
-          this.__whiteBox = null;
+          this.__brightBox = null;
         }
       } else {
-        this.__whiteBox = null;
+        this.__brightBox = null;
       }
       return origFill.apply(this, arguments);
     };
     var origFillRect = proto.fillRect;
     proto.fillRect = function (x, y, w, h) {
       var aw = Math.abs(w), ah = Math.abs(h);
-      if (isSolidWhite(this.fillStyle) && this.globalAlpha >= 0.75 && aw > 6 && aw < 320 && ah > 6 && ah < 60) {
-        this.__whiteBox = [Math.min(x, x + w) - 4, Math.min(y, y + h) - 4, Math.max(x, x + w) + 4, Math.max(y, y + h) + 4];
+      if (isSolidBright(this.fillStyle) && this.globalAlpha >= 0.75 && aw > 6 && aw < 320 && ah > 6 && ah < 60) {
+        this.__brightBox = [Math.min(x, x + w) - 4, Math.min(y, y + h) - 4, Math.max(x, x + w) + 4, Math.max(y, y + h) + 4];
       } else {
-        this.__whiteBox = null;
+        this.__brightBox = null;
       }
       return origFillRect.apply(this, arguments);
     };
     var origRestore = proto.restore;
     proto.restore = function () {
-      this.__whiteBox = null;
+      this.__brightBox = null;
       return origRestore.apply(this, arguments);
     };
     var origFillText = proto.fillText;
     proto.fillText = function (txt, tx, ty) {
-      var b = this.__whiteBox;
-      if (b && isSolidWhite(this.fillStyle) && tx >= b[0] && tx <= b[2] && ty >= b[1] && ty <= b[3]) {
+      var b = this.__brightBox;
+      if (b && isSolidBright(this.fillStyle) && tx >= b[0] && tx <= b[2] && ty >= b[1] && ty <= b[3]) {
         var prev = this.fillStyle;
         fDesc.set.call(this, BG);
         try { return origFillText.apply(this, arguments); }
@@ -807,7 +1017,7 @@ svg [fill]:not([fill="none"]) {
   if (gProto && gProto.addColorStop) {
     var origStop = gProto.addColorStop;
     gProto.addColorStop = function (off, col) {
-      return origStop.call(this, off, normStroke(col));
+      return origStop.call(this, off, map5(col, true));
     };
   }
 })();
@@ -930,7 +1140,7 @@ settingsSchema: [],
 settingsVersion: 0,
 sync: null
 };
-var PAL = { k: "#000432", up: "#FFFFFF", dn: "#FFFFFF", sUp: "#FFFFFF", sDn: "#FFFFFF" };
+var PAL = { k: "#000432", up: "#22C55E", dn: "#FF3B4E", sUp: "#22C55E", sDn: "#FF3B4E" };
 window._wpTmrMap = {};
 function _syncViewParams() {
 var sc = srvState.scan || {};
@@ -2213,8 +2423,8 @@ chip2("S" + _ssSel + "  " + tcFmt(sA) + " - " + tcFmt(Math.min(86400, SB.b - 1))
 var bs = (PRO.follow ? "L" : "H") + (PRO.fit ? "F" : "");
 if (PRO.bs !== bs && PRO.bLive && PRO.bSes) {
 PRO.bs = bs;
-PRO.bLive.style.background = PRO.follow ? PC.btn : PC.gold; PRO.bLive.style.color = PRO.follow ? PC.text : PC.ink;
-PRO.bSes.style.background = PRO.fit ? "#2563EB" : PC.btn; PRO.bSes.style.color = PRO.fit ? "#FFFFFF" : PC.text;
+PRO.bLive.style.background = PRO.follow ? "#000432" : "#FACC15"; PRO.bLive.style.color = PRO.follow ? "#22C55E" : "#000432"; PRO.bLive.style.borderColor = PRO.follow ? "#22C55E" : "#FACC15";
+PRO.bSes.style.background = PRO.fit ? "#FFFFFF" : "#000432"; PRO.bSes.style.color = PRO.fit ? "#000432" : "#FFFFFF"; PRO.bSes.style.borderColor = "#FFFFFF";
 }
 var hv = PRO.hover;
 if (hv && !PRO.g && hv.x >= x0 && hv.x <= x1 && hv.y >= y0 && hv.y <= y1) {
