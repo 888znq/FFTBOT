@@ -3220,7 +3220,7 @@ return '<i class="atdDot" data-tid="' + _esc(String(r.id)) + '" style="cursor:po
 var sv = +st.mg.step || 0, ix = sv - (+st.mg.mgWait || 0), bet = ix >= 0 ? (st.mg.ladder || [])[ix] : undefined;
 var blocks = '<div class="atdPairHead"><b>ALL PAIRS</b><span>' + wins + 'W ' + (seq.length - wins) + 'L</span><span style="color:' + pnlColor(total) + '">' + money(total) + ' $</span>' +
 '<span>' + streakSpan + '</span>' +
-'<span>' + (ix >= 0 ? 'NEXT STEP ' + (sv + 1) + (bet ? ' \u00B7 ' + bet.toFixed(2) + ' $' : '') : 'WAIT ' + sv + '/' + (+st.mg.mgWait || 0)) + '</span></div>' +
+'<span>' + (ix >= 0 ? 'NEXT BET ' + (ix + 1) + (bet ? ' \u00B7 ' + bet.toFixed(2) + ' $' : '') : 'WAIT ' + sv + '/' + (+st.mg.mgWait || 0)) + '</span></div>' +
 runsHtml(all);
 headMeta = 'TODAY DOTS ' + hm(d.day0) + ' - ' + hm(d.day0);
 footLeft = 'TOTAL' + (seq.length ? ' \u00B7 ' + wins + 'W ' + (seq.length - wins) + 'L' : '') + ' \u00B7 ' + streakSpan;
@@ -3462,7 +3462,7 @@ return { rows: rows, next: (+st.mg.step || 0) - (+st.mg.mgWait || 0) };
 }
 function mgStepOf(amt) {
 var lad = st.mg.ladder || [];
-for (var i = 0; i < lad.length; i++) if (Math.abs(lad[i] - amt) < 0.005) return (+st.mg.mgWait || 0) + i + 1;
+for (var i = 0; i < lad.length; i++) if (Math.abs(lad[i] - amt) < 0.02) return i + 1;
 return "";
 }
 function mgStrip(strip, dots, mg, sk) {
