@@ -22,7 +22,7 @@ exports.create = function ({ pairs, log, settings, data }) {
   const virt = [], vpend = [];
   const self = {};
   const ctx = vm.createContext({ self, allPairData: {}, _preRoll: {}, currentStartTsUtc: 0, _ssMin: 1440, _ssSel: 1 });
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "engine.js"), "utf8").replace(/\bLV\s*=\s*\d+/, "LV = 1") + "\n_lsWorkerMain();", ctx);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "engine.js"), "utf8") + "\n_lsWorkerMain();", ctx);
   self.postMessage = m => { if (m.ok) res = m; else log("SCAN_ERR", m.err); };
 
         const day0 = () => Math.floor(Date.now() / 86400000) * 86400;
@@ -63,25 +63,86 @@ exports.create = function ({ pairs, log, settings, data }) {
     return out;
   };
   const stake = () => { const lad = ladder(), s = stepNow(); return lad[Math.min(lad.length - 1, Math.max(0, s - waitLosses()))]; };
+  const scanLvNow = () => Math.max(1, Math.min(5, Math.round(Number(cfg().scanLv)) || 1));
+  const minC1Now = () => Math.max(1, Math.round(Number(cfg().minC1)) || 1);
+  const minPctNow = () => Math.max(0, Math.min(100, Math.round(Number(cfg().minPct)) || 0));
+  const sigDirNow = () => { const d = cfg().sigDir; return (d === "REV" || d === "MOM") ? d : "ALL"; };
+  const rankModeNow = () => cfg().rankMode === "WILSON" ? "WILSON" : "PCT";
+  const phantomGreenNow = () => cfg().phantomGreen !== false;
+  const oddCycleSkipNow = () => cfg().oddCycleSkip !== false;
+  const preRollNow = () => { const v = Number(cfg().preRollSec); return Number.isFinite(v) ? Math.max(0, Math.min(900, Math.round(v))) : 900; };
+  const pinCapNow = () => { const v = Number(cfg().pinCap); return Number.isFinite(v) ? Math.max(0, Math.min(99, Math.round(v))) : 99; };
+  const maxAgeSec = () => Math.max(1, Math.min(15, Math.round(Number(cfg().maxAge)) || MAX_AGE));
+  const earlySec = () => { const v = Number(cfg().earlySec); return Number.isFinite(v) ? Math.max(0, Math.min(5, Math.round(v))) : 2; };
+  const coolSec = () => { const v = Number(cfg().coolSec); return Number.isFinite(v) ? Math.max(0, Math.min(600, Math.round(v))) : 60; };
+  const lowPayWinMs = () => Math.max(5, Math.min(300, Number(cfg().lowPayWin) || 60)) * 1000;
+  const quoteCacheMs = () => Math.max(3, Math.min(120, Number(cfg().quoteCache) || 15)) * 1000;
+  const minDurSec = () => Math.max(5, Math.min(60, Math.round(Number(cfg().minDur)) || 15));
+  const inFlightExpSec = () => Math.max(10, Math.min(1200, Math.round(Number(cfg().inFlightExp)) || 600));
+  const virtGraceSec = () => { const v = Number(cfg().virtGrace); return Number.isFinite(v) ? Math.max(0, Math.min(10, Math.round(v))) : 1; };
+  const pxLookbackSec = () => Math.max(1, Math.min(30, Math.round(Number(cfg().pxLookback)) || 6));
+  const priceSlipMult = () => Math.max(1, Math.min(5, Number(cfg().priceSlip) || 2));
+  const dailyTpNow = () => Math.max(0, Number(cfg().dailyTp) || 0);
+  const dailySlNow = () => Math.max(0, Number(cfg().dailySl) || 0);
+  const dayPnl = () => {
+    let tot = 0;
+    for (const t of today()) if (t.status === "WON" || t.status === "LOST") tot += Number(t.profit) || 0;
+    return Math.round(tot * 100) / 100;
+  };
+  const riskBlocker = () => {
+    const tp = dailyTpNow(), sl = dailySlNow(), pnl = dayPnl();
+    if (tp > 0 && pnl >= tp) return "DAILY TP HIT";
+    if (sl > 0 && pnl <= -sl) return "DAILY SL HIT";
+    return "";
+  };
+  const pinLossCount = (sinceSec) => {
+    const d0 = day0(), cut = d0 * 1000, nowS = Math.floor(Date.now() / 1000);
+    const m = Number(cfg().ssMin), ssMin = Number.isFinite(m) && m > 0 && m <= 1440 ? m : 1440;
+    const curS = ctx._lsSess(nowS, ssMin), fromMs = Math.max(cut, ((Number(sinceSec) || 0) - 1) * 1000);
+    const inCur = tMs => {
+      if (tMs < fromMs) return false;
+      const sec = Math.max(d0, Math.min(d0 + 86399, Math.floor(tMs / 1000)));
+      return ctx._lsSess(sec, ssMin) === curS;
+    };
+    const evs = today()
+      .filter(t => (t.status === "WON" || t.status === "LOST") && inCur(t.t))
+      .map(t => ({ t: t.t, exp: t.exp || t.t / 1000, st: t.status }))
+      .concat(virt.filter(v => inCur(v.t)).map(v => ({ t: v.t, exp: v.exp || v.t / 1000, st: v.st })))
+      .sort((a, b) => (a.exp - b.exp) || (a.t - b.t));
+    let losses = 0;
+    for (const e of evs) losses = e.st === "WON" ? 0 : losses + 1;
+    return losses;
+  };
+  const keepPinned = (s) => {
+    const cap = pinCapNow(), stp = stepNow();
+    if (cap <= 0 || stp <= 0) return false;
+    if (cap >= 99) return true;
+    return pinLossCount(s && s.since) < cap;
+  };
   const pxAt = (arr, i) => {
     if (!arr) return 0;
-    for (let k = 0; k < 6 && i - k >= 0; k++) { const v = arr[i - k]; if (v > 0 && isFinite(v)) return v; }
+    const lb = pxLookbackSec();
+    for (let k = 0; k < lb && i - k >= 0; k++) { const v = arr[i - k]; if (v > 0 && isFinite(v)) return v; }
     return 0;
   };
   const virtOpen = p => vpend.some(v => v.pair === p);
-  const inFlight = () => busy.size > 0 || vpend.length > 0 || today().some(t => t.status === "OPEN" && Date.now() / 1000 < t.exp + 600);
+  const inFlight = () => busy.size > 0 || vpend.length > 0 || today().some(t => t.status === "OPEN" && Date.now() / 1000 < t.exp + inFlightExpSec());
   const open = p => today().some(t => t.sym === p && t.status === "OPEN" && Date.now() / 1000 < t.exp + 30);
-    const lowPay = x => { const q = pays.get(x.pair); return !!q && Date.now() - q.at < 60000 && q.type === (ctx._isBuyDir(x) ? "CALL" : "PUT") && q.pct !== null && q.pct < minPay(); };
+  const lowPay = x => { const q = pays.get(x.pair); return !!q && Date.now() - q.at < lowPayWinMs() && q.type === (ctx._isBuyDir(x) ? "CALL" : "PUT") && q.pct !== null && q.pct < minPay(); };
   const heldSlots = () => [slots.REV, slots.MOM].filter(Boolean).sort(ctx._lsPbRank);
-  const freshFire = (pl, day, now) => !!pl && pl.kind === "FIRED" && now - (day + pl.idx) <= MAX_AGE;
-    const isX1X2 = x => !!x && Number(x.s1) === 1 && Number(x.s2) === 2;
+  const freshFire = (pl, day, now) => !!pl && pl.kind === "FIRED" && now - (day + pl.idx) <= maxAgeSec();
+  const isX1X2 = x => {
+    if (!x) return false;
+    const lv = scanLvNow(), dir = sigDirNow();
+    return Number(x.s1) >= 1 && Number(x.s1) <= lv && Number(x.s2) === Number(x.s1) + 1 && (dir === "ALL" || x.type === dir);
+  };
   // Strict single-signal lock: hold ONLY the single overall #1 top signal so Martingale focuses on one sequence.
   function armPairs(day, now) {
-    const ok = cfg().pairs, inStreak = stepNow() > 0;
+    const ok = cfg().pairs;
     for (const [p, s] of pairLocks) {
       if (s.until) {
         if (now >= s.until && !busy.has(p) && !open(p) && !virtOpen(p)) {
-          if (!inStreak) { pairLocks.delete(p); continue; }
+          if (!keepPinned(s)) { pairLocks.delete(p); continue; }
           delete s.until;
         } else {
           continue;
@@ -93,7 +154,7 @@ exports.create = function ({ pairs, log, settings, data }) {
       else if (!pl || pl.kind !== "FUT") pairLocks.delete(p);
     }
     const pinnedList = [...pairLocks.entries()]
-      .filter(([p, s]) => s.until || busy.has(p) || open(p) || virtOpen(p) || inStreak)
+      .filter(([p, s]) => s.until || busy.has(p) || open(p) || virtOpen(p) || keepPinned(s))
       .sort((a, b) => ctx._lsPbRank(a[1], b[1]));
     if (pinnedList.length > 0) {
       const keepPair = pinnedList[0][0];
@@ -119,22 +180,22 @@ exports.create = function ({ pairs, log, settings, data }) {
   }
   // Single active top slot across REV/MOM: follows the 1 locked top signal exclusively.
   function holdSlots(day, now) {
-    const ok = cfg().pairs, types = ["REV", "MOM"], inStreak = stepNow() > 0;
+    const ok = cfg().pairs, types = ["REV", "MOM"];
     for (const type of types) {
       const s = slots[type];
       if (!s) continue;
       if (s.until) {
         if (now >= s.until && !busy.has(s.pair) && !open(s.pair) && !virtOpen(s.pair)) {
-          if (!inStreak) { slots[type] = null; continue; }
+          if (!keepPinned(s)) { slots[type] = null; continue; }
           delete s.until;
         } else {
           continue;
         }
       }
       const pl = ctx._champPlan(s);
-      if (lowPay(s)) { cooled.set(s.pair + "|" + ctx._isBuyDir(s), now + 60); slots[type] = null; }
-      else if (!ok.includes(s.pair)) slots[type] = null;
-      else if (!["c", "r", "type", "col"].every(k => (pairLocks.get(s.pair) || {})[k] === s[k])) slots[type] = null;
+      if (lowPay(s)) { cooled.set(s.pair + "|" + ctx._isBuyDir(s), now + coolSec()); slots[type] = null; }
+      else if (!ok.includes(s.pair) || !isX1X2(s)) slots[type] = null;
+      else if (!["c", "r", "type", "col", "s1"].every(k => (pairLocks.get(s.pair) || {})[k] === s[k])) slots[type] = null;
       else if (freshFire(pl, day, now)) s.until = day + pl.idx + Number(s.c);
       else if (!pl || pl.kind !== "FUT") slots[type] = null;
     }
@@ -145,7 +206,7 @@ exports.create = function ({ pairs, log, settings, data }) {
       return;
     }
     const top = [...pairLocks.values()].sort(ctx._lsPbRank)[0] || null;
-    if (!top || !(top.c > 0) || !ok.includes(top.pair) || lowPay(top)) return;
+    if (!top || !(top.c > 0) || !ok.includes(top.pair) || lowPay(top) || !isX1X2(top)) return;
     if (now < (cooled.get(top.pair + "|" + ctx._isBuyDir(top)) || 0) || now < (locks.get(top.pair) || 0) || busy.has(top.pair) || open(top.pair) || virtOpen(top.pair)) return;
     const pl = ctx._champPlan(top), fired = freshFire(pl, day, now);
     if (!fired && !(pl && pl.kind === "FUT")) return;
@@ -249,9 +310,9 @@ exports.create = function ({ pairs, log, settings, data }) {
     for (const x of held.concat([...pairLocks.values()].filter(s => !used.has(s.pair)))) {
       if (n >= 4) break;
       const amt = lad[Math.min(lad.length - 1, Math.max(0, (steps[x.pair] || 0) - waitLosses()))];
-      const type = ctx._isBuyDir(x) ? "CALL" : "PUT", dur = Math.max(15, Number(x.c) || 0), key = type + "|" + dur + "|" + amt;
+      const type = ctx._isBuyDir(x) ? "CALL" : "PUT", dur = Math.max(minDurSec(), Number(x.c) || 0), key = type + "|" + dur + "|" + amt;
       const old = pays.get(x.pair);
-      if (old && old.key === key && now - old.at < 15000) continue;
+      if (old && old.key === key && now - old.at < quoteCacheMs()) continue;
       const rec = { key, at: now, type, pct: old && old.type === type ? old.pct : null };
       const asked = send({ proposal: 1, amount: amt, basis: "stake", contract_type: type, currency: cur, duration: dur, duration_unit: "s", underlying_symbol: x.pair }, m => {
         const ask = Number(m.proposal && m.proposal.ask_price), pay = Number(m.proposal && m.proposal.payout);
@@ -268,6 +329,8 @@ exports.create = function ({ pairs, log, settings, data }) {
   }
   function blocker() {
     if (!on()) return "AUTO OFF";
+    const rb = riskBlocker();
+    if (rb) return rb;
     if (!ws || ws.readyState !== 1) return "NO CONNECTION";
     if (!loaded) return "HISTORY NOT LOADED";
     if (inFlight()) return "TRADE OPEN";
@@ -284,7 +347,7 @@ exports.create = function ({ pairs, log, settings, data }) {
   function buy(x, dur) {
     if (blocker()) return false;
     const type = ctx._isBuyDir(x) ? "CALL" : "PUT", amt = stake(x.pair);
-    const sent = send({ buy: "1", price: amt * 2, parameters: { amount: amt, basis: "stake", contract_type: type, currency: cur, duration: dur, duration_unit: "s", underlying_symbol: x.pair } }, m => {
+    const sent = send({ buy: "1", price: Math.round(amt * priceSlipMult() * 100) / 100, parameters: { amount: amt, basis: "stake", contract_type: type, currency: cur, duration: dur, duration_unit: "s", underlying_symbol: x.pair } }, m => {
       busy.delete(x.pair);
       if (m.error || !m.buy) return log("BUY_ERR", m.error && m.error.message);
       track({ contract_id: m.buy.contract_id, underlying_symbol: x.pair, contract_type: type, buy_price: amt, date_expiry: Math.floor(Date.now() / 1000) + dur });
@@ -296,23 +359,29 @@ exports.create = function ({ pairs, log, settings, data }) {
   }
   function tick() {
     const d = data(), c = settings.getValues(), now = Math.floor(Date.now() / 1000);
-    ctx.currentStartTsUtc = d.day; ctx._ssMin = Number(c.ssMin);
+    ctx.currentStartTsUtc = d.day; ctx._ssMin = Number(c.ssMin); ctx._phantomGreen = phantomGreenNow();
     for (const p of pairs) { ctx.allPairData[p] = { prices: d.dayTicks[p] }; ctx._preRoll[p] = { ts: d.day, a: d.preTicks[p] }; }
     const sess = ctx._lsSess(now, Number(c.ssMin));
-    const rsig = [c.minC, c.maxC, c.ssMin, c.r0Only ? 1 : 0, d.day].join("|"), key = rsig + "|" + sess;
+    const opt = {
+      scanLv: scanLvNow(), minC1: minC1Now(), minPct: minPctNow(),
+      sigDir: sigDirNow(), rankMode: rankModeNow(),
+      phantomGreen: phantomGreenNow(), oddCycleSkip: oddCycleSkipNow(), preRollSec: preRollNow()
+    };
+    const rsig = [c.minC, c.maxC, c.ssMin, c.r0Only ? 1 : 0, opt.scanLv, opt.minC1, opt.minPct, opt.sigDir, opt.rankMode, opt.phantomGreen ? 1 : 0, opt.oddCycleSkip ? 1 : 0, opt.preRollSec, d.day].join("|"), key = rsig + "|" + sess;
     if (d.ready.length && (key !== sig || now >= nextScan)) {
       var reset = key !== sig;
       sig = key; res = null; nextScan = now + Math.max(5, Number(c.scanInt) || 30);
       if (reset) { pairLocks.clear(); cooled.clear(); slots.REV = null; slots.MOM = null; }
       const n = Math.min(86400, now - d.day + 1);
-      self.onmessage({ data: { id: 1, pairs: d.ready.map(p => ({ pair: p, day: d.dayTicks[p].subarray(0, n), off: 0, pre: d.preTicks[p] })), dayEpoch: d.day, minC: Number(c.minC), maxC: Number(c.maxC), ssMin: Number(c.ssMin), sess, r0Only: !!c.r0Only, rsig, nowS: now } });
+      self.onmessage({ data: { id: 1, pairs: d.ready.map(p => ({ pair: p, day: d.dayTicks[p].subarray(0, n), off: 0, pre: d.preTicks[p] })), dayEpoch: d.day, minC: Number(c.minC), maxC: Number(c.maxC), ssMin: Number(c.ssMin), sess, r0Only: !!c.r0Only, rsig, nowS: now, opt } });
     }
-        armPairs(d.day, now);
+    armPairs(d.day, now);
     holdSlots(d.day, now);
+    const vGrace = virtGraceSec();
     for (let vi = vpend.length - 1; vi >= 0; vi--) {
       const v = vpend[vi];
       if (v.day !== d.day) { vpend.splice(vi, 1); continue; }
-      if (now - d.day <= v.xi + 1) continue;
+      if (now - d.day <= v.xi + vGrace) continue;
       vpend.splice(vi, 1);
       const ex = pxAt(d.dayTicks[v.pair], v.xi);
       if (!(v.entry > 0) || !(ex > 0) || v.xi > 86399) continue;
@@ -321,16 +390,17 @@ exports.create = function ({ pairs, log, settings, data }) {
       if (virt.length > 500) virt.shift();
       log("VIRTUAL", v.pair + " " + (win ? "WON" : "LOST"));
     }
+    const maxA = maxAgeSec(), eTol = earlySec();
     for (var x of heldSlots()) {
       if (now < (locks.get(x.pair) || 0) || inFlight()) continue;
       var pl = x.c > 0 ? ctx._champPlan(x) : null;
       if (!pl || pl.kind !== "FIRED") continue;
       var start = d.day + pl.idx, left = pl.idx + Number(x.c) - pl.nowSec;
       var id = [x.pair, x.type, x.col, x.c, x.r, start].join("|");
-      if (now - start > MAX_AGE || now < start - 2 || !(left > 0) || done.has(id)) continue;
+      if (now - start > maxA || now < start - eTol || !(left > 0) || done.has(id)) continue;
       var sc = stepNow();
       if (sc < waitLosses()) {
-        var vwhy = !on() ? "AUTO OFF" : (!loaded ? "HISTORY NOT LOADED" : "");
+        var vwhy = !on() ? "AUTO OFF" : (riskBlocker() || (!loaded ? "HISTORY NOT LOADED" : ""));
         if (vwhy) { note(x, id, vwhy); continue; }
         vpend.push({ pair: x.pair, up: !!ctx._isBuyDir(x), t: now * 1000, day: d.day, xi: pl.idx + Number(x.c), entry: pxAt(d.dayTicks[x.pair], now - d.day), n: sc + 1 });
         delete whyMap[x.type];
@@ -369,7 +439,7 @@ exports.create = function ({ pairs, log, settings, data }) {
     view: () => {
       const all = [...pairLocks.values()].sort(ctx._lsPbRank);
       const tp = heldSlots()[0] || all[0] || null;
-      const toSig = s => ({ pair: s.pair, c: s.c, r: s.r, s1: s.s1, s2: s.s2, c1: s.c1, c2: s.c2, pct: s.pct, col: s.col, type: s.type, sess: s.sess, first: s.first, since: s.since, locked: true });
+      const toSig = s => ({ pair: s.pair, c: s.c, r: s.r, s1: s.s1, s2: s.s2, c1: s.c1, c2: s.c2, pct: s.pct, sc: s.sc, col: s.col, type: s.type, sess: s.sess, first: s.first, since: s.since, locked: true });
       const pay = Object.fromEntries([...pays].map(([p, q]) => [p, { type: q.type, pct: q.pct, low: q.pct !== null && q.pct < minPay() }]));
       const lad = ladder(), curStep = stepNow(), steps = stepsNow();
       const live = today().find(t => t.status === "OPEN" && Date.now() / 1000 < t.exp + 30);
@@ -382,7 +452,52 @@ exports.create = function ({ pairs, log, settings, data }) {
       const skips = virt
         .filter(v => v.t >= day0() * 1000)
         .map(v => ({ t: v.t, exp: v.exp || Math.floor(v.t / 1000), sym: v.sym, st: v.st, n: v.n || 1 }));
-      return { bal, cur, stake: baseStake(), mg, auto: on(), trades: today().sort((a, b) => b.t - a.t), skips, sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig), slots: locks2, pay, why: whyOut };
+      const cNow = cfg(), dNow = data();
+      const runtime = {
+        settingsVer: typeof settings.getVersion === "function" ? settings.getVersion() : 0,
+        pairCount: pairs.length,
+        readyCount: Array.isArray(dNow.ready) ? dNow.ready.length : 0,
+        activePairs: Array.isArray(cNow.pairs) ? cNow.pairs.length : 0,
+        pairsKey: Array.isArray(cNow.pairs) ? cNow.pairs.join(",") : "",
+        minC: Number(cNow.minC) || 30,
+        maxC: Number(cNow.maxC) || 30,
+        scanInt: Math.max(5, Number(cNow.scanInt) || 30),
+        ssMin: sessionMin(),
+        r0Only: !!cNow.r0Only,
+        autoTrade: on(),
+        stake: baseStake(),
+        mgMult: Number(cNow.mgMult) || 2.3,
+        mgWait: waitLosses(),
+        mgSteps: lossCap(),
+        mgPayout: minPay(),
+        scanLv: scanLvNow(),
+        minC1: minC1Now(),
+        minPct: minPctNow(),
+        sigDir: sigDirNow(),
+        rankMode: rankModeNow(),
+        phantomGreen: phantomGreenNow(),
+        oddCycleSkip: oddCycleSkipNow(),
+        preRollSec: preRollNow(),
+        pinCap: pinCapNow(),
+        maxAge: maxAgeSec(),
+        earlySec: earlySec(),
+        coolSec: coolSec(),
+        lowPayWin: Math.round(lowPayWinMs() / 1000),
+        quoteCache: Math.round(quoteCacheMs() / 1000),
+        minDur: minDurSec(),
+        inFlightExp: inFlightExpSec(),
+        virtGrace: virtGraceSec(),
+        pxLookback: pxLookbackSec(),
+        priceSlip: priceSlipMult(),
+        dailyTp: dailyTpNow(),
+        dailySl: dailySlNow(),
+        dayPnl: dayPnl(),
+        riskBlock: riskBlocker(),
+        inStreak: curStep > 0,
+        lockedCount: all.length,
+        topKey: tp ? (tp.pair + "|" + tp.type + "|" + tp.col + "|C" + tp.c + "|R" + tp.r + "|X" + tp.s1) : ""
+      };
+      return { bal, cur, stake: baseStake(), mg, auto: on(), trades: today().sort((a, b) => b.t - a.t), skips, sessions: daySessions(), top: tp ? toSig(tp) : null, locked: all.map(toSig), slots: locks2, pay, why: whyOut, runtime };
     }
   };
 };

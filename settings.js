@@ -20,7 +20,7 @@ const BT = BOT.trade || {};
 const FB_URL = process.env.SETTINGS_FB_URL || "";
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const DATA_FILE = path.join(DATA_DIR, "settings.json");
-const SCHEMA_VER = 13;
+const SCHEMA_VER = 14;
 const FALLBACK_PAIRS = ["1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V", "R_10", "R_25", "R_50", "R_75", "R_100", "JD10", "JD25", "JD50", "JD75", "JD100", "stpRNG", "stpRNG2", "stpRNG3", "stpRNG4", "stpRNG5"];
 
 const SESSION_OPTIONS = [
@@ -33,16 +33,21 @@ const SESSION_OPTIONS = [
 // Safe built-in values, used if botsettings.js is missing or invalid.
 const FACTORY = {
   minC: 30, maxC: 30, scanInt: 30, ssMin: 1440, r0Only: false,
+  scanLv: 1, minC1: 1, minPct: 0, sigDir: "ALL", rankMode: "PCT",
+  phantomGreen: true, oddCycleSkip: true, preRollSec: 900,
   autoTrade: true, stake: 0.35, pairs: FALLBACK_PAIRS.slice(),
-    mgMult: 2.3, mgWait: 3, mgSteps: 6, mgPayout: 88
-  };
+  mgMult: 2.3, mgWait: 3, mgSteps: 6, mgPayout: 88,
+  pinCap: 99, maxAge: 3, earlySec: 2, coolSec: 60, lowPayWin: 60,
+  quoteCache: 15, minDur: 15, inFlightExp: 600, virtGrace: 1,
+  pxLookback: 6, priceSlip: 2, dailyTp: 0, dailySl: 0
+};
 
 // What botsettings.js asks for (validated at start-up; falls back to FACTORY if rejected).
 function botDefaults() {
   const d = {};
   const take = (src, k) => { if (src[k] !== undefined && src[k] !== null) d[k] = src[k]; };
-  ["minC", "maxC", "scanInt", "ssMin", "r0Only"].forEach(k => take(BS, k));
-    ["autoTrade", "stake", "pairs", "mgMult", "mgWait", "mgSteps", "mgPayout"].forEach(k => take(BT, k));
+  ["minC", "maxC", "scanInt", "ssMin", "r0Only", "scanLv", "minC1", "minPct", "sigDir", "rankMode", "phantomGreen", "oddCycleSkip", "preRollSec"].forEach(k => take(BS, k));
+    ["autoTrade", "stake", "pairs", "mgMult", "mgWait", "mgSteps", "mgPayout", "pinCap", "maxAge", "earlySec", "coolSec", "lowPayWin", "quoteCache", "minDur", "inFlightExp", "virtGrace", "pxLookback", "priceSlip", "dailyTp", "dailySl"].forEach(k => take(BT, k));
   d.autoTrade = true;   // AUTO button is hidden in the UI, so Auto Trade is always on by default
   return d;
 }
@@ -59,7 +64,28 @@ const SETTINGS_SCHEMA = [
   { key: "mgMult", label: "MULTIPLIER", type: "number", min: 1, max: 10, decimals: 2, step: 0.01, unit: "x", default: FACTORY.mgMult, persist: true, editable: true },
     { key: "mgWait", label: "SKIP", type: "int", min: 0, max: 11, step: 1, default: FACTORY.mgWait, persist: true, editable: true },
   { key: "mgSteps", label: "MAX LOSS", type: "int", min: 1, max: 12, step: 1, default: FACTORY.mgSteps, persist: true, editable: true },
-  { key: "mgPayout", label: "PAYOUT", type: "number", min: 1, max: 1000, decimals: 2, step: 0.01, unit: "%", default: FACTORY.mgPayout, persist: true, editable: true }
+  { key: "mgPayout", label: "PAYOUT", type: "number", min: 1, max: 1000, decimals: 2, step: 0.01, unit: "%", default: FACTORY.mgPayout, persist: true, editable: true },
+  { key: "scanLv", label: "STREAK LV", type: "int", min: 1, max: 5, step: 1, default: FACTORY.scanLv, persist: true, editable: true },
+  { key: "minC1", label: "MIN FIRES", type: "int", min: 1, max: 500, step: 1, default: FACTORY.minC1, persist: true, editable: true },
+  { key: "minPct", label: "MIN WIN%", type: "int", min: 0, max: 100, step: 1, unit: "%", default: FACTORY.minPct, persist: true, editable: true },
+  { key: "sigDir", label: "SIG DIR", type: "select", options: [{ value: "ALL", label: "ALL" }, { value: "REV", label: "REV" }, { value: "MOM", label: "MOM" }], default: FACTORY.sigDir, persist: true, editable: true },
+  { key: "rankMode", label: "RANK MODE", type: "select", options: [{ value: "PCT", label: "RAW PCT" }, { value: "WILSON", label: "WILSON LB" }], default: FACTORY.rankMode, persist: true, editable: true },
+  { key: "phantomGreen", label: "MISS TICK=G", type: "bool", default: FACTORY.phantomGreen, persist: true, editable: true },
+  { key: "oddCycleSkip", label: "ODD R_ SKIP", type: "bool", default: FACTORY.oddCycleSkip, persist: true, editable: true },
+  { key: "preRollSec", label: "PRE-ROLL", type: "int", min: 0, max: 900, step: 1, unit: "s", default: FACTORY.preRollSec, persist: true, editable: true },
+  { key: "pinCap", label: "PIN CAP", type: "int", min: 0, max: 99, step: 1, default: FACTORY.pinCap, persist: true, editable: true },
+  { key: "maxAge", label: "MAX AGE", type: "int", min: 1, max: 15, step: 1, unit: "s", default: FACTORY.maxAge, persist: true, editable: true },
+  { key: "earlySec", label: "EARLY TOL", type: "int", min: 0, max: 5, step: 1, unit: "s", default: FACTORY.earlySec, persist: true, editable: true },
+  { key: "coolSec", label: "LOWPAY COOL", type: "int", min: 0, max: 600, step: 1, unit: "s", default: FACTORY.coolSec, persist: true, editable: true },
+  { key: "lowPayWin", label: "LOWPAY WIN", type: "int", min: 5, max: 300, step: 1, unit: "s", default: FACTORY.lowPayWin, persist: true, editable: true },
+  { key: "quoteCache", label: "QUOTE CACHE", type: "int", min: 3, max: 120, step: 1, unit: "s", default: FACTORY.quoteCache, persist: true, editable: true },
+  { key: "minDur", label: "MIN Q DUR", type: "int", min: 5, max: 60, step: 1, unit: "s", default: FACTORY.minDur, persist: true, editable: true },
+  { key: "inFlightExp", label: "OPEN GUARD", type: "int", min: 10, max: 1200, step: 1, unit: "s", default: FACTORY.inFlightExp, persist: true, editable: true },
+  { key: "virtGrace", label: "VIRT GRACE", type: "int", min: 0, max: 10, step: 1, unit: "s", default: FACTORY.virtGrace, persist: true, editable: true },
+  { key: "pxLookback", label: "PX LOOKBACK", type: "int", min: 1, max: 30, step: 1, unit: "s", default: FACTORY.pxLookback, persist: true, editable: true },
+  { key: "priceSlip", label: "BUY SLIP X", type: "number", min: 1, max: 5, decimals: 2, step: 0.1, unit: "x", default: FACTORY.priceSlip, persist: true, editable: true },
+  { key: "dailyTp", label: "DAILY TP", type: "number", min: 0, max: 100000, decimals: 2, step: 0.5, unit: "$", default: FACTORY.dailyTp, persist: true, editable: true },
+  { key: "dailySl", label: "DAILY SL", type: "number", min: 0, max: 100000, decimals: 2, step: 0.5, unit: "$", default: FACTORY.dailySl, persist: true, editable: true }
 ];
 
 function clone(v) { return Array.isArray(v) ? v.slice() : v; }
