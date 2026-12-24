@@ -3,51 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0E0F11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>FFT — WALLSPECTRUM LOCAL</title>
 <style id="appCss">
-/* Black + teal theme. PARTIAL COVERAGE: built from lines 1-350 of public/index.html only.
-   NOT yet reviewed or recoloured: the rest of this file (including chart drawing code), root index.html,
-   public/dev.html, src/monitor-page.js and other UI-generating JS.
-   Check the chart for dark hard-coded colours that may disappear on black. Red, green and amber status colours are unchanged. */
-:root{color-scheme:dark;--bw:1.5px;--teal:#00D6C9;--k:#000000;--surf:#030B0A;--surf2:#071514;--elev:#0F5F59;--blue:#0F766E;--up:#00D6C9;--sig-up:#2EBD85;--sig-dn:#F6616E;--warn:#E5A84B;--bar-fill:#030B0A;--ac:#F4FFFD;--text:#F4FFFD;--ln:rgba(0,214,201,.24);--edge:rgba(0,214,201,.60);--pf-bg:var(--k);--pf-text:var(--text);--chart-bg:#000000;--chart-bar:#071514;--chart-text:#F4FFFD;--chart-mute:#7FBDB7;--chart-line:#00D6C9;}
-/* The html prefix raises specificity so these win over the matching rules further down. */
-html #wall-finder-pane{--tb-base:#000000;--tb-ln:rgba(0,214,201,.24);}
-html #tradePill>*{color:var(--teal);}
-html #tradePill>.ucBtn::after{background:var(--edge);}
-html #rangePill{--ln:rgba(0,214,201,.24);border-color:var(--edge);}
-html tr:not(.highlight-gem):not(.blankRow)>td[colspan]{box-shadow:inset 0 0 0 var(--bw) var(--edge);}
-html tr.blankRow>td{background:rgba(0,214,201,.07);}
-html #bootOverlay>div:first-child{color:var(--teal);border-color:var(--edge);}
-html #bootLogBox{border-color:var(--edge);}
-html .atpHead,html .atpTotal,html .atpTitle{color:var(--teal);}
-html .atpNav{color:var(--teal);border-color:var(--edge);}
-html #atPairs{border-color:var(--edge);}
-html .atpPairs input{accent-color:var(--teal);}
-html #atHist .ahCard{border-color:var(--edge);}
-html #atHist .ahHead{color:var(--teal);border-bottom-color:var(--edge);}
-html #atHist .ahAgg,html #atHist .ahRow{border-bottom-color:var(--ln);}
-html #atMg .mgCard{border-color:var(--edge);}
-html .mgSheet{background:var(--surf);border-color:var(--edge);box-shadow:none;}
-html .mgHd{background:var(--surf);color:var(--teal);border-top-color:var(--edge);}
-html .mgOrd.on{background:var(--blue);border-color:var(--teal);box-shadow:0 0 8px rgba(0,214,201,.6);}
-html #atStrip .mgSheet{border-color:var(--edge);}
-html #atStrip .mgHd{color:var(--teal);border-top-color:var(--edge);}
-html #atStrip .mgF>small{color:var(--teal);}
-html #atStrip .ucBtn,html #atStrip .ucSel{background:#000000;border-color:var(--elev);}
-html #atStrip .ucIn{background:#000000;border-color:var(--teal);}
-html #atStrip .ucBtn:hover,html #atStrip .mgSheet .ucBtn:hover{border-color:var(--teal);}
-html #atStrip .mgOrd.on{border-color:var(--teal);}
-html #atStrip .mgLn.mgLn.mgLn .mgOrd.on{border-color:var(--teal);box-shadow:0 0 0 1.5px #000000,0 0 0 3.5px var(--teal);}
+/* Graphite theme (public/index.html). Red, green and amber status colours are unchanged. Hard-coded colours in the chart drawing code and in unreviewed parts of this file may still need recolouring. */
+:root{color-scheme:dark;--bw:1.5px;--k:#0E0F11;--surf:#16181B;--surf2:#1D2024;--elev:#2A2E33;--blue:#4B525C;--up:#C5CAD1;--sig-up:#2EBD85;--sig-dn:#F6616E;--warn:#E5A84B;--bar-fill:#16181B;--ac:#E6E8EB;--text:#E6E8EB;--ln:rgba(160,166,175,.16);--edge:rgba(160,166,175,.28);--pf-bg:var(--k);--pf-text:var(--text);--chart-bg:var(--surf);--chart-bar:var(--k);--chart-text:var(--text);--chart-mute:#8B97A8;--chart-line:#C026D3;}
 html #tradePill{background-color:var(--surf2);color:var(--text);border-color:var(--edge);}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;border-width:var(--bw)!important;animation:none!important;transition:none!important;}
 html,body{height:100%;height:100dvh;background:var(--k);color:var(--pf-text);font-family:'Roboto Mono',monospace;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-font-smoothing:antialiased;}
 #main-container{height:100%;display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:2px;padding:2px;overflow:hidden;position:relative;background:var(--k);}
 #canvas-viewport{background:var(--pf-bg);grid-column:1;grid-row:1;position:relative;overflow:hidden;touch-action:none;border-radius:0;}
-#tcWrap{position:absolute;inset:0;z-index:6;background:var(--chart-bg);border-radius:12px;touch-action:none;overflow:hidden;}
+#tcWrap{position:absolute;inset:0;z-index:6;background:#0F141B;border-radius:12px;touch-action:none;overflow:hidden;}
 #tcCanvas{display:block;position:absolute;top:0;left:0;touch-action:none;cursor:crosshair;}
 #wall-finder-pane{grid-column:1;grid-row:2;padding:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;overflow:hidden;z-index:10;background:var(--pf-bg);--tb-r:4px;--tb-base:#16181B;--tb-ln:rgba(160,166,175,.12);--tb-gold:#D6A35C;}
 .tables-split{display:flex;flex:0 0 auto;min-height:0;max-height:46vh;overflow:hidden;gap:var(--bw);padding:0;}
@@ -137,7 +106,7 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 .mgRow::-webkit-scrollbar{display:none;}
 .mgTop{display:flex;align-items:center;gap:8px;cursor:pointer;}
 .mgTop>.mgDots{flex:1 1 0;min-width:0;}
-#atDay .atdRuns,#atDay .atdPairHead,#atDay .atdRunTot{cursor:pointer;}
+#atDay .atdRuns{cursor:pointer;}
 #atHist{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:12px;}
 #atHist.open{display:flex;}
 #atHist .ahCard{width:min(420px,100%);max-height:80vh;display:flex;flex-direction:column;background:var(--surf,#000432);border:var(--bw,1px) solid rgba(255,255,255,.18);border-radius:6px;overflow:hidden;color:#fff;font-family:inherit;box-shadow:0 12px 32px rgba(0,0,0,.6);}
@@ -157,10 +126,7 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 #atHist .ahRes small{font-size:9px;font-weight:700;letter-spacing:.3px;opacity:.85;}
 #atHist .ahEmpty{padding:20px 12px;text-align:center;font-size:12px;opacity:.65;letter-spacing:.4px;}
 #atStrip .mgTop{display:none!important;}
-#atDay.full .atdPairHead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;padding:5px 10px;position:sticky;top:0;z-index:1;background:var(--surf);color:var(--text);font-size:11px;border-bottom:1px solid var(--edge);}
-#atDay.full .atdPairHead b{min-width:0;}
-#atDay.full .atdPairHead>span:nth-child(3),#atDay.full .atdPairHead>span:nth-child(5){justify-self:end;}
-#atDay.full .atdPairHead>span:nth-child(4){grid-column:1/3;}
+#atDay .atdPairHead{display:none!important;}
 .mgSheet{--ln:rgba(148,197,214,.11);--sig-up:#34D399;--sig-dn:#FF5C6C;width:100%;max-height:46vh;overflow-y:auto;scrollbar-width:none;border:var(--bw) solid rgba(56,189,248,.24);border-radius:12px;background:linear-gradient(180deg,#0E1823,#122231);color:#F1F7FB;font:700 12px 'Roboto Mono',monospace;font-variant-numeric:tabular-nums;box-shadow:0 4px 18px rgba(0,0,0,.4),0 0 14px rgba(56,189,248,.07);}
 .mgSheet::-webkit-scrollbar{display:none;}
 .mgHd,.mgLn{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;justify-items:stretch;text-align:center;border-bottom:var(--bw) solid var(--ln);}
@@ -508,7 +474,7 @@ body.trimUI #atDay .atdHead{display:none!important;}
 body.trimUI #atDay .atdCard{height:100%!important;}
 body.trimUI #atDay .atdBody{flex:1 1 0!important;min-height:0!important;overflow:hidden!important;}
 body.trimUI #atDay .atdRuns{flex:1 1 0!important;min-height:0!important;margin-top:0!important;justify-content:flex-start!important;}
-===DELETE===
+body.trimUI #atDay .atdPairHead{display:none!important;}
 body.trimUI #tradePill>[data-uc-act="bal"]{display:none!important;}
 body.trimUI #atDay .atdRuns>.atdRun{flex:0 0 10%!important;min-height:0!important;box-sizing:border-box!important;}
 </style>
@@ -1913,15 +1879,15 @@ cx2 += proChip(ctx, cx2, 34, t, fg, bg, "left", bd) + 5;
 };
 if (focus && stat) {
 chip2((stat.up ? "▲ BUY " : "▼ SELL ") + stat.sg.type + " C" + stat.sg.c + " R" + stat.sg.r + " X" + stat.sg.s1, PC.ink, stat.up ? PC.up : PC.dn);
-chip2("✓ " + stat.w + "  ✗ " + stat.l, "#E6E8EB", PC.panel, stat.w >= stat.l ? PC.up : PC.dn);
+chip2("✓ " + stat.w + "  ✗ " + stat.l, PC.text, PC.panel, stat.w >= stat.l ? PC.up : PC.dn);
 }
 chip2(PRO.follow ? "● LIVE" : "◂ HISTORY " + tcFmt(Math.max(0, tL), true), PRO.follow ? PC.up : PC.gold, PC.panel, PRO.follow ? PC.up : PC.gold);
-chip2("S" + _ssSel + "  " + tcFmt(sA) + " - " + tcFmt(Math.min(86400, SB.b - 1)), "#E6E8EB", PC.panel, PC.axis);
+chip2("S" + _ssSel + "  " + tcFmt(sA) + " - " + tcFmt(Math.min(86400, SB.b - 1)), PC.text, PC.panel, PC.axis);
 var bs = (PRO.follow ? "L" : "H") + (PRO.fit ? "F" : "");
 if (PRO.bs !== bs && PRO.bLive && PRO.bSes) {
 PRO.bs = bs;
-PRO.bLive.style.background = PRO.follow ? PC.btn : PC.gold; PRO.bLive.style.color = PRO.follow ? "#E6E8EB" : PC.ink;
-PRO.bSes.style.background = PRO.fit ? "#2563EB" : PC.btn; PRO.bSes.style.color = PRO.fit ? "#FFFFFF" : "#E6E8EB";
+PRO.bLive.style.background = PRO.follow ? PC.btn : PC.gold; PRO.bLive.style.color = PRO.follow ? PC.text : PC.ink;
+PRO.bSes.style.background = PRO.fit ? "#2563EB" : PC.btn; PRO.bSes.style.color = PRO.fit ? "#FFFFFF" : PC.text;
 }
 var hv = PRO.hover;
 if (hv && !PRO.g && hv.x >= x0 && hv.x <= x1 && hv.y >= y0 && hv.y <= y1) {
@@ -1953,7 +1919,7 @@ box.style.cssText = "position:absolute;top:4px;right:5px;z-index:31;display:flex
 var mk = function (txt, fn) {
 var b = document.createElement("button");
 b.type = "button"; b.textContent = txt;
-b.style.cssText = "height:22px;min-width:24px;padding:0 6px;border-radius:7px;border:1px solid " + PC.border + ";background:" + PC.btn + ";color:#E6E8EB;font:700 10px 'Roboto Mono',monospace;cursor:pointer;outline:none;";
+b.style.cssText = "height:22px;min-width:24px;padding:0 6px;border-radius:7px;border:1px solid " + PC.border + ";background:" + PC.btn + ";color:" + PC.text + ";font:700 10px 'Roboto Mono',monospace;cursor:pointer;outline:none;";
 b.onclick = fn;
 box.appendChild(b);
 return b;
@@ -2652,7 +2618,7 @@ el.setAttribute("role", "dialog");
 el.setAttribute("aria-modal", "true");
 el.addEventListener("click", function (ev) {
 if (ev.target === el || (ev.target && ev.target.closest && ev.target.closest("[data-atd-close]"))) return closeDayModal();
-if (ev.target && ev.target.closest && ev.target.closest(".atdPairHead,.atdRuns,.atdRunTot")) { openHist(); return; }
+if (ev.target && ev.target.closest && ev.target.closest(".atdRuns")) { openHist(); return; }
 var dot = ev.target && ev.target.closest && ev.target.closest("[data-tid]");
 if (!dot) return;
 var id = dot.getAttribute("data-tid");
