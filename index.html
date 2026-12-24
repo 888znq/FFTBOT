@@ -1046,58 +1046,60 @@ svg [fill]:not([fill="none"]) { fill: currentColor; }
 #ctlBtn .ctlDot{width:7px;height:7px;border-radius:50%;background:#FACC15;box-shadow:0 0 6px rgba(250,204,21,.7);flex:0 0 auto;}
 #ctlBtn.pOk .ctlDot{background:#22C55E;box-shadow:0 0 6px rgba(34,197,94,.8);}
 #ctlBtn.pBad .ctlDot{background:#FF4D5E;box-shadow:0 0 6px rgba(255,77,94,.85);}
-#atCtl{position:fixed;inset:0;width:100vw;height:100dvh;z-index:10002;display:none;background:#050816;overflow:hidden;font-family:'Roboto Mono',monospace;touch-action:manipulation;}
-#atCtl.open{display:flex;}
-#atCtl .ctlCard{position:relative;width:100%;height:100%;display:flex;flex-direction:column;background:#050816;color:#F1F5F9;overflow:hidden;}
-#atCtl .ctlHead{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 6px;background:#0B112B;border-bottom:1px solid rgba(0,245,212,.24);min-height:32px;}
+#atCtl{position:fixed!important;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:none!important;border-width:0!important;border-radius:0!important;transform:none!important;z-index:2147483647!important;display:none;background:#050816;overflow:hidden;font-family:'Roboto Mono',monospace;touch-action:manipulation;}
+#atCtl.open{display:flex!important;}
+#atCtl *{box-sizing:border-box!important;}
+#atCtl .ctlCard{position:relative;width:100%;height:100%;display:flex;flex-direction:column;background:#050816;color:#F1F5F9;overflow:hidden;border:none!important;border-width:0!important;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);}
+#atCtl .ctlHead{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 6px;background:#0B112B;border:none!important;border-bottom:1px solid rgba(0,245,212,.28)!important;min-height:30px;}
 #atCtl .ctlTitle{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.04em;min-width:0;overflow:hidden;}
 #atCtl .ctlTitle>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-#atCtl .ctlBadge{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:99px;font-size:9px;font-weight:700;white-space:nowrap;border:1px solid rgba(255,255,255,.16);flex:0 0 auto;}
-#atCtl .ctlBadge.ok{background:rgba(34,197,94,.18);color:#4ADE80;border-color:rgba(34,197,94,.5);}
-#atCtl .ctlBadge.warn{background:rgba(250,204,21,.16);color:#FDE047;border-color:rgba(250,204,21,.45);}
-#atCtl .ctlBadge.bad{background:rgba(255,77,94,.2);color:#FF7A8A;border-color:rgba(255,77,94,.55);}
+#atCtl .ctlBadge{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:99px;font-size:9px;font-weight:700;white-space:nowrap;border:1px solid rgba(255,255,255,.16)!important;flex:0 0 auto;}
+#atCtl .ctlBadge.ok{background:rgba(34,197,94,.18);color:#4ADE80;border-color:rgba(34,197,94,.5)!important;}
+#atCtl .ctlBadge.warn{background:rgba(250,204,21,.16);color:#FDE047;border-color:rgba(250,204,21,.45)!important;}
+#atCtl .ctlBadge.bad{background:rgba(255,77,94,.2);color:#FF7A8A;border-color:rgba(255,77,94,.55)!important;}
 #atCtl .ctlHeadAct{display:flex;align-items:center;gap:5px;flex:0 0 auto;}
-#atCtl .ctlMiniBtn{border:1px solid rgba(255,255,255,.22);background:#121C44;color:#E2E8F0;border-radius:5px;padding:3px 7px;font:700 9px 'Roboto Mono',monospace;cursor:pointer;white-space:nowrap;}
+#atCtl .ctlMiniBtn{border:1px solid rgba(255,255,255,.22)!important;background:#121C44;color:#E2E8F0;border-radius:5px;padding:3px 7px;font:700 9px 'Roboto Mono',monospace;cursor:pointer;white-space:nowrap;}
 #atCtl .ctlMiniBtn:hover{background:#1B285C;}
-#atCtl .ctlClose{display:inline-flex;align-items:center;justify-content:center;width:28px;height:24px;border:1px solid rgba(255,77,94,.55);border-radius:6px;background:rgba(255,77,94,.18);color:#FFFFFF;font:700 16px/1 'Roboto Mono',monospace;cursor:pointer;}
-#atCtl .ctlClose:hover{background:#FF4D5E;color:#050816;}
-#atCtl .ctlParBar{flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px 6px;background:#080D22;border-bottom:1px solid rgba(255,255,255,.1);font-size:9px;font-variant-numeric:tabular-nums;}
-#atCtl .ctlParBox{display:flex;align-items:center;gap:5px;min-width:0;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:4px;padding:2px 5px;overflow:hidden;}
+#atCtl .ctlClose{display:inline-flex;align-items:center;justify-content:center;width:28px;height:24px;padding:0;border:1px solid rgba(255,77,94,.65)!important;border-radius:6px;background:rgba(255,77,94,.22);color:#FFFFFF;cursor:pointer;flex:0 0 auto;}
+#atCtl .ctlClose:hover,#atCtl .ctlClose:active{background:#FF4D5E;color:#050816;}
+#atCtl .ctlParBar{flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:2px 6px;background:#080D22;border:none!important;border-bottom:1px solid rgba(255,255,255,.1)!important;font-size:9px;font-variant-numeric:tabular-nums;}
+#atCtl .ctlParBox{display:flex;align-items:center;gap:4px;min-width:0;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)!important;border-radius:4px;padding:2px 5px;overflow:hidden;}
 #atCtl .ctlParBox b{font-size:8px;letter-spacing:.06em;color:#00F5D4;flex:0 0 auto;}
 #atCtl .ctlParBox span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#CBD5E1;}
-#atCtl .ctlErrBar{flex:0 0 auto;display:none;padding:3px 8px;background:rgba(255,77,94,.24);border-bottom:1px solid rgba(255,77,94,.5);color:#FFD1D8;font-size:9px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#atCtl .ctlErrBar{flex:0 0 auto;display:none;padding:2px 8px;background:rgba(255,77,94,.24);border:none!important;border-bottom:1px solid rgba(255,77,94,.5)!important;color:#FFD1D8;font-size:9px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #atCtl .ctlErrBar.show{display:block;}
-#atCtl .ctlBody{flex:1 1 0;min-height:0;overflow:hidden;display:grid;grid-template-columns:repeat(var(--ctl-cols,3),minmax(0,1fr));grid-template-rows:repeat(var(--ctl-rows,11),minmax(0,1fr));gap:3px;padding:4px;}
-#atCtl .ctlTile{display:flex;flex-direction:column;justify-content:space-between;min-width:0;min-height:0;padding:3px 5px;border-radius:6px;background:#0B122C;border:1px solid rgba(255,255,255,.11);border-left:2.5px solid #38BDF8;overflow:hidden;}
-#atCtl .ctlTile.HARD{border-left-color:#E8A33D;}
-#atCtl .ctlTile.RISK{border-left-color:#A855F7;}
-#atCtl .ctlTile.mismatch{border-color:rgba(255,77,94,.65);background:#1B0B19;}
-#atCtl .ctlTop{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;}
+#atCtl .ctlBody{flex:1 1 0;min-height:0;overflow:hidden;display:grid;grid-template-columns:repeat(var(--ctl-cols,3),minmax(0,1fr));grid-template-rows:repeat(var(--ctl-rows,11),minmax(0,1fr));gap:2px;padding:3px;}
+#atCtl .ctlTile{display:flex;flex-direction:column;justify-content:space-between;gap:1px;min-width:0;min-height:0;padding:2px 4px;border-radius:5px;background:#0B122C;border:1px solid rgba(255,255,255,.11)!important;border-left:2.5px solid #38BDF8!important;overflow:hidden;}
+#atCtl .ctlTile.HARD{border-left-color:#E8A33D!important;}
+#atCtl .ctlTile.RISK{border-left-color:#A855F7!important;}
+#atCtl .ctlTile.mismatch{border-color:rgba(255,77,94,.7)!important;background:#1B0B19;}
+#atCtl .ctlTop{display:flex;align-items:center;justify-content:space-between;gap:2px;min-width:0;}
 #atCtl .ctlLbl{font-size:var(--ctl-fs,9px);font-weight:700;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;line-height:1.1;}
-#atCtl .ctlTag{font-size:7px;font-weight:700;padding:0 3px;border-radius:3px;flex:0 0 auto;line-height:1.3;}
+#atCtl .ctlTag{font-size:7px;font-weight:700;padding:0 3px;border-radius:3px;flex:0 0 auto;line-height:1.25;}
 #atCtl .ctlTag.FLEX{background:rgba(56,189,248,.18);color:#38BDF8;}
 #atCtl .ctlTag.HARD{background:rgba(232,163,61,.2);color:#F5B952;}
 #atCtl .ctlTag.RISK{background:rgba(168,85,247,.22);color:#C084FC;}
+#atCtl .ctlDesc{font-size:var(--ctl-dfs,8px);color:#94A3B8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1;min-width:0;}
 #atCtl .ctlBot{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;}
-#atCtl .ctlPar{display:inline-flex;align-items:center;gap:3px;padding:1px 4px;border-radius:4px;font-size:var(--ctl-pfs,8px);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;border:1px solid rgba(255,255,255,.1);}
-#atCtl .ctlPar.ok{background:rgba(34,197,94,.12);color:#4ADE80;border-color:rgba(34,197,94,.32);}
-#atCtl .ctlPar.bad{background:rgba(255,77,94,.18);color:#FF7A8A;border-color:rgba(255,77,94,.5);}
-#atCtl .ctlPar.wait{background:rgba(250,204,21,.12);color:#FDE047;border-color:rgba(250,204,21,.35);}
+#atCtl .ctlPar{display:inline-flex;align-items:center;gap:3px;padding:1px 4px;border-radius:4px;font-size:var(--ctl-pfs,8px);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;border:1px solid rgba(255,255,255,.1)!important;}
+#atCtl .ctlPar.ok{background:rgba(34,197,94,.12);color:#4ADE80;border-color:rgba(34,197,94,.32)!important;}
+#atCtl .ctlPar.bad{background:rgba(255,77,94,.18);color:#FF7A8A;border-color:rgba(255,77,94,.5)!important;}
+#atCtl .ctlPar.wait{background:rgba(250,204,21,.12);color:#FDE047;border-color:rgba(250,204,21,.35)!important;}
 #atCtl .ctlPar i{display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;flex:0 0 auto;}
-#atCtl .ctlCtrl{display:flex;align-items:center;justify-content:flex-end;flex:0 0 auto;}
-#atCtl .ctlIn,#atCtl .ctlSel{width:var(--ctl-inw,58px);height:var(--ctl-inh,20px);padding:0 3px;border:1px solid rgba(255,255,255,.22);border-radius:4px;background:#030614;color:#FFFFFF;font:700 var(--ctl-fs,9px) 'Roboto Mono',monospace;text-align:right;outline:none;}
-#atCtl .ctlSel{width:var(--ctl-selw,64px);text-align:center;text-align-last:center;cursor:pointer;}
+#atCtl .ctlCtrl{display:flex;align-items:center;justify-content:flex-end;flex:0 0 auto;min-width:0;}
+#atCtl .ctlIn,#atCtl .ctlSel{min-width:0;width:var(--ctl-inw,52px);height:var(--ctl-inh,18px);padding:0 3px;border:1px solid rgba(255,255,255,.24)!important;border-radius:4px;background:#030614;color:#FFFFFF;font:700 var(--ctl-fs,9px) 'Roboto Mono',monospace;text-align:right;outline:none;}
+#atCtl .ctlSel{width:var(--ctl-selw,58px);text-align:center;text-align-last:center;cursor:pointer;}
 #atCtl .ctlIn::-webkit-outer-spin-button,#atCtl .ctlIn::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
-#atCtl .ctlIn:focus,#atCtl .ctlSel:focus{border-color:#00F5D4;box-shadow:0 0 0 1px rgba(0,245,212,.45);}
+#atCtl .ctlIn:focus,#atCtl .ctlSel:focus{border-color:#00F5D4!important;box-shadow:0 0 0 1px rgba(0,245,212,.45);}
 #atCtl .ctlIn.saving,#atCtl .ctlSel.saving,#atCtl .ctlTog.saving{border-color:#00F5D4!important;}
 #atCtl .ctlIn.saved,#atCtl .ctlSel.saved,#atCtl .ctlTog.saved{border-color:#22C55E!important;}
 #atCtl .ctlIn.err,#atCtl .ctlSel.err,#atCtl .ctlTog.err{border-color:#FF4D5E!important;background:rgba(255,77,94,.2);}
-#atCtl .ctlTog{min-width:var(--ctl-togw,42px);height:var(--ctl-inh,20px);padding:0 5px;border:1px solid rgba(255,255,255,.22);border-radius:4px;background:#111833;color:#94A3B8;font:700 var(--ctl-fs,9px) 'Roboto Mono',monospace;cursor:pointer;}
-#atCtl .ctlTog.on{background:#22C55E;border-color:#22C55E;color:#000432;}
+#atCtl .ctlTog{min-width:var(--ctl-togw,38px);height:var(--ctl-inh,18px);padding:0 5px;border:1px solid rgba(255,255,255,.24)!important;border-radius:4px;background:#111833;color:#94A3B8;font:700 var(--ctl-fs,9px) 'Roboto Mono',monospace;cursor:pointer;}
+#atCtl .ctlTog.on{background:#22C55E;border-color:#22C55E!important;color:#000432;}
 #atCtl .ctlPairsOv{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;background:#060A1D;overflow:hidden;}
 #atCtl .ctlPairsOv.open{display:flex;}
 #atCtl .ctlPairsGrid{flex:1 1 0;min-height:0;overflow:hidden;display:grid;grid-template-columns:repeat(var(--p-cols,3),minmax(0,1fr));grid-template-rows:repeat(var(--p-rows,8),minmax(0,1fr));gap:4px;padding:6px;}
-#atCtl .ctlPairsGrid label{display:flex;align-items:center;justify-content:center;gap:5px;border-radius:6px;background:#0E1638;border:1px solid rgba(255,255,255,.14);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;}
+#atCtl .ctlPairsGrid label{display:flex;align-items:center;justify-content:center;gap:5px;border-radius:6px;background:#0E1638;border:1px solid rgba(255,255,255,.14)!important;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;}
 #atCtl .ctlPairsGrid input{width:14px;height:14px;accent-color:#00F5D4;}
 </style>
 </head>
@@ -1118,7 +1120,7 @@ svg [fill]:not([fill="none"]) { fill: currentColor; }
 </div>
 <div id="atStrip"></div>
 <div id="rangePill">
-<div id="tradePill"></div><button type="button" id="ctlBtn" title="360? Engine Controllers & Server/UI Parity"><span class="ctlDot"></span>CTL</button>
+<div id="tradePill"></div><button type="button" id="ctlBtn" title="360 Engine Controllers & Server/UI Parity"><span class="ctlDot"></span>CTL</button>
 </div>
 </div>
 </div>
@@ -3791,40 +3793,42 @@ if (o) o.style.display = "none";
 <script id="fft-ctl-js">
 (function () {
   "use strict";
+  var CLOSE_SVG = '<svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true" style="display:block;pointer-events:none"><path d="M2 2L12 12M12 2L2 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+
   var ITEMS = [
-    { key: "pairs", label: "PAIRS", tag: "FLEX", kind: "pairs", desc: "Active pair whitelist (23 symmetric 89% pairs)" },
-    { key: "minC", label: "CYCLE MIN", tag: "FLEX", kind: "int", min: 15, max: 900, step: 1, unit: "s", desc: "Min candle cycle scanned by engine.js + UI worker" },
-    { key: "maxC", label: "CYCLE MAX", tag: "FLEX", kind: "int", min: 15, max: 900, step: 1, unit: "s", desc: "Max candle cycle (max +300s above minC)" },
-    { key: "scanInt", label: "SCAN INT", tag: "FLEX", kind: "int", min: 5, max: 600, step: 1, unit: "s", desc: "Seconds between full rescans" },
-    { key: "ssMin", label: "SESSION", tag: "FLEX", kind: "select", valueType: "int", opts: [[10,"10m"],[15,"15m"],[20,"20m"],[30,"30m"],[60,"1h"],[120,"2h"],[180,"3h"],[240,"4h"],[360,"6h"],[480,"8h"],[720,"12h"],[1440,"24h"]], desc: "Stats window, lock reset & Martingale reset boundary" },
-    { key: "r0Only", label: "R0 ONLY", tag: "FLEX", kind: "bool", desc: "Scan only phase offset r=0 (ignores r=1..C-1)" },
-    { key: "autoTrade", label: "AUTO TRADE", tag: "FLEX", kind: "bool", desc: "Master switch for live Deriv demo execution & virtual skips" },
-    { key: "stake", label: "STAKE $", tag: "FLEX", kind: "number", min: 0.35, max: 100000, step: 0.05, unit: "$", desc: "First real Martingale bet amount (min $0.35)" },
-    { key: "mgMult", label: "MG MULT", tag: "FLEX", kind: "number", min: 1, max: 10, step: 0.05, unit: "x", desc: "Step multiplier per loss (base * mult^step)" },
-    { key: "mgWait", label: "VIRT SKIP", tag: "FLEX", kind: "int", min: 0, max: 11, step: 1, desc: "Consecutive virtual losses skipped before real Bet 1" },
-    { key: "mgSteps", label: "MAX STEPS", tag: "FLEX", kind: "int", min: 1, max: 12, step: 1, desc: "Total steps (virtual + real) before wrap to 0" },
-    { key: "mgPayout", label: "MIN PAY%", tag: "FLEX", kind: "number", min: 1, max: 1000, step: 1, unit: "%", desc: "Minimum Deriv Rise/Fall payout % required to lock/buy" },
-    { key: "scanLv", label: "STREAK LV", tag: "HARD", kind: "int", min: 1, max: 5, step: 1, desc: "1=X1-X2 .. 5=X5-X6 (was hardcoded LV=1)" },
-    { key: "minC1", label: "MIN FIRES", tag: "HARD", kind: "int", min: 1, max: 500, step: 1, desc: "Min streak sample count c1 to qualify (was c1>=1)" },
-    { key: "minPct", label: "MIN WIN%", tag: "HARD", kind: "int", min: 0, max: 100, step: 1, unit: "%", desc: "Min historical win % required to enter candidate pool" },
-    { key: "sigDir", label: "SIG DIR", tag: "HARD", kind: "select", opts: [["ALL","ALL"],["REV","REV"],["MOM","MOM"]], desc: "Restrict scanner & lock to REV, MOM, or ALL" },
-    { key: "rankMode", label: "RANK MODE", tag: "HARD", kind: "select", opts: [["PCT","PCT"],["WILSON","WILSON"]], desc: "Rank candidates by raw pct or 90% Wilson lower bound" },
-    { key: "phantomGreen", label: "MISS=GRN", tag: "HARD", kind: "bool", desc: "Legacy prevP=-1 -> forced Green candle (OFF fixes bug)" },
-    { key: "oddCycleSkip", label: "ODD R_ SKP", tag: "HARD", kind: "bool", desc: "Skip odd cycle seconds on 2-second R_* feeds" },
-    { key: "preRollSec", label: "PRE-ROLL", tag: "HARD", kind: "int", min: 0, max: 900, step: 1, unit: "s", desc: "Prior-day tick lookback window (was hardcoded 900s)" },
-    { key: "pinCap", label: "PIN CAP", tag: "HARD", kind: "int", min: 0, max: 99, step: 1, desc: "0=unpin on expiry, 1..20=losses, 99=pin-while-alive" },
-    { key: "maxAge", label: "MAX AGE", tag: "HARD", kind: "int", min: 1, max: 15, step: 1, unit: "s", desc: "Max seconds after candle close to accept FIRED (was 3s)" },
-    { key: "earlySec", label: "EARLY TOL", tag: "HARD", kind: "int", min: 0, max: 5, step: 1, unit: "s", desc: "Allow firing up to N seconds before start (was 2s)" },
-    { key: "coolSec", label: "LP COOL", tag: "HARD", kind: "int", min: 0, max: 600, step: 1, unit: "s", desc: "Ban pair+dir for N seconds after low-payout drop (was 60s)" },
-    { key: "lowPayWin", label: "LP CACHE", tag: "HARD", kind: "int", min: 5, max: 300, step: 1, unit: "s", desc: "Cached quote age window for lowPay() check (was 60s)" },
-    { key: "quoteCache", label: "Q CACHE", tag: "HARD", kind: "int", min: 3, max: 120, step: 1, unit: "s", desc: "Seconds before re-requesting Deriv proposal quote (was 15s)" },
-    { key: "minDur", label: "MIN Q DUR", tag: "HARD", kind: "int", min: 5, max: 60, step: 1, unit: "s", desc: "Minimum duration floor in quote() proposals (was 15s)" },
-    { key: "inFlightExp", label: "OPEN GRD", tag: "HARD", kind: "int", min: 10, max: 1200, step: 1, unit: "s", desc: "inFlight() mutex grace past expiry (was 600s)" },
-    { key: "virtGrace", label: "VIRT GRC", tag: "HARD", kind: "int", min: 0, max: 10, step: 1, unit: "s", desc: "Extra seconds after expiry before settling virtual skip (was 1s)" },
-    { key: "pxLookback", label: "PX LOOKBK", tag: "HARD", kind: "int", min: 1, max: 30, step: 1, unit: "s", desc: "pxAt() backward search seconds for virtual entry/exit (was 6s)" },
-    { key: "priceSlip", label: "BUY SLIP", tag: "HARD", kind: "number", min: 1, max: 5, step: 0.1, unit: "x", desc: "Max price cap multiplier sent to Deriv buy() (was 2x)" },
-    { key: "dailyTp", label: "DAILY TP", tag: "RISK", kind: "number", min: 0, max: 100000, step: 0.5, unit: "$", desc: "UTC-day profit cap -> blocks new trades (0 = OFF)" },
-    { key: "dailySl", label: "DAILY SL", tag: "RISK", kind: "number", min: 0, max: 100000, step: 0.5, unit: "$", desc: "UTC-day loss cap -> blocks new trades (0 = OFF)" }
+    { key: "pairs", label: "PAIRS", tag: "FLEX", kind: "pairs", short: "Active 89% pair list", desc: "Active pair whitelist (23 symmetric 89% pairs)" },
+    { key: "minC", label: "CYCLE MIN", tag: "FLEX", kind: "int", min: 15, max: 900, step: 1, unit: "s", short: "Min candle secs", desc: "Min candle cycle scanned by engine.js + UI worker" },
+    { key: "maxC", label: "CYCLE MAX", tag: "FLEX", kind: "int", min: 15, max: 900, step: 1, unit: "s", short: "Max candle secs", desc: "Max candle cycle (max +300s above minC)" },
+    { key: "scanInt", label: "SCAN INT", tag: "FLEX", kind: "int", min: 5, max: 600, step: 1, unit: "s", short: "Rescan every N sec", desc: "Seconds between full rescans" },
+    { key: "ssMin", label: "SESSION", tag: "FLEX", kind: "select", valueType: "int", opts: [[10,"10m"],[15,"15m"],[20,"20m"],[30,"30m"],[60,"1h"],[120,"2h"],[180,"3h"],[240,"4h"],[360,"6h"],[480,"8h"],[720,"12h"],[1440,"24h"]], short: "Stats & MG reset", desc: "Stats window, lock reset & Martingale reset boundary" },
+    { key: "r0Only", label: "R0 ONLY", tag: "FLEX", kind: "bool", short: "Phase r=0 only", desc: "Scan only phase offset r=0 (ignores r=1..C-1)" },
+    { key: "autoTrade", label: "AUTO TRADE", tag: "FLEX", kind: "bool", short: "Master trade switch", desc: "Master switch for live Deriv demo execution & virtual skips" },
+    { key: "stake", label: "STAKE $", tag: "FLEX", kind: "number", min: 0.35, max: 100000, step: 0.05, unit: "$", short: "Base real bet amt", desc: "First real Martingale bet amount (min $0.35)" },
+    { key: "mgMult", label: "MG MULT", tag: "FLEX", kind: "number", min: 1, max: 10, step: 0.05, unit: "x", short: "Loss bet multiplier", desc: "Step multiplier per loss (base * mult^step)" },
+    { key: "mgWait", label: "VIRT SKIP", tag: "FLEX", kind: "int", min: 0, max: 11, step: 1, short: "Virtual losses first", desc: "Consecutive virtual losses skipped before real Bet 1" },
+    { key: "mgSteps", label: "MAX STEPS", tag: "FLEX", kind: "int", min: 1, max: 12, step: 1, short: "Total steps to wrap", desc: "Total steps (virtual + real) before wrap to 0" },
+    { key: "mgPayout", label: "MIN PAY%", tag: "FLEX", kind: "number", min: 1, max: 1000, step: 1, unit: "%", short: "Min Deriv payout %", desc: "Minimum Deriv Rise/Fall payout % required to lock/buy" },
+    { key: "scanLv", label: "STREAK LV", tag: "HARD", kind: "int", min: 1, max: 5, step: 1, short: "1=X1X2 .. 5=X5X6", desc: "1=X1-X2 .. 5=X5-X6 (was hardcoded LV=1)" },
+    { key: "minC1", label: "MIN FIRES", tag: "HARD", kind: "int", min: 1, max: 500, step: 1, short: "Min streak count c1", desc: "Min streak sample count c1 to qualify (was c1>=1)" },
+    { key: "minPct", label: "MIN WIN%", tag: "HARD", kind: "int", min: 0, max: 100, step: 1, unit: "%", short: "Min slot win % gate", desc: "Min historical win % required to enter candidate pool" },
+    { key: "sigDir", label: "SIG DIR", tag: "HARD", kind: "select", opts: [["ALL","ALL"],["REV","REV"],["MOM","MOM"]], short: "REV / MOM / ALL", desc: "Restrict scanner & lock to REV, MOM, or ALL" },
+    { key: "rankMode", label: "RANK MODE", tag: "HARD", kind: "select", opts: [["PCT","PCT"],["WILSON","WILSON"]], short: "Raw pct vs Wilson", desc: "Rank candidates by raw pct or 90% Wilson lower bound" },
+    { key: "phantomGreen", label: "MISS=GRN", tag: "HARD", kind: "bool", short: "Missing tick -> Grn", desc: "Legacy prevP=-1 -> forced Green candle (OFF fixes bug)" },
+    { key: "oddCycleSkip", label: "ODD R_ SKP", tag: "HARD", kind: "bool", short: "Skip odd R_* cycles", desc: "Skip odd cycle seconds on 2-second R_* feeds" },
+    { key: "preRollSec", label: "PRE-ROLL", tag: "HARD", kind: "int", min: 0, max: 900, step: 1, unit: "s", short: "Prior day lookback", desc: "Prior-day tick lookback window (was hardcoded 900s)" },
+    { key: "pinCap", label: "PIN CAP", tag: "HARD", kind: "int", min: 0, max: 99, step: 1, short: "0=off N=loss 99=inf", desc: "0=unpin on expiry, 1..20=losses, 99=pin-while-alive" },
+    { key: "maxAge", label: "MAX AGE", tag: "HARD", kind: "int", min: 1, max: 15, step: 1, unit: "s", short: "Max fire delay sec", desc: "Max seconds after candle close to accept FIRED (was 3s)" },
+    { key: "earlySec", label: "EARLY TOL", tag: "HARD", kind: "int", min: 0, max: 5, step: 1, unit: "s", short: "Pre-start fire tol", desc: "Allow firing up to N seconds before start (was 2s)" },
+    { key: "coolSec", label: "LP COOL", tag: "HARD", kind: "int", min: 0, max: 600, step: 1, unit: "s", short: "Low-pay ban secs", desc: "Ban pair+dir for N seconds after low-payout drop (was 60s)" },
+    { key: "lowPayWin", label: "LP CACHE", tag: "HARD", kind: "int", min: 5, max: 300, step: 1, unit: "s", short: "Low-pay quote TTL", desc: "Cached quote age window for lowPay() check (was 60s)" },
+    { key: "quoteCache", label: "Q CACHE", tag: "HARD", kind: "int", min: 3, max: 120, step: 1, unit: "s", short: "Proposal cache sec", desc: "Seconds before re-requesting Deriv proposal quote (was 15s)" },
+    { key: "minDur", label: "MIN Q DUR", tag: "HARD", kind: "int", min: 5, max: 60, step: 1, unit: "s", short: "Min quote duration", desc: "Minimum duration floor in quote() proposals (was 15s)" },
+    { key: "inFlightExp", label: "OPEN GRD", tag: "HARD", kind: "int", min: 10, max: 1200, step: 1, unit: "s", short: "Open trade lock sec", desc: "inFlight() mutex grace past expiry (was 600s)" },
+    { key: "virtGrace", label: "VIRT GRC", tag: "HARD", kind: "int", min: 0, max: 10, step: 1, unit: "s", short: "Virt settle +N sec", desc: "Extra seconds after expiry before settling virtual skip (was 1s)" },
+    { key: "pxLookback", label: "PX LOOKBK", tag: "HARD", kind: "int", min: 1, max: 30, step: 1, unit: "s", short: "Tick search back s", desc: "pxAt() backward search seconds for virtual entry/exit (was 6s)" },
+    { key: "priceSlip", label: "BUY SLIP", tag: "HARD", kind: "number", min: 1, max: 5, step: 0.1, unit: "x", short: "Max buy price mult", desc: "Max price cap multiplier sent to Deriv buy() (was 2x)" },
+    { key: "dailyTp", label: "DAILY TP", tag: "RISK", kind: "number", min: 0, max: 100000, step: 0.5, unit: "$", short: "UTC profit cap", desc: "UTC-day profit cap -> blocks new trades (0 = OFF)" },
+    { key: "dailySl", label: "DAILY SL", tag: "RISK", kind: "number", min: 0, max: 100000, step: 0.5, unit: "$", short: "UTC loss cap", desc: "UTC-day loss cap -> blocks new trades (0 = OFF)" }
   ];
 
   var WORKER_KEYS = { scanLv: 1, minC1: 1, minPct: 1, sigDir: 1, rankMode: 1, phantomGreen: 1, oddCycleSkip: 1, preRollSec: 1 };
@@ -3886,38 +3890,54 @@ if (o) o.style.display = "none";
     return { rt: rt, stale: stale, total: total, matched: matched, diffs: diffs, diffCount: diffCount, uiPairsTotal: uiPairsTotal, srvPairsTotal: srvPairsTotal, pairUniverseOk: pairUniverseOk, verUi: verUi, verSrv: verSrv, verOk: verOk };
   }
 
+  function syncViewportBox() {
+    if (!modal || !modal.classList.contains("open")) return;
+    var vv = window.visualViewport;
+    var vw = Math.round((vv && vv.width) ? vv.width : (window.innerWidth || document.documentElement.clientWidth || 360));
+    var vh = Math.round((vv && vv.height) ? vv.height : (window.innerHeight || document.documentElement.clientHeight || 640));
+    var vt = Math.round((vv && vv.offsetTop) ? vv.offsetTop : 0);
+    var vl = Math.round((vv && vv.offsetLeft) ? vv.offsetLeft : 0);
+    modal.style.setProperty("top", vt + "px", "important");
+    modal.style.setProperty("left", vl + "px", "important");
+    modal.style.setProperty("width", vw + "px", "important");
+    modal.style.setProperty("height", vh + "px", "important");
+  }
+
   function layoutGrid() {
     if (!modal || !modal.classList.contains("open")) return;
+    syncViewportBox();
     var body = modal.querySelector("#ctlBody");
     if (!body) return;
-    var w = body.clientWidth || window.innerWidth;
-    var h = body.clientHeight || (window.innerHeight - 64);
+    var w = body.clientWidth || window.innerWidth || 360;
+    var h = body.clientHeight || (window.innerHeight - 54) || 580;
     var n = ITEMS.length;
-    var bestC = 3, bestScore = -1e9;
-    var minC = w < 300 ? 2 : 3;
-    var maxC = w < 480 ? 3 : (w < 760 ? 5 : 8);
+    var bestC = w < 500 ? 3 : 6, bestScore = -1e9;
+    var minC = w < 260 ? 2 : 3;
+    var maxC = w < 500 ? 3 : (w < 820 ? 5 : 8);
     for (var c = minC; c <= maxC; c++) {
       var r = Math.ceil(n / c);
-      var cw = (w - (c - 1) * 3 - 8) / c;
-      var ch = (h - (r - 1) * 3 - 8) / r;
-      if (cw < 88 || ch < 34) continue;
+      var cw = (w - (c - 1) * 2 - 6) / c;
+      var ch = (h - (r - 1) * 2 - 6) / r;
+      if (cw < 84 || ch < 36) continue;
       var ratio = cw / ch;
-      var score = Math.min(cw / 120, ch / 44) - Math.abs(ratio - 2.3) * 0.18;
+      var score = Math.min(cw / 115, ch / 48) - Math.abs(ratio - 2.15) * 0.16;
       if (score > bestScore) { bestScore = score; bestC = c; }
     }
     var rows = Math.ceil(n / bestC);
-    var cellW = (w - (bestC - 1) * 3 - 8) / bestC;
-    var cellH = (h - (rows - 1) * 3 - 8) / rows;
-    var fs = Math.max(8, Math.min(12, Math.floor(Math.min(cellH * 0.19, cellW * 0.082))));
+    var cellW = (w - (bestC - 1) * 2 - 6) / bestC;
+    var cellH = (h - (rows - 1) * 2 - 6) / rows;
+    var fs = Math.max(8, Math.min(12, Math.floor(Math.min(cellH * 0.175, cellW * 0.08))));
+    var dfs = Math.max(7, Math.min(10, Math.floor(Math.min(cellH * 0.14, cellW * 0.068))));
     var pfs = Math.max(7, Math.min(10, fs - 1));
-    var inh = Math.max(16, Math.min(26, Math.floor(cellH * 0.42)));
-    var inw = Math.max(44, Math.min(82, Math.floor(cellW * 0.44)));
-    var selw = Math.max(50, Math.min(88, Math.floor(cellW * 0.48)));
-    var togw = Math.max(36, Math.min(62, Math.floor(cellW * 0.36)));
+    var inh = Math.max(15, Math.min(25, Math.floor(cellH * 0.34)));
+    var inw = Math.max(40, Math.min(82, Math.floor(cellW * 0.44)));
+    var selw = Math.max(46, Math.min(88, Math.floor(cellW * 0.48)));
+    var togw = Math.max(32, Math.min(60, Math.floor(cellW * 0.36)));
 
     body.style.setProperty("--ctl-cols", String(bestC));
     body.style.setProperty("--ctl-rows", String(rows));
     body.style.setProperty("--ctl-fs", fs + "px");
+    body.style.setProperty("--ctl-dfs", dfs + "px");
     body.style.setProperty("--ctl-pfs", pfs + "px");
     body.style.setProperty("--ctl-inh", inh + "px");
     body.style.setProperty("--ctl-inw", inw + "px");
@@ -3926,7 +3946,7 @@ if (o) o.style.display = "none";
 
     var pGrid = modal.querySelector("#ctlPairsGrid");
     if (pGrid) {
-      var pc = w < 480 ? 3 : (w < 820 ? 4 : 6);
+      var pc = w < 500 ? 3 : (w < 820 ? 4 : 6);
       var pn = (Array.isArray(window._drvPairs) ? window._drvPairs.length : 23) || 23;
       pGrid.style.setProperty("--p-cols", String(pc));
       pGrid.style.setProperty("--p-rows", String(Math.ceil(pn / pc)));
@@ -4010,8 +4030,8 @@ if (o) o.style.display = "none";
     modal.innerHTML =
       '<div class="ctlCard">' +
         '<div class="ctlHead">' +
-          '<div class="ctlTitle"><span>360? CTL</span><span class="ctlBadge warn" id="ctlHdrBadge">SYNCING...</span></div>' +
-          '<div class="ctlHeadAct"><button type="button" class="ctlMiniBtn" id="ctlResetBtn" title="Reset all 33 settings">RESET</button><button type="button" class="ctlClose" id="ctlCloseBtn" title="Close (Esc)">?</button></div>' +
+          '<div class="ctlTitle"><span>360 CTL</span><span class="ctlBadge warn" id="ctlHdrBadge">SYNCING...</span></div>' +
+          '<div class="ctlHeadAct"><button type="button" class="ctlMiniBtn" id="ctlResetBtn" title="Reset all 33 settings">RESET</button><button type="button" class="ctlClose" id="ctlCloseBtn" aria-label="Close" title="Close (Esc)">' + CLOSE_SVG + '</button></div>' +
         '</div>' +
         '<div class="ctlParBar">' +
           '<div class="ctlParBox"><b>SRV</b><span id="ctlSrvSum">Waiting /trade...</span></div>' +
@@ -4025,24 +4045,25 @@ if (o) o.style.display = "none";
             '<div class="ctlHeadAct">' +
               '<button type="button" class="ctlMiniBtn" id="ctlPairsAll">ALL</button>' +
               '<button type="button" class="ctlMiniBtn" id="ctlPairsApply" style="background:#00F5D4;color:#000432;border-color:#00F5D4">APPLY</button>' +
-              '<button type="button" class="ctlClose" id="ctlPairsClose" title="Back">?</button>' +
+              '<button type="button" class="ctlClose" id="ctlPairsClose" aria-label="Back" title="Back">' + CLOSE_SVG + '</button>' +
             '</div>' +
           '</div>' +
           '<div class="ctlPairsGrid" id="ctlPairsGrid"></div>' +
         '</div>' +
       '</div>';
-    document.body.appendChild(modal);
+    (document.documentElement || document.body).appendChild(modal);
 
     modal.addEventListener("click", function (ev) {
-      var id = ev.target && ev.target.id;
-      if (id === "ctlCloseBtn") { closeModal(); return; }
-      if (id === "ctlResetBtn") { resetAll(); return; }
-      if (id === "ctlPairsClose") { closePairsOverlay(); return; }
-      if (id === "ctlPairsAll") {
+      var t = ev.target;
+      if (!t || !t.closest) return;
+      if (t.closest("#ctlCloseBtn")) { closeModal(); return; }
+      if (t.closest("#ctlResetBtn")) { resetAll(); return; }
+      if (t.closest("#ctlPairsClose")) { closePairsOverlay(); return; }
+      if (t.closest("#ctlPairsAll")) {
         modal.querySelectorAll("#ctlPairsGrid input[type=checkbox]").forEach(function (c) { c.checked = true; });
         return;
       }
-      if (id === "ctlPairsApply") {
+      if (t.closest("#ctlPairsApply")) {
         var picked = [];
         modal.querySelectorAll("#ctlPairsGrid input[type=checkbox]:checked").forEach(function (c) { picked.push(c.value); });
         if (!picked.length) { errMsg = "Pick at least 1 pair"; updateModal(); return; }
@@ -4050,9 +4071,8 @@ if (o) o.style.display = "none";
         savePatch({ pairs: picked }, modal.querySelector("#ctlPairsBtn"));
         return;
       }
-      var pb = ev.target && ev.target.closest ? ev.target.closest("#ctlPairsBtn") : null;
-      if (pb) { openPairsOverlay(); return; }
-      var tog = ev.target && ev.target.closest ? ev.target.closest(".ctlTog[data-k]") : null;
+      if (t.closest("#ctlPairsBtn")) { openPairsOverlay(); return; }
+      var tog = t.closest(".ctlTog[data-k]");
       if (tog) {
         var k = tog.getAttribute("data-k");
         var p = {}; p[k] = !uiSet()[k];
@@ -4094,7 +4114,11 @@ if (o) o.style.display = "none";
     });
 
     window.addEventListener("resize", layoutGrid);
-    window.addEventListener("orientationchange", function () { setTimeout(layoutGrid, 120); });
+    window.addEventListener("orientationchange", function () { setTimeout(layoutGrid, 150); });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", layoutGrid);
+      window.visualViewport.addEventListener("scroll", syncViewportBox);
+    }
     return modal;
   }
 
@@ -4123,6 +4147,7 @@ if (o) o.style.display = "none";
       }
       return '<div class="ctlTile ' + it.tag + '" data-tile="' + it.key + '" title="' + it.desc + '">' +
         '<div class="ctlTop"><span class="ctlLbl">' + it.label + '</span><span class="ctlTag ' + it.tag + '">' + it.tag + '</span></div>' +
+        '<div class="ctlDesc">' + it.short + '</div>' +
         '<div class="ctlBot"><span class="ctlPar wait" data-par="' + it.key + '"><i></i><span>..</span></span><div class="ctlCtrl">' + ctrl + '</div></div>' +
       '</div>';
     }).join("");
@@ -4133,13 +4158,13 @@ if (o) o.style.display = "none";
     if (!btn) return;
     btn.classList.remove("pOk", "pBad");
     if (p.stale) {
-      btn.title = "360? Controllers ? Waiting for /trade runtime...";
+      btn.title = "360 Controllers - Waiting for /trade runtime...";
     } else if (p.diffCount === 0) {
       btn.classList.add("pOk");
-      btn.title = "360? Controllers ? SRV ? UI PARITY OK (" + p.matched + "/" + p.total + ")";
+      btn.title = "360 Controllers - SRV=UI PARITY OK (" + p.matched + "/" + p.total + ")";
     } else {
       btn.classList.add("pBad");
-      btn.title = "360? Controllers ? PARITY MISMATCH (" + p.diffCount + " diff)";
+      btn.title = "360 Controllers - PARITY MISMATCH (" + p.diffCount + " diff)";
     }
   }
 
@@ -4204,6 +4229,7 @@ if (o) o.style.display = "none";
     modal.classList.add("open");
     layoutGrid();
     requestAnimationFrame(layoutGrid);
+    setTimeout(layoutGrid, 80);
     updateModal();
   }
   function closeModal() {
