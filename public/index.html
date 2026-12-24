@@ -1582,7 +1582,7 @@ bx = (r.best || []).map(function (x) { return ageOf(x, { view: true, locked: tru
 if (Array.isArray(window._srvLocks) && Date.now() - (window._srvLocksAt || 0) < 5000) {
 pb = window._srvLocks.filter(function (s) {
 return s && s.pair && +s.c >= +sc0.minC && +s.c <= +sc0.maxC && (!sc0.r0Only || +s.r === 0) && +s.sess === _lsSess(nowS, +sc0.ssMin);
-}).map(function (s) { return ageOf(s, { locked: true }); }).sort(_lsPbRank).slice(0, 1);
+}).map(function (s) { return ageOf(s, { locked: true }); }).sort(_lsPbRank).slice(0, 4);
 }
 Object.assign(sc0, {
 pairBest: pb,
@@ -1862,7 +1862,7 @@ return bh;
 }
 function buildRowsHtml(list, selSig) {
 var sc0 = srvState.scan || {};
-var totalSlots = (typeof ALL_PAIRS !== "undefined" && ALL_PAIRS.length) ? ALL_PAIRS.length : 29, rowSlots = 1;
+var totalSlots = (typeof ALL_PAIRS !== "undefined" && ALL_PAIRS.length) ? ALL_PAIRS.length : 29, rowSlots = 4;
 if (!list || !list.length) {
 var bf = srvState.backfill;
 var rdy = srvState.readyPairs || [];
@@ -1881,7 +1881,7 @@ var q = window._pay ? window._pay[d.pair] : null;
 var payHtml = (q && q.pct !== null && q.type === (rowBuy ? "CALL" : "PUT")) ? ' <span style="font-size:11px;font-weight:600;opacity:.85;">' + q.pct + '%</span>' : "";
 payHtml = " \uD83D\uDD12" + payHtml;
 return '<tr class="' + (rowBuy ? "row-green" : "row-red") + ' highlight-gem" data-k="' + k + '" data-sel="' + (isSel ? "1" : "0") + '" data-locked="' + (d.locked ? "1" : "0") + '">' +
-'<td style="width:34%;text-align:left;padding-left:8px;white-space:nowrap;"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><div style="line-height:12px;white-space:nowrap;">' + _esc(getPairDisplayName(d.pair)) + payHtml + '</div><b class="ageT" style="font-size:11px;line-height:14px;font-weight:600;padding-right:4px;white-space:nowrap;" data-age="' + (+d.age || 0) + '">' + _fmtAge(d.age) + '</b></div></td>' +
+'<td style="width:34%;text-align:left;padding-left:8px;white-space:nowrap;"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><div style="line-height:12px;white-space:nowrap;">' + _esc(getPairDisplayName(d.pair)) + ' <small>' + d.type + '-' + d.col + '</small>' + payHtml + '</div><b class="ageT" style="font-size:11px;line-height:14px;font-weight:600;padding-right:4px;white-space:nowrap;" data-age="' + (+d.age || 0) + '">' + _fmtAge(d.age) + '</b></div></td>' +
 '<td style="width:9%;text-align:center;">C' + d.c + '</td>' +
 '<td style="width:9%;text-align:center;">R' + d.r + '</td>' +
 '<td style="width:15%;text-align:center;">X' + d.s1 + '-X' + d.s2 + '</td>' +
@@ -1905,7 +1905,7 @@ return l - Math.max(0, (Date.now() - (window._rxAt || Date.now())) / 1000);
 function renderTables() {
 var sc = srvState.scan || {};
 window._wpTmrMap = {};
-var pairRows = (Array.isArray(sc.pairBest) ? sc.pairBest : []).filter(function (x) { return !!x && !!x.pair; }).slice(0, 1);
+var pairRows = (Array.isArray(sc.pairBest) ? sc.pairBest : []).filter(function (x) { return !!x && !!x.pair; }).slice(0, 4);
 var cs = null;
 if (_chartPick) {
 var pk = _sigKey(_chartPick);
@@ -2021,7 +2021,7 @@ if (nowS < _brkSt.until) return;
 _brkSt.until = 0;
 _brkSt.preKey = "";
 }
-tops = rows.filter(function (r) { return r && r.pair && (!tpl.length || tpl.indexOf(r.pair) >= 0); }).slice(0, 1);
+tops = rows.filter(function (r) { return r && r.pair && (!tpl.length || tpl.indexOf(r.pair) >= 0); }).slice(0, 4);
 for (i = 0; i < tops.length; i++) {
 x = tops[i];
 if (x.pk === "FUT") {
