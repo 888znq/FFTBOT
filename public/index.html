@@ -1042,7 +1042,9 @@ svg [fill]:not([fill="none"]) { fill: currentColor; }
 })();
 </script>
 <style id="fft-ctl-css">
-#ctlBtn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:28px;padding:0 8px;border:none;border-left:1.5px solid rgba(255,255,255,.18);background:var(--surf2,var(--surf));color:#FFFFFF;font:700 10px 'Roboto Mono',monospace;letter-spacing:.06em;cursor:pointer;outline:none;white-space:nowrap;}
+#tradePill,body.trimUI #tradePill{flex:1 1 0!important;width:auto!important;min-width:0!important;overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+#tradePill>*,body.trimUI #tradePill>*{flex:1 0 auto!important;width:auto!important;min-width:50px!important;padding:0 6px!important;font-size:10px!important;}
+#ctlBtn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:100%;min-height:28px;padding:0 8px;border:none;border-left:1.5px solid rgba(255,255,255,.18);background:var(--surf2,var(--surf));color:#FFFFFF;font:700 10px 'Roboto Mono',monospace;letter-spacing:.06em;cursor:pointer;outline:none;white-space:nowrap;}
 #ctlBtn:hover{background:var(--elev);}
 #ctlBtn .ctlDot{width:7px;height:7px;border-radius:50%;background:#FACC15;box-shadow:0 0 6px rgba(250,204,21,.7);flex:0 0 auto;}
 #ctlBtn.pOk .ctlDot{background:#22C55E;box-shadow:0 0 6px rgba(34,197,94,.8);}
@@ -1051,16 +1053,17 @@ svg [fill]:not([fill="none"]) { fill: currentColor; }
 #atCtl.open{display:flex!important;}
 #atCtl *{box-sizing:border-box!important;}
 #atCtl .ctlCard{position:relative;width:100%;height:100%;display:flex;flex-direction:column;background:#050816;color:#F1F5F9;overflow:hidden;border:none!important;border-width:0!important;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);}
-#atCtl .ctlHead{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 6px;background:#0B112B;border:none!important;border-bottom:1px solid rgba(0,245,212,.28)!important;min-height:30px;}
-#atCtl .ctlTitle{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.04em;min-width:0;overflow:hidden;}
+#atCtl .ctlHead{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:3px 6px;background:#0B112B;border:none!important;border-bottom:1px solid rgba(0,245,212,.28)!important;min-height:30px;}
+#atCtl .ctlTitle{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.04em;min-width:0;overflow:hidden;}
 #atCtl .ctlTitle>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-#atCtl .ctlBadge{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:99px;font-size:9px;font-weight:700;white-space:nowrap;border:1px solid rgba(255,255,255,.16)!important;flex:0 0 auto;}
+#atCtl .ctlBadge{display:inline-flex;align-items:center;gap:4px;padding:2px 5px;border-radius:99px;font-size:8px;font-weight:700;white-space:nowrap;border:1px solid rgba(255,255,255,.16)!important;flex:0 0 auto;}
 #atCtl .ctlBadge.ok{background:rgba(34,197,94,.18);color:#4ADE80;border-color:rgba(34,197,94,.5)!important;}
 #atCtl .ctlBadge.warn{background:rgba(250,204,21,.16);color:#FDE047;border-color:rgba(250,204,21,.45)!important;}
 #atCtl .ctlBadge.bad{background:rgba(255,77,94,.2);color:#FF7A8A;border-color:rgba(255,77,94,.55)!important;}
-#atCtl .ctlHeadAct{display:flex;align-items:center;gap:5px;flex:0 0 auto;}
-#atCtl .ctlMiniBtn{border:1px solid rgba(255,255,255,.22)!important;background:#121C44;color:#E2E8F0;border-radius:5px;padding:3px 7px;font:700 9px 'Roboto Mono',monospace;cursor:pointer;white-space:nowrap;}
+#atCtl .ctlHeadAct{display:flex;align-items:center;gap:4px;flex:0 0 auto;}
+#atCtl .ctlMiniBtn{border:1px solid rgba(255,255,255,.22)!important;background:#121C44;color:#E2E8F0;border-radius:5px;padding:3px 5px;font:700 8px 'Roboto Mono',monospace;cursor:pointer;white-space:nowrap;}
 #atCtl .ctlMiniBtn:hover{background:#1B285C;}
+#atCtl .ctlMiniBtn.acc{border-color:rgba(0,245,212,.5)!important;color:#00F5D4;}
 #atCtl .ctlClose{display:inline-flex;align-items:center;justify-content:center;width:28px;height:24px;padding:0;border:1px solid rgba(255,77,94,.65)!important;border-radius:6px;background:rgba(255,77,94,.22);color:#FFFFFF;cursor:pointer;flex:0 0 auto;}
 #atCtl .ctlClose:hover,#atCtl .ctlClose:active{background:#FF4D5E;color:#050816;}
 #atCtl .ctlParBar{flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:2px 6px;background:#080D22;border:none!important;border-bottom:1px solid rgba(255,255,255,.1)!important;font-size:9px;font-variant-numeric:tabular-nums;}
@@ -1076,10 +1079,10 @@ svg [fill]:not([fill="none"]) { fill: currentColor; }
 #atCtl .ctlTile.mismatch{border-color:rgba(255,77,94,.7)!important;background:#1B0B19;}
 #atCtl .ctlTop{display:flex;align-items:center;justify-content:space-between;gap:2px;min-width:0;}
 #atCtl .ctlLbl{font-size:var(--ctl-fs,9px);font-weight:700;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;line-height:1.1;}
-#atCtl .ctlTag{font-size:7px;font-weight:700;padding:0 3px;border-radius:3px;flex:0 0 auto;line-height:1.25;}
-#atCtl .ctlTag.FLEX{background:rgba(56,189,248,.18);color:#38BDF8;}
-#atCtl .ctlTag.HARD{background:rgba(232,163,61,.2);color:#F5B952;}
-#atCtl .ctlTag.RISK{background:rgba(168,85,247,.22);color:#C084FC;}
+#atCtl .ctlTopR{display:inline-flex;align-items:center;gap:2px;flex:0 0 auto;}
+#atCtl .ctlVis{padding:0 4px;height:14px;border-radius:3px;border:1px solid rgba(148,163,184,.35)!important;background:#0E1530;color:#64748B;font:700 7px/12px 'Roboto Mono',monospace;cursor:pointer;letter-spacing:.03em;}
+#atCtl .ctlVis.on{background:rgba(0,245,212,.18);border-color:rgba(0,245,212,.65)!important;color:#00F5D4;}
+#atCtl .ctlMgPin{padding:0 3px;height:14px;border-radius:3px;border:1px solid rgba(148,163,184,.25)!important;background:rgba(148,163,184,.1);color:#94A3B8;font:700 7px/12px 'Roboto Mono',monospace;}
 #atCtl .ctlDesc{font-size:var(--ctl-dfs,8px);color:#94A3B8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1;min-width:0;}
 #atCtl .ctlBot{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;}
 #atCtl .ctlPar{display:inline-flex;align-items:center;gap:3px;padding:1px 4px;border-radius:4px;font-size:var(--ctl-pfs,8px);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;border:1px solid rgba(255,255,255,.1)!important;}
@@ -2691,10 +2694,44 @@ _tcMake("tcWrap", "tcCanvas");
 // Unified bottom control bar (_uc*), inline editors, drag-reorder, and pairs modal.
 (function () {
 var _ucSig = "", _ucErrKey = null, _ucErrTimer = null, _ucHold = null, _ucDrag = null, _ucSuppressClickUntil = 0;
-var _ucOrderKey = "wsUnifiedBarOrderV4";
-var _ucDefaultOrder = ["minC", "maxC", "scanInt", "ssMin", "r0Only", "trim", "auto", "pairs", "amt", "mgMult", "mgWait", "mgSteps", "mgPayout", "bal", "log"];
-var _ucAllowed = { minC: 1, maxC: 1, scanInt: 1, ssMin: 1, r0Only: 1, trim: 1, auto: 1, pairs: 1, amt: 1, mgMult: 1, mgWait: 1, mgSteps: 1, mgPayout: 1, bal: 1, log: 1 };
-var _ucHidden = { trim: 1, bal: 1, auto: 1, pairs: 1, amt: 1, mgMult: 1, mgWait: 1, mgSteps: 1, mgPayout: 1, log: 1 };
+var _ucOrderKey = "wsUnifiedBarOrderV5";
+var _ucBarVisKey = "wsBarHiddenV1";
+var _ucMgOnly = { amt: 1, stake: 1, mgMult: 1, mgWait: 1, mgSteps: 1, mgPayout: 1 };
+var _ucBarIds = ["minC", "maxC", "scanInt", "ssMin", "r0Only", "autoTrade", "pairs", "scanLv", "minC1", "minPct", "sigDir", "rankMode", "phantomGreen", "oddCycleSkip", "preRollSec", "pinCap", "maxAge", "earlySec", "coolSec", "lowPayWin", "quoteCache", "minDur", "inFlightExp", "virtGrace", "pxLookback", "priceSlip", "dailyTp", "dailySl"];
+var _ucDefaultOrder = _ucBarIds.concat(["trim", "bal", "log"]);
+var _ucAllowed = {};
+_ucDefaultOrder.forEach(function (k) { _ucAllowed[k] = 1; });
+var _ucHidden = { trim: 1, bal: 1, log: 1, amt: 1, stake: 1, mgMult: 1, mgWait: 1, mgSteps: 1, mgPayout: 1 };
+(function _ucLoadHidden() {
+try {
+var rawH = localStorage.getItem(_ucBarVisKey);
+if (rawH) {
+var arrH = JSON.parse(rawH);
+if (Array.isArray(arrH)) arrH.forEach(function (k) { if (_ucAllowed[k]) _ucHidden[k] = 1; });
+}
+} catch (e) {}
+})();
+function _ucSaveHidden() {
+try {
+var listH = _ucBarIds.filter(function (k) { return !!_ucHidden[k]; });
+localStorage.setItem(_ucBarVisKey, JSON.stringify(listH));
+} catch (e) {}
+}
+window._ucBarIds = _ucBarIds.slice();
+window._ucMgOnly = _ucMgOnly;
+window._ucBarIsShown = function (k) { return !_ucMgOnly[k] && !_ucHidden[k]; };
+window._ucBarSetShown = function (k, show) {
+if (_ucMgOnly[k] || !_ucAllowed[k]) return;
+if (show) delete _ucHidden[k]; else _ucHidden[k] = 1;
+_ucSaveHidden(); _ucSig = ""; _ucRender();
+};
+window._ucBarSetAll = function (show) {
+for (var i = 0; i < _ucBarIds.length; i++) {
+var k = _ucBarIds[i];
+if (show) delete _ucHidden[k]; else _ucHidden[k] = 1;
+}
+_ucSaveHidden(); _ucSig = ""; _ucRender();
+};
 var _ucSessFallback = [
 { value: 1, label: "1m" }, { value: 2, label: "2m" }, { value: 3, label: "3m" },
 { value: 4, label: "4m" }, { value: 5, label: "5m" }, { value: 6, label: "6m" },
@@ -2815,7 +2852,7 @@ if (!btn) return;
 if (_ucSelPop && _ucSelPop._key === key) { _ucCloseSelect(); return; }
 _ucCloseSelect();
 var f = _lpFindField(key);
-var opts = (f && Array.isArray(f.options) && f.options.length) ? f.options : _ucSessFallback;
+var opts = (f && Array.isArray(f.options) && f.options.length) ? f.options : (key === "sigDir" ? [{ value: "ALL", label: "ALL" }, { value: "REV", label: "REV" }, { value: "MOM", label: "MOM" }] : (key === "rankMode" ? [{ value: "PCT", label: "RAW PCT" }, { value: "WILSON", label: "WILSON LB" }] : _ucSessFallback));
 var curVal = _lpSettingVal(key);
 var pop = document.createElement("div");
 pop.id = "ucSelPop";
@@ -2942,26 +2979,62 @@ var sfx = bi.cur === "USD" ? "$" : " " + bi.cur;
 var dcol = bi.pnl > 0 ? "var(--sig-up)" : (bi.pnl < 0 ? "var(--sig-dn)" : "#FFFFFF");
 balHtml = '<span style="color:' + dcol + '">' + (bi.pnl < 0 ? "-" : "+") + Math.abs(bi.pnl).toFixed(2) + sfx + '</span>';
 }
+var _nv = function (k, d) { var v = Number(_lpSettingVal(k)); return Number.isFinite(v) ? v : d; };
+var _sv = function (k, d) { var v = _lpSettingVal(k); return (v !== undefined && v !== null && v !== "") ? String(v) : d; };
+var _bv = function (k, d) { var v = _lpSettingVal(k); return (v !== undefined && v !== null) ? !!v : d; };
+var scanLv = _nv("scanLv", 1), minC1 = _nv("minC1", 1), minPct = _nv("minPct", 0);
+var sigDir = _sv("sigDir", "ALL"), rankMode = _sv("rankMode", "PCT");
+var phantomGreen = _bv("phantomGreen", true), oddCycleSkip = _bv("oddCycleSkip", true);
+var preRollSec = _nv("preRollSec", 900), pinCap = _nv("pinCap", 99), maxAge = _nv("maxAge", 3);
+var earlySec = _nv("earlySec", 2), coolSec = _nv("coolSec", 60), lowPayWin = _nv("lowPayWin", 60);
+var quoteCache = _nv("quoteCache", 15), minDur = _nv("minDur", 15), inFlightExp = _nv("inFlightExp", 600);
+var virtGrace = _nv("virtGrace", 1), pxLookback = _nv("pxLookback", 6), priceSlip = _nv("priceSlip", 2);
+var dailyTp = _nv("dailyTp", 0), dailySl = _nv("dailySl", 0);
+var _btnN = function (k, lbl, val, tip) {
+return '<button type="button" class="ucBtn' + (_ucErrKey === k ? " ucErr" : "") + '" data-uc-id="' + k + '" data-uc-key="' + k + '" data-uc-val="' + val + '" title="' + tip + ' | Hold: Move">' + lbl + '</button>';
+};
+var _btnB = function (k, lbl, on, tip) {
+return '<button type="button" class="ucBtn' + (on ? " on" : "") + '" data-uc-id="' + k + '" data-uc-bool="' + k + '" title="' + tip + ' | Hold: Move">' + lbl + '</button>';
+};
+var _btnS = function (k, lbl, tip) {
+return '<button type="button" class="ucBtn' + (_ucErrKey === k ? " ucErr" : "") + '" data-uc-id="' + k + '" data-uc-sel="' + k + '" title="' + tip + ' | Hold: Move">' + _esc(lbl) + '</button>';
+};
 var itemMap = {
-minC: '<button type="button" class="ucBtn' + (_ucErrKey === "minC" ? " ucErr" : "") + '" data-uc-id="minC" data-uc-key="minC" title="Click: Edit Min Cycle | Hold: Move">C' + minC + '</button>',
-maxC: '<button type="button" class="ucBtn' + (_ucErrKey === "maxC" ? " ucErr" : "") + '" data-uc-id="maxC" data-uc-key="maxC" title="Click: Edit Max Cycle | Hold: Move">C' + maxC + '</button>',
-scanInt: '<button type="button" class="ucBtn' + (_ucErrKey === "scanInt" ? " ucErr" : "") + '" data-uc-id="scanInt" data-uc-key="scanInt" title="Click: Edit Scan Int | Hold: Move">' + scanInt + 's</button>',
-ssMin: '<button type="button" class="ucBtn' + (_ucErrKey === "ssMin" ? " ucErr" : "") + '" data-uc-id="ssMin" data-uc-sel="ssMin" title="Click: Select Session | Hold: Move">' + _esc(_ssLbl(ssMin)) + '</button>',
-r0Only: window._trimOn ? '<button type="button" class="ucBtn on" data-uc-id="r0Only" data-uc-act="trim" title="Click: Back to Normal UI | Hold: Move">FULL</button>' : '<button type="button" class="ucBtn' + (r0On ? " on" : "") + '" data-uc-id="r0Only" data-uc-bool="r0Only" title="Click: Toggle R0 | Hold: Move">R0</button>',
-trim: '<button type="button" class="ucBtn" data-uc-id="trim" data-uc-act="trim" title="Click: Trimmed UI (60/30/10) | Hold: Move">TRIM</button>',
-amt: '<button type="button" class="ucBtn' + (_ucErrKey === "amt" ? " ucErr" : "") + '" data-uc-id="amt" data-uc-key="amt" title="Click: Edit Trade Amount | Hold: Move">' + Number(amtV).toFixed(2) + ' $</button>',
-mgMult: '<button type="button" class="ucBtn' + (_ucErrKey === "mgMult" ? " ucErr" : "") + '" data-uc-id="mgMult" data-uc-key="mgMult" title="Click: Edit Multiplier | Hold: Move">' + _ucNum(mgV.mgMult) + 'x</button>',
-mgWait: '<button type="button" class="ucBtn' + (_ucErrKey === "mgWait" ? " ucErr" : "") + '" data-uc-id="mgWait" data-uc-key="mgWait" title="Click: Edit losses to skip before Bet 1 (0 to 5, lower than Max Loss) | Hold: Move">SKIP ' + _ucNum(mgV.mgWait) + '</button>',
-mgSteps: '<button type="button" class="ucBtn' + (_ucErrKey === "mgSteps" ? " ucErr" : "") + '" data-uc-id="mgSteps" data-uc-key="mgSteps" title="Click: Edit Max Losses in a row (first ' + _ucNum(mgV.mgWait) + ' are skipped, then Bet 1 starts) | Hold: Move"><svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true" style="vertical-align:-1px;margin-right:4px;pointer-events:none"><path d="M3 1v10M9 1v10M3 3.5h6M3 6h6M3 8.5h6"/></svg>' + _ucNum(mgV.mgSteps) + '</button>',
-mgPayout: '<button type="button" class="ucBtn' + (_ucErrKey === "mgPayout" ? " ucErr" : "") + '" data-uc-id="mgPayout" data-uc-key="mgPayout" title="Click: Edit Minimum Payout % to trade | Hold: Move">' + _ucNum(mgV.mgPayout) + '%</button>',
-auto: '<button type="button" class="ucBtn' + (autoOn ? " on" : "") + '" data-uc-id="auto" data-uc-bool="autoTrade" title="Click: Auto Trade ' + (autoOn ? "ON (click to turn OFF)" : "OFF (click to turn ON)") + ' | Hold: Move">AUTO</button>',
+minC: _btnN("minC", "C" + minC, minC, "Click: Edit Min Cycle"),
+maxC: _btnN("maxC", "C" + maxC, maxC, "Click: Edit Max Cycle"),
+scanInt: _btnN("scanInt", scanInt + "s", scanInt, "Click: Edit Scan Int"),
+ssMin: _btnS("ssMin", _ssLbl(ssMin), "Click: Select Session"),
+r0Only: window._trimOn ? '<button type="button" class="ucBtn on" data-uc-id="r0Only" data-uc-act="trim" title="Click: Back to Normal UI | Hold: Move">FULL</button>' : _btnB("r0Only", "R0", r0On, "Click: Toggle R0 Phase Only"),
+autoTrade: _btnB("autoTrade", "AUTO", autoOn, "Click: Toggle Auto Trade"),
 pairs: '<button type="button" class="ucBtn" data-uc-id="pairs" data-uc-act="pairs" title="Click: Choose Trade Pairs (' + _esc(pairsArr.join(", ")) + ') | Hold: Move">P' + pairsArr.length + '</button>',
-bal: '<button type="button" class="ucBtn" data-uc-id="bal" data-uc-act="bal" title="Profit or loss since the daily reset | Hold: Move">' + balHtml + '</button>',
+scanLv: _btnN("scanLv", "LV" + scanLv, scanLv, "Streak Depth LV (1=X1-X2 .. 5=X5-X6)"),
+minC1: _btnN("minC1", "C1:" + minC1, minC1, "Min Fires c1 to qualify"),
+minPct: _btnN("minPct", "W" + minPct + "%", minPct, "Min Historical Win %"),
+sigDir: _btnS("sigDir", sigDir, "Signal Direction: ALL / REV / MOM"),
+rankMode: _btnS("rankMode", rankMode === "WILSON" ? "WLSN" : "PCT", "Rank Formula: PCT / WILSON"),
+phantomGreen: _btnB("phantomGreen", "M=G", phantomGreen, "Missing prev tick -> Green candle"),
+oddCycleSkip: _btnB("oddCycleSkip", "ODD", oddCycleSkip, "Skip odd cycle secs on R_* pairs"),
+preRollSec: _btnN("preRollSec", "PR" + preRollSec, preRollSec, "Pre-roll lookback seconds"),
+pinCap: _btnN("pinCap", "PIN:" + (pinCap >= 99 ? "INF" : pinCap), pinCap, "Streak Pin Cap (0=off, N=losses, 99=alive)"),
+maxAge: _btnN("maxAge", "AG" + maxAge + "s", maxAge, "Max Fire Age seconds"),
+earlySec: _btnN("earlySec", "ER" + earlySec + "s", earlySec, "Early Entry Tolerance seconds"),
+coolSec: _btnN("coolSec", "CL" + coolSec + "s", coolSec, "Low-Payout Cooldown seconds"),
+lowPayWin: _btnN("lowPayWin", "LP" + lowPayWin + "s", lowPayWin, "Low-Payout Cache Window seconds"),
+quoteCache: _btnN("quoteCache", "QC" + quoteCache + "s", quoteCache, "Quote Cache TTL seconds"),
+minDur: _btnN("minDur", "MD" + minDur + "s", minDur, "Min Quote Duration seconds"),
+inFlightExp: _btnN("inFlightExp", "OG" + inFlightExp, inFlightExp, "Open Trade Guard seconds"),
+virtGrace: _btnN("virtGrace", "VG" + virtGrace + "s", virtGrace, "Virtual Settle Grace seconds"),
+pxLookback: _btnN("pxLookback", "LB" + pxLookback + "s", pxLookback, "Tick Price Lookback seconds"),
+priceSlip: _btnN("priceSlip", "SP" + _ucNum(priceSlip) + "x", priceSlip, "Buy Price Slippage Multiplier"),
+dailyTp: '<button type="button" class="ucBtn' + (_ucErrKey === "dailyTp" ? " ucErr" : (dailyTp > 0 ? " on" : "")) + '" data-uc-id="dailyTp" data-uc-key="dailyTp" data-uc-val="' + dailyTp + '" title="Daily UTC Take-Profit $ (0=OFF) | Hold: Move">TP:' + (dailyTp > 0 ? _ucNum(dailyTp) + "$" : "OFF") + '</button>',
+dailySl: '<button type="button" class="ucBtn' + (_ucErrKey === "dailySl" ? " ucErr" : (dailySl > 0 ? " on" : "")) + '" data-uc-id="dailySl" data-uc-key="dailySl" data-uc-val="' + dailySl + '" title="Daily UTC Stop-Loss $ (0=OFF) | Hold: Move">SL:' + (dailySl > 0 ? _ucNum(dailySl) + "$" : "OFF") + '</button>',
+trim: '<button type="button" class="ucBtn" data-uc-id="trim" data-uc-act="trim" title="Click: Trimmed UI | Hold: Move">TRIM</button>',
+bal: '<button type="button" class="ucBtn" data-uc-id="bal" data-uc-act="bal" title="Daily PnL | Hold: Move">' + balHtml + '</button>',
 log: '<button type="button" id="logBtn" class="ucBtn ' + logInfo.cls + '" data-uc-id="log" data-uc-act="log" title="' + _esc(logInfo.title) + '">' + _esc(logInfo.txt) + '</button>'
 };
 var ordered = _ucOrderedIds();
 if (window._trimOn) ordered = ordered.filter(function (id) { return id !== "trim"; });
-var structSig = ordered.join(",") + "|" + minC + "|" + maxC + "|" + scanInt + "|" + ssMin + "|" + (r0On ? 1 : 0) + "|" + (_ucErrKey || "") + "|" + balHtml + "|" + amtV + "|" + (autoOn ? 1 : 0) + "|" + pairsArr.join(",") + "|" + mgV.mgMult + "|" + mgV.mgWait + "|" + mgV.mgSteps + "|" + mgV.mgPayout;
+var structSig = [ordered.join(","), minC, maxC, scanInt, ssMin, r0On ? 1 : 0, _ucErrKey || "", balHtml, autoOn ? 1 : 0, pairsArr.join(","), scanLv, minC1, minPct, sigDir, rankMode, phantomGreen ? 1 : 0, oddCycleSkip ? 1 : 0, preRollSec, pinCap, maxAge, earlySec, coolSec, lowPayWin, quoteCache, minDur, inFlightExp, virtGrace, pxLookback, priceSlip, dailyTp, dailySl].join("|");
 if (structSig !== _ucSig) {
 _ucSig = structSig;
 pillEl.innerHTML = ordered.map(function (id) { return itemMap[id]; }).join("");
@@ -3793,6 +3866,7 @@ if (o) o.style.display = "none";
 (function () {
   "use strict";
   var CLOSE_SVG = '<svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true" style="display:block;pointer-events:none"><path d="M2 2L12 12M12 2L2 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  var MG_ONLY = { stake: 1, mgMult: 1, mgWait: 1, mgSteps: 1, mgPayout: 1 };
 
   var ITEMS = [
     { key: "pairs", label: "PAIRS", tag: "FLEX", kind: "pairs", short: "Active 89% pair list", desc: "Active pair whitelist (23 symmetric 89% pairs)" },
@@ -3976,6 +4050,7 @@ if (o) o.style.display = "none";
           });
         }
       }
+      if (window._ucRender) window._ucRender();
       if (el) { el.classList.remove("saving"); el.classList.add("saved"); setTimeout(function () { el.classList.remove("saved"); }, 900); }
     } catch (e) {
       errMsg = String(e && e.message ? e.message : e);
@@ -3997,6 +4072,7 @@ if (o) o.style.display = "none";
         window.srvState.settings = j.settings;
         if (j.version) window.srvState.settingsVersion = j.version;
       }
+      if (window._ucRender) window._ucRender();
     } catch (e) {
       errMsg = String(e && e.message ? e.message : e);
     }
@@ -4030,7 +4106,12 @@ if (o) o.style.display = "none";
       '<div class="ctlCard">' +
         '<div class="ctlHead">' +
           '<div class="ctlTitle"><span>360 CTL</span><span class="ctlBadge warn" id="ctlHdrBadge">SYNCING...</span></div>' +
-          '<div class="ctlHeadAct"><button type="button" class="ctlMiniBtn" id="ctlResetBtn" title="Reset all 33 settings">RESET</button><button type="button" class="ctlClose" id="ctlCloseBtn" aria-label="Close" title="Close (Esc)">' + CLOSE_SVG + '</button></div>' +
+          '<div class="ctlHeadAct">' +
+            '<button type="button" class="ctlMiniBtn acc" id="ctlBarAllBtn" title="Show all 28 non-MG controllers on bottom bar">ALL BAR</button>' +
+            '<button type="button" class="ctlMiniBtn" id="ctlBarNoneBtn" title="Hide all non-MG controllers from bottom bar">HIDE ALL</button>' +
+            '<button type="button" class="ctlMiniBtn" id="ctlResetBtn" title="Reset all 33 settings">RESET</button>' +
+            '<button type="button" class="ctlClose" id="ctlCloseBtn" aria-label="Close" title="Close (Esc)">' + CLOSE_SVG + '</button>' +
+          '</div>' +
         '</div>' +
         '<div class="ctlParBar">' +
           '<div class="ctlParBox"><b>SRV</b><span id="ctlSrvSum">Waiting /trade...</span></div>' +
@@ -4057,6 +4138,8 @@ if (o) o.style.display = "none";
       if (!t || !t.closest) return;
       if (t.closest("#ctlCloseBtn")) { closeModal(); return; }
       if (t.closest("#ctlResetBtn")) { resetAll(); return; }
+      if (t.closest("#ctlBarAllBtn")) { if (window._ucBarSetAll) window._ucBarSetAll(true); updateModal(); return; }
+      if (t.closest("#ctlBarNoneBtn")) { if (window._ucBarSetAll) window._ucBarSetAll(false); updateModal(); return; }
       if (t.closest("#ctlPairsClose")) { closePairsOverlay(); return; }
       if (t.closest("#ctlPairsAll")) {
         modal.querySelectorAll("#ctlPairsGrid input[type=checkbox]").forEach(function (c) { c.checked = true; });
@@ -4071,6 +4154,15 @@ if (o) o.style.display = "none";
         return;
       }
       if (t.closest("#ctlPairsBtn")) { openPairsOverlay(); return; }
+      var vis = t.closest(".ctlVis[data-vis]");
+      if (vis) {
+        var vk = vis.getAttribute("data-vis");
+        if (window._ucBarIsShown && window._ucBarSetShown) {
+          window._ucBarSetShown(vk, !window._ucBarIsShown(vk));
+          updateModal();
+        }
+        return;
+      }
       var tog = t.closest(".ctlTog[data-k]");
       if (tog) {
         var k = tog.getAttribute("data-k");
@@ -4144,8 +4236,11 @@ if (o) o.style.display = "none";
         var nVal = (val !== undefined && val !== null) ? val : "";
         ctrl = '<input type="number" class="ctlIn" data-k="' + it.key + '" min="' + it.min + '" max="' + it.max + '" step="' + it.step + '" value="' + nVal + '" />';
       }
+      var visCtrl = MG_ONLY[it.key]
+        ? '<span class="ctlMgPin" title="Controlled in Martingale calculator">MG</span>'
+        : '<button type="button" class="ctlVis' + (window._ucBarIsShown && window._ucBarIsShown(it.key) ? " on" : "") + '" data-vis="' + it.key + '" title="Toggle visibility on bottom bar">' + (window._ucBarIsShown && window._ucBarIsShown(it.key) ? "BAR" : "HID") + '</button>';
       return '<div class="ctlTile ' + it.tag + '" data-tile="' + it.key + '" title="' + it.desc + '">' +
-        '<div class="ctlTop"><span class="ctlLbl">' + it.label + '</span><span class="ctlTag ' + it.tag + '">' + it.tag + '</span></div>' +
+        '<div class="ctlTop"><span class="ctlLbl">' + it.label + '</span><span class="ctlTopR">' + visCtrl + '</span></div>' +
         '<div class="ctlDesc">' + it.short + '</div>' +
         '<div class="ctlBot"><span class="ctlPar wait" data-par="' + it.key + '"><i></i><span>..</span></span><div class="ctlCtrl">' + ctrl + '</div></div>' +
       '</div>';
@@ -4205,6 +4300,12 @@ if (o) o.style.display = "none";
         var st = fmtVal(it, sv), ut = fmtVal(it, uv);
         parEl.innerHTML = "<i></i><span>" + (ok === true ? "S=U" : ("S:" + st + " U:" + ut)) + "</span>";
         parEl.title = "Server: " + st + " | UI: " + ut;
+      }
+      var visEl = modal.querySelector('.ctlVis[data-vis="' + it.key + '"]');
+      if (visEl && window._ucBarIsShown) {
+        var shown = window._ucBarIsShown(it.key);
+        visEl.classList.toggle("on", shown);
+        visEl.textContent = shown ? "BAR" : "HID";
       }
       if (savingKeys[it.key]) return;
       var ctrl = modal.querySelector('[data-k="' + it.key + '"]');
