@@ -1047,62 +1047,59 @@ svg [fill]:not([fill="none"]) { fill: currentColor; }
 #ctlBtn .ctlDot{width:7px;height:7px;border-radius:50%;background:#FACC15;box-shadow:0 0 6px rgba(250,204,21,.7);flex:0 0 auto;}
 #ctlBtn.pOk .ctlDot{background:#22C55E;box-shadow:0 0 6px rgba(34,197,94,.8);}
 #ctlBtn.pBad .ctlDot{background:#FF4D5E;box-shadow:0 0 6px rgba(255,77,94,.85);}
-#atCtl{position:fixed;inset:0;z-index:10002;display:none;align-items:center;justify-content:center;padding:10px;background:rgba(0,0,0,.78);backdrop-filter:blur(4px);font-family:'Roboto Mono',monospace;}
+#atCtl{position:fixed;inset:0;width:100vw;height:100dvh;z-index:10002;display:none;background:#050816;overflow:hidden;font-family:'Roboto Mono',monospace;touch-action:manipulation;}
 #atCtl.open{display:flex;}
-#atCtl .ctlCard{width:min(540px,100%);max-height:88vh;display:flex;flex-direction:column;background:#070B1E;border:1.5px solid rgba(0,245,212,.28);border-radius:12px;overflow:hidden;color:#F1F5F9;box-shadow:0 20px 60px rgba(0,0,0,.75);}
-#atCtl .ctlHead{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;background:#0C1333;border-bottom:1px solid rgba(255,255,255,.12);}
-#atCtl .ctlTitle{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:.05em;min-width:0;}
-#atCtl .ctlBadge{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:99px;font-size:10px;font-weight:700;white-space:nowrap;border:1px solid rgba(255,255,255,.15);}
-#atCtl .ctlBadge.ok{background:rgba(34,197,94,.16);color:#4ADE80;border-color:rgba(34,197,94,.45);}
+#atCtl .ctlCard{position:relative;width:100%;height:100%;display:flex;flex-direction:column;background:#050816;color:#F1F5F9;overflow:hidden;}
+#atCtl .ctlHead{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 6px;background:#0B112B;border-bottom:1px solid rgba(0,245,212,.24);min-height:32px;}
+#atCtl .ctlTitle{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.04em;min-width:0;overflow:hidden;}
+#atCtl .ctlTitle>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#atCtl .ctlBadge{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:99px;font-size:9px;font-weight:700;white-space:nowrap;border:1px solid rgba(255,255,255,.16);flex:0 0 auto;}
+#atCtl .ctlBadge.ok{background:rgba(34,197,94,.18);color:#4ADE80;border-color:rgba(34,197,94,.5);}
 #atCtl .ctlBadge.warn{background:rgba(250,204,21,.16);color:#FDE047;border-color:rgba(250,204,21,.45);}
-#atCtl .ctlBadge.bad{background:rgba(255,77,94,.18);color:#FF7A8A;border-color:rgba(255,77,94,.5);}
+#atCtl .ctlBadge.bad{background:rgba(255,77,94,.2);color:#FF7A8A;border-color:rgba(255,77,94,.55);}
 #atCtl .ctlHeadAct{display:flex;align-items:center;gap:5px;flex:0 0 auto;}
-#atCtl .ctlMiniBtn{border:1px solid rgba(255,255,255,.22);background:#121C44;color:#E2E8F0;border-radius:6px;padding:3px 7px;font:700 10px 'Roboto Mono',monospace;cursor:pointer;}
+#atCtl .ctlMiniBtn{border:1px solid rgba(255,255,255,.22);background:#121C44;color:#E2E8F0;border-radius:5px;padding:3px 7px;font:700 9px 'Roboto Mono',monospace;cursor:pointer;white-space:nowrap;}
 #atCtl .ctlMiniBtn:hover{background:#1B285C;}
-#atCtl .ctlClose{border:0;background:transparent;color:#FFFFFF;font-size:18px;line-height:1;padding:0 5px;cursor:pointer;opacity:.8;}
-#atCtl .ctlClose:hover{opacity:1;}
-#atCtl .ctlParBar{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:6px 10px;background:#090F29;border-bottom:1px solid rgba(255,255,255,.1);font-size:10px;font-variant-numeric:tabular-nums;}
-#atCtl .ctlParBox{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:4px 7px;display:flex;flex-direction:column;gap:2px;min-width:0;}
-#atCtl .ctlParBox b{font-size:9px;letter-spacing:.08em;color:#00F5D4;}
+#atCtl .ctlClose{display:inline-flex;align-items:center;justify-content:center;width:28px;height:24px;border:1px solid rgba(255,77,94,.55);border-radius:6px;background:rgba(255,77,94,.18);color:#FFFFFF;font:700 16px/1 'Roboto Mono',monospace;cursor:pointer;}
+#atCtl .ctlClose:hover{background:#FF4D5E;color:#050816;}
+#atCtl .ctlParBar{flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px 6px;background:#080D22;border-bottom:1px solid rgba(255,255,255,.1);font-size:9px;font-variant-numeric:tabular-nums;}
+#atCtl .ctlParBox{display:flex;align-items:center;gap:5px;min-width:0;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:4px;padding:2px 5px;overflow:hidden;}
+#atCtl .ctlParBox b{font-size:8px;letter-spacing:.06em;color:#00F5D4;flex:0 0 auto;}
 #atCtl .ctlParBox span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#CBD5E1;}
-#atCtl .ctlTabs{display:flex;gap:4px;padding:6px 10px;background:#070B1E;border-bottom:1px solid rgba(255,255,255,.08);overflow-x:auto;scrollbar-width:none;}
-#atCtl .ctlTabs::-webkit-scrollbar{display:none;}
-#atCtl .ctlTab{flex:0 0 auto;border:1px solid rgba(255,255,255,.16);background:#0E1638;color:#CBD5E1;border-radius:6px;padding:3px 8px;font:700 10px 'Roboto Mono',monospace;cursor:pointer;}
-#atCtl .ctlTab.on{background:#00F5D4;color:#000432;border-color:#00F5D4;}
-#atCtl .ctlTab.diffOn{border-color:#FF4D5E;color:#FF7A8A;}
-#atCtl .ctlErrBar{display:none;padding:5px 10px;background:rgba(255,77,94,.2);border-bottom:1px solid rgba(255,77,94,.45);color:#FFD1D8;font-size:10px;font-weight:700;}
+#atCtl .ctlErrBar{flex:0 0 auto;display:none;padding:3px 8px;background:rgba(255,77,94,.24);border-bottom:1px solid rgba(255,77,94,.5);color:#FFD1D8;font-size:9px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #atCtl .ctlErrBar.show{display:block;}
-#atCtl .ctlBody{flex:1 1 auto;min-height:0;overflow-y:auto;padding:4px 10px 10px;overscroll-behavior:contain;}
-#atCtl .ctlSec{margin-top:8px;margin-bottom:4px;padding:3px 6px;border-radius:5px;background:rgba(0,245,212,.09);color:#00F5D4;font-size:10px;font-weight:700;letter-spacing:.08em;}
-#atCtl .ctlRow{display:grid;grid-template-columns:minmax(0,1.25fr) auto auto;align-items:center;gap:6px;padding:5px 2px;border-bottom:1px solid rgba(255,255,255,.06);}
-#atCtl .ctlRow:last-child{border-bottom:0;}
-#atCtl .ctlMeta{min-width:0;display:flex;flex-direction:column;gap:1px;}
-#atCtl .ctlName{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-#atCtl .ctlTag{font-size:8px;font-weight:700;padding:1px 4px;border-radius:4px;letter-spacing:.04em;flex:0 0 auto;}
+#atCtl .ctlBody{flex:1 1 0;min-height:0;overflow:hidden;display:grid;grid-template-columns:repeat(var(--ctl-cols,3),minmax(0,1fr));grid-template-rows:repeat(var(--ctl-rows,11),minmax(0,1fr));gap:3px;padding:4px;}
+#atCtl .ctlTile{display:flex;flex-direction:column;justify-content:space-between;min-width:0;min-height:0;padding:3px 5px;border-radius:6px;background:#0B122C;border:1px solid rgba(255,255,255,.11);border-left:2.5px solid #38BDF8;overflow:hidden;}
+#atCtl .ctlTile.HARD{border-left-color:#E8A33D;}
+#atCtl .ctlTile.RISK{border-left-color:#A855F7;}
+#atCtl .ctlTile.mismatch{border-color:rgba(255,77,94,.65);background:#1B0B19;}
+#atCtl .ctlTop{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;}
+#atCtl .ctlLbl{font-size:var(--ctl-fs,9px);font-weight:700;color:#FFFFFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;line-height:1.1;}
+#atCtl .ctlTag{font-size:7px;font-weight:700;padding:0 3px;border-radius:3px;flex:0 0 auto;line-height:1.3;}
 #atCtl .ctlTag.FLEX{background:rgba(56,189,248,.18);color:#38BDF8;}
 #atCtl .ctlTag.HARD{background:rgba(232,163,61,.2);color:#F5B952;}
 #atCtl .ctlTag.RISK{background:rgba(168,85,247,.22);color:#C084FC;}
-#atCtl .ctlSub{font-size:9px;color:#94A3B8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-#atCtl .ctlPar{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:5px;font-size:9px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;border:1px solid rgba(255,255,255,.1);}
+#atCtl .ctlBot{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;}
+#atCtl .ctlPar{display:inline-flex;align-items:center;gap:3px;padding:1px 4px;border-radius:4px;font-size:var(--ctl-pfs,8px);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;border:1px solid rgba(255,255,255,.1);}
 #atCtl .ctlPar.ok{background:rgba(34,197,94,.12);color:#4ADE80;border-color:rgba(34,197,94,.32);}
-#atCtl .ctlPar.bad{background:rgba(255,77,94,.16);color:#FF7A8A;border-color:rgba(255,77,94,.45);}
+#atCtl .ctlPar.bad{background:rgba(255,77,94,.18);color:#FF7A8A;border-color:rgba(255,77,94,.5);}
 #atCtl .ctlPar.wait{background:rgba(250,204,21,.12);color:#FDE047;border-color:rgba(250,204,21,.35);}
-#atCtl .ctlPar i{display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;}
-#atCtl .ctlCtrl{display:flex;align-items:center;justify-content:flex-end;gap:4px;}
-#atCtl .ctlIn,#atCtl .ctlSel{width:76px;height:24px;padding:0 5px;border:1px solid rgba(255,255,255,.22);border-radius:5px;background:#030616;color:#FFFFFF;font:700 11px 'Roboto Mono',monospace;text-align:right;outline:none;}
-#atCtl .ctlSel{width:84px;text-align:center;text-align-last:center;cursor:pointer;}
+#atCtl .ctlPar i{display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;flex:0 0 auto;}
+#atCtl .ctlCtrl{display:flex;align-items:center;justify-content:flex-end;flex:0 0 auto;}
+#atCtl .ctlIn,#atCtl .ctlSel{width:var(--ctl-inw,58px);height:var(--ctl-inh,20px);padding:0 3px;border:1px solid rgba(255,255,255,.22);border-radius:4px;background:#030614;color:#FFFFFF;font:700 var(--ctl-fs,9px) 'Roboto Mono',monospace;text-align:right;outline:none;}
+#atCtl .ctlSel{width:var(--ctl-selw,64px);text-align:center;text-align-last:center;cursor:pointer;}
+#atCtl .ctlIn::-webkit-outer-spin-button,#atCtl .ctlIn::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
 #atCtl .ctlIn:focus,#atCtl .ctlSel:focus{border-color:#00F5D4;box-shadow:0 0 0 1px rgba(0,245,212,.45);}
 #atCtl .ctlIn.saving,#atCtl .ctlSel.saving,#atCtl .ctlTog.saving{border-color:#00F5D4!important;}
 #atCtl .ctlIn.saved,#atCtl .ctlSel.saved,#atCtl .ctlTog.saved{border-color:#22C55E!important;}
 #atCtl .ctlIn.err,#atCtl .ctlSel.err,#atCtl .ctlTog.err{border-color:#FF4D5E!important;background:rgba(255,77,94,.2);}
-#atCtl .ctlTog{min-width:58px;height:24px;padding:0 8px;border:1px solid rgba(255,255,255,.22);border-radius:5px;background:#111833;color:#94A3B8;font:700 10px 'Roboto Mono',monospace;cursor:pointer;}
+#atCtl .ctlTog{min-width:var(--ctl-togw,42px);height:var(--ctl-inh,20px);padding:0 5px;border:1px solid rgba(255,255,255,.22);border-radius:4px;background:#111833;color:#94A3B8;font:700 var(--ctl-fs,9px) 'Roboto Mono',monospace;cursor:pointer;}
 #atCtl .ctlTog.on{background:#22C55E;border-color:#22C55E;color:#000432;}
-#atCtl .ctlPairsBox{grid-column:1/-1;display:none;margin-top:4px;padding:6px;border-radius:7px;background:#04081A;border:1px solid rgba(255,255,255,.12);}
-#atCtl .ctlPairsBox.open{display:block;}
-#atCtl .ctlPairsGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:6px;}
-#atCtl .ctlPairsGrid label{display:flex;align-items:center;gap:4px;padding:4px 5px;border-radius:5px;background:#0D1535;font-size:10px;cursor:pointer;white-space:nowrap;overflow:hidden;}
-#atCtl .ctlPairsGrid input{accent-color:#00F5D4;}
-#atCtl .ctlPairsAct{display:flex;justify-content:flex-end;gap:6px;}
+#atCtl .ctlPairsOv{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;background:#060A1D;overflow:hidden;}
+#atCtl .ctlPairsOv.open{display:flex;}
+#atCtl .ctlPairsGrid{flex:1 1 0;min-height:0;overflow:hidden;display:grid;grid-template-columns:repeat(var(--p-cols,3),minmax(0,1fr));grid-template-rows:repeat(var(--p-rows,8),minmax(0,1fr));gap:4px;padding:6px;}
+#atCtl .ctlPairsGrid label{display:flex;align-items:center;justify-content:center;gap:5px;border-radius:6px;background:#0E1638;border:1px solid rgba(255,255,255,.14);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;}
+#atCtl .ctlPairsGrid input{width:14px;height:14px;accent-color:#00F5D4;}
 </style>
 </head>
 <body>
@@ -3794,67 +3791,55 @@ if (o) o.style.display = "none";
 (function () {
   "use strict";
   var ITEMS = [
-    // --- UNIVERSE & SCANNER ---
-    { sec: "UNIVERSE & SCANNER", key: "pairs", label: "TRADE PAIRS", tag: "FLEX", kind: "pairs", desc: "Active pair whitelist (clamped to 23 symmetric 89% pairs)" },
-    { sec: "UNIVERSE & SCANNER", key: "minC", label: "CYCLE MIN", tag: "FLEX", kind: "int", min: 15, max: 900, step: 1, unit: "s", desc: "Min candle cycle scanned by engine.js + UI worker" },
-    { sec: "UNIVERSE & SCANNER", key: "maxC", label: "CYCLE MAX", tag: "FLEX", kind: "int", min: 15, max: 900, step: 1, unit: "s", desc: "Max candle cycle (max +300s above minC)" },
-    { sec: "UNIVERSE & SCANNER", key: "scanInt", label: "SCAN INTERVAL", tag: "FLEX", kind: "int", min: 5, max: 600, step: 1, unit: "s", desc: "Seconds between full rescans" },
-    { sec: "UNIVERSE & SCANNER", key: "ssMin", label: "SESSION WINDOW", tag: "FLEX", kind: "select", valueType: "int", opts: [[10,"10m"],[15,"15m"],[20,"20m"],[30,"30m"],[60,"1h"],[120,"2h"],[180,"3h"],[240,"4h"],[360,"6h"],[480,"8h"],[720,"12h"],[1440,"24h"]], desc: "Stats window, lock reset & Martingale reset boundary" },
-    { sec: "UNIVERSE & SCANNER", key: "r0Only", label: "R0 PHASE ONLY", tag: "FLEX", kind: "bool", desc: "Scan only phase offset r=0 (ignores r=1..C-1)" },
-    { sec: "UNIVERSE & SCANNER", key: "scanLv", label: "STREAK DEPTH LV", tag: "HARD", kind: "int", min: 1, max: 5, step: 1, desc: "1=X1-X2, 2=up to X2-X3 .. 5=X5-X6 (was hardcoded LV=1)" },
-    { sec: "UNIVERSE & SCANNER", key: "minC1", label: "MIN FIRES (C1)", tag: "HARD", kind: "int", min: 1, max: 500, step: 1, desc: "Min streak sample count before slot qualifies (was c1>=1)" },
-    { sec: "UNIVERSE & SCANNER", key: "minPct", label: "MIN WIN %", tag: "HARD", kind: "int", min: 0, max: 100, step: 1, unit: "%", desc: "Min historical win % required to enter candidate pool" },
-    { sec: "UNIVERSE & SCANNER", key: "sigDir", label: "SIGNAL TYPE", tag: "HARD", kind: "select", opts: [["ALL","ALL"],["REV","REV ONLY"],["MOM","MOM ONLY"]], desc: "Restrict scanner & lock to REV, MOM, or ALL" },
-    { sec: "UNIVERSE & SCANNER", key: "rankMode", label: "RANK FORMULA", tag: "HARD", kind: "select", opts: [["PCT","RAW PCT"],["WILSON","WILSON LB"]], desc: "Rank candidates by raw pct or 90% Wilson lower bound" },
-    { sec: "UNIVERSE & SCANNER", key: "phantomGreen", label: "MISSING TICK = G", tag: "HARD", kind: "bool", desc: "Legacy prevP=-1 -> forced Green candle (OFF fixes bug)" },
-    { sec: "UNIVERSE & SCANNER", key: "oddCycleSkip", label: "SKIP ODD R_*", tag: "HARD", kind: "bool", desc: "Skip odd cycle seconds on 2-second R_* feeds" },
-    { sec: "UNIVERSE & SCANNER", key: "preRollSec", label: "PRE-ROLL LOOKBACK", tag: "HARD", kind: "int", min: 0, max: 900, step: 1, unit: "s", desc: "Prior-day tick lookback window (was hardcoded 900s)" },
-
-    // --- LOCK & EXECUTION GATES ---
-    { sec: "TRADE LOCK & EXECUTION GATES", key: "pinCap", label: "STREAK PIN CAP", tag: "HARD", kind: "int", min: 0, max: 99, step: 1, desc: "0=unpin on expiry, 1..20=unpin after N losses, 99=pin-while-alive" },
-    { sec: "TRADE LOCK & EXECUTION GATES", key: "maxAge", label: "MAX FIRE AGE", tag: "HARD", kind: "int", min: 1, max: 15, step: 1, unit: "s", desc: "Max seconds after candle close to accept FIRED (was 3s)" },
-    { sec: "TRADE LOCK & EXECUTION GATES", key: "earlySec", label: "EARLY ENTRY TOL", tag: "HARD", kind: "int", min: 0, max: 5, step: 1, unit: "s", desc: "Allow firing up to N seconds before start (was 2s)" },
-    { sec: "TRADE LOCK & EXECUTION GATES", key: "coolSec", label: "LOWPAY COOLDOWN", tag: "HARD", kind: "int", min: 0, max: 600, step: 1, unit: "s", desc: "Ban pair+dir for N seconds after low-payout drop (was 60s)" },
-    { sec: "TRADE LOCK & EXECUTION GATES", key: "lowPayWin", label: "LOWPAY CACHE WIN", tag: "HARD", kind: "int", min: 5, max: 300, step: 1, unit: "s", desc: "Cached quote age window for lowPay() check (was 60s)" },
-    { sec: "TRADE LOCK & EXECUTION GATES", key: "quoteCache", label: "QUOTE CACHE TTL", tag: "HARD", kind: "int", min: 3, max: 120, step: 1, unit: "s", desc: "Seconds before re-requesting Deriv proposal quote (was 15s)" },
-    { sec: "TRADE LOCK & EXECUTION GATES", key: "minDur", label: "MIN QUOTE DUR", tag: "HARD", kind: "int", min: 5, max: 60, step: 1, unit: "s", desc: "Minimum duration floor in quote() proposals (was 15s)" },
-    { sec: "TRADE LOCK & EXECUTION GATES", key: "inFlightExp", label: "OPEN TRADE GUARD", tag: "HARD", kind: "int", min: 10, max: 1200, step: 1, unit: "s", desc: "inFlight() mutex grace past expiry (was 600s)" },
-    { sec: "TRADE LOCK & EXECUTION GATES", key: "virtGrace", label: "VIRT SETTLE GRACE", tag: "HARD", kind: "int", min: 0, max: 10, step: 1, unit: "s", desc: "Extra seconds after expiry before settling virtual skip (was 1s)" },
-    { sec: "TRADE LOCK & EXECUTION GATES", key: "pxLookback", label: "TICK PX LOOKBACK", tag: "HARD", kind: "int", min: 1, max: 30, step: 1, unit: "s", desc: "pxAt() backward search seconds for virtual entry/exit (was 6s)" },
-    { sec: "TRADE LOCK & EXECUTION GATES", key: "priceSlip", label: "BUY PRICE SLIP X", tag: "HARD", kind: "number", min: 1, max: 5, step: 0.1, unit: "x", desc: "Max price cap multiplier sent to Deriv buy() (was 2x)" },
-
-    // --- MARTINGALE & RISK GUARDS ---
-    { sec: "MARTINGALE & RISK GUARDS", key: "autoTrade", label: "AUTO TRADE", tag: "FLEX", kind: "bool", desc: "Master switch for live Deriv demo execution & virtual skips" },
-    { sec: "MARTINGALE & RISK GUARDS", key: "stake", label: "BASE STAKE", tag: "FLEX", kind: "number", min: 0.35, max: 100000, step: 0.05, unit: "$", desc: "First real Martingale bet amount (min $0.35)" },
-    { sec: "MARTINGALE & RISK GUARDS", key: "mgMult", label: "MG MULTIPLIER", tag: "FLEX", kind: "number", min: 1, max: 10, step: 0.05, unit: "x", desc: "Step multiplier per loss (base * mult^step)" },
-    { sec: "MARTINGALE & RISK GUARDS", key: "mgWait", label: "VIRTUAL SKIP", tag: "FLEX", kind: "int", min: 0, max: 11, step: 1, desc: "Consecutive virtual losses skipped before real Bet 1" },
-    { sec: "MARTINGALE & RISK GUARDS", key: "mgSteps", label: "MAX LOSS STEPS", tag: "FLEX", kind: "int", min: 1, max: 12, step: 1, desc: "Total steps (virtual + real) before wrap to 0" },
-    { sec: "MARTINGALE & RISK GUARDS", key: "mgPayout", label: "MIN PAYOUT %", tag: "FLEX", kind: "number", min: 1, max: 1000, step: 1, unit: "%", desc: "Minimum Deriv Rise/Fall payout % required to lock/buy" },
-    { sec: "MARTINGALE & RISK GUARDS", key: "dailyTp", label: "DAILY TP LIMIT", tag: "RISK", kind: "number", min: 0, max: 100000, step: 0.5, unit: "$", desc: "UTC-day profit cap -> blocks new trades (0 = OFF)" },
-    { sec: "MARTINGALE & RISK GUARDS", key: "dailySl", label: "DAILY SL LIMIT", tag: "RISK", kind: "number", min: 0, max: 100000, step: 0.5, unit: "$", desc: "UTC-day loss cap -> blocks new trades (0 = OFF)" }
+    { key: "pairs", label: "PAIRS", tag: "FLEX", kind: "pairs", desc: "Active pair whitelist (23 symmetric 89% pairs)" },
+    { key: "minC", label: "CYCLE MIN", tag: "FLEX", kind: "int", min: 15, max: 900, step: 1, unit: "s", desc: "Min candle cycle scanned by engine.js + UI worker" },
+    { key: "maxC", label: "CYCLE MAX", tag: "FLEX", kind: "int", min: 15, max: 900, step: 1, unit: "s", desc: "Max candle cycle (max +300s above minC)" },
+    { key: "scanInt", label: "SCAN INT", tag: "FLEX", kind: "int", min: 5, max: 600, step: 1, unit: "s", desc: "Seconds between full rescans" },
+    { key: "ssMin", label: "SESSION", tag: "FLEX", kind: "select", valueType: "int", opts: [[10,"10m"],[15,"15m"],[20,"20m"],[30,"30m"],[60,"1h"],[120,"2h"],[180,"3h"],[240,"4h"],[360,"6h"],[480,"8h"],[720,"12h"],[1440,"24h"]], desc: "Stats window, lock reset & Martingale reset boundary" },
+    { key: "r0Only", label: "R0 ONLY", tag: "FLEX", kind: "bool", desc: "Scan only phase offset r=0 (ignores r=1..C-1)" },
+    { key: "autoTrade", label: "AUTO TRADE", tag: "FLEX", kind: "bool", desc: "Master switch for live Deriv demo execution & virtual skips" },
+    { key: "stake", label: "STAKE $", tag: "FLEX", kind: "number", min: 0.35, max: 100000, step: 0.05, unit: "$", desc: "First real Martingale bet amount (min $0.35)" },
+    { key: "mgMult", label: "MG MULT", tag: "FLEX", kind: "number", min: 1, max: 10, step: 0.05, unit: "x", desc: "Step multiplier per loss (base * mult^step)" },
+    { key: "mgWait", label: "VIRT SKIP", tag: "FLEX", kind: "int", min: 0, max: 11, step: 1, desc: "Consecutive virtual losses skipped before real Bet 1" },
+    { key: "mgSteps", label: "MAX STEPS", tag: "FLEX", kind: "int", min: 1, max: 12, step: 1, desc: "Total steps (virtual + real) before wrap to 0" },
+    { key: "mgPayout", label: "MIN PAY%", tag: "FLEX", kind: "number", min: 1, max: 1000, step: 1, unit: "%", desc: "Minimum Deriv Rise/Fall payout % required to lock/buy" },
+    { key: "scanLv", label: "STREAK LV", tag: "HARD", kind: "int", min: 1, max: 5, step: 1, desc: "1=X1-X2 .. 5=X5-X6 (was hardcoded LV=1)" },
+    { key: "minC1", label: "MIN FIRES", tag: "HARD", kind: "int", min: 1, max: 500, step: 1, desc: "Min streak sample count c1 to qualify (was c1>=1)" },
+    { key: "minPct", label: "MIN WIN%", tag: "HARD", kind: "int", min: 0, max: 100, step: 1, unit: "%", desc: "Min historical win % required to enter candidate pool" },
+    { key: "sigDir", label: "SIG DIR", tag: "HARD", kind: "select", opts: [["ALL","ALL"],["REV","REV"],["MOM","MOM"]], desc: "Restrict scanner & lock to REV, MOM, or ALL" },
+    { key: "rankMode", label: "RANK MODE", tag: "HARD", kind: "select", opts: [["PCT","PCT"],["WILSON","WILSON"]], desc: "Rank candidates by raw pct or 90% Wilson lower bound" },
+    { key: "phantomGreen", label: "MISS=GRN", tag: "HARD", kind: "bool", desc: "Legacy prevP=-1 -> forced Green candle (OFF fixes bug)" },
+    { key: "oddCycleSkip", label: "ODD R_ SKP", tag: "HARD", kind: "bool", desc: "Skip odd cycle seconds on 2-second R_* feeds" },
+    { key: "preRollSec", label: "PRE-ROLL", tag: "HARD", kind: "int", min: 0, max: 900, step: 1, unit: "s", desc: "Prior-day tick lookback window (was hardcoded 900s)" },
+    { key: "pinCap", label: "PIN CAP", tag: "HARD", kind: "int", min: 0, max: 99, step: 1, desc: "0=unpin on expiry, 1..20=losses, 99=pin-while-alive" },
+    { key: "maxAge", label: "MAX AGE", tag: "HARD", kind: "int", min: 1, max: 15, step: 1, unit: "s", desc: "Max seconds after candle close to accept FIRED (was 3s)" },
+    { key: "earlySec", label: "EARLY TOL", tag: "HARD", kind: "int", min: 0, max: 5, step: 1, unit: "s", desc: "Allow firing up to N seconds before start (was 2s)" },
+    { key: "coolSec", label: "LP COOL", tag: "HARD", kind: "int", min: 0, max: 600, step: 1, unit: "s", desc: "Ban pair+dir for N seconds after low-payout drop (was 60s)" },
+    { key: "lowPayWin", label: "LP CACHE", tag: "HARD", kind: "int", min: 5, max: 300, step: 1, unit: "s", desc: "Cached quote age window for lowPay() check (was 60s)" },
+    { key: "quoteCache", label: "Q CACHE", tag: "HARD", kind: "int", min: 3, max: 120, step: 1, unit: "s", desc: "Seconds before re-requesting Deriv proposal quote (was 15s)" },
+    { key: "minDur", label: "MIN Q DUR", tag: "HARD", kind: "int", min: 5, max: 60, step: 1, unit: "s", desc: "Minimum duration floor in quote() proposals (was 15s)" },
+    { key: "inFlightExp", label: "OPEN GRD", tag: "HARD", kind: "int", min: 10, max: 1200, step: 1, unit: "s", desc: "inFlight() mutex grace past expiry (was 600s)" },
+    { key: "virtGrace", label: "VIRT GRC", tag: "HARD", kind: "int", min: 0, max: 10, step: 1, unit: "s", desc: "Extra seconds after expiry before settling virtual skip (was 1s)" },
+    { key: "pxLookback", label: "PX LOOKBK", tag: "HARD", kind: "int", min: 1, max: 30, step: 1, unit: "s", desc: "pxAt() backward search seconds for virtual entry/exit (was 6s)" },
+    { key: "priceSlip", label: "BUY SLIP", tag: "HARD", kind: "number", min: 1, max: 5, step: 0.1, unit: "x", desc: "Max price cap multiplier sent to Deriv buy() (was 2x)" },
+    { key: "dailyTp", label: "DAILY TP", tag: "RISK", kind: "number", min: 0, max: 100000, step: 0.5, unit: "$", desc: "UTC-day profit cap -> blocks new trades (0 = OFF)" },
+    { key: "dailySl", label: "DAILY SL", tag: "RISK", kind: "number", min: 0, max: 100000, step: 0.5, unit: "$", desc: "UTC-day loss cap -> blocks new trades (0 = OFF)" }
   ];
 
   var WORKER_KEYS = { scanLv: 1, minC1: 1, minPct: 1, sigDir: 1, rankMode: 1, phantomGreen: 1, oddCycleSkip: 1, preRollSec: 1 };
-  var tab = "ALL", pairsOpen = false, savingKeys = {}, errMsg = "";
-  var modal = null;
+  var savingKeys = {}, errMsg = "", modal = null;
 
   function uiSet() { return (window.srvState && window.srvState.settings) ? window.srvState.settings : {}; }
   function srvRt() { return window._srvRuntime || null; }
 
   function getUiVal(it) {
     var s = uiSet(), k = it.key;
-    if (k === "pairs") {
-      var arr = Array.isArray(s.pairs) ? s.pairs : [];
-      return arr.join(",");
-    }
-    if (WORKER_KEYS[k] && window._lsLastOpt && window._lsLastOpt[k] !== undefined) {
-      return window._lsLastOpt[k];
-    }
+    if (k === "pairs") return Array.isArray(s.pairs) ? s.pairs.join(",") : "";
+    if (WORKER_KEYS[k] && window._lsLastOpt && window._lsLastOpt[k] !== undefined) return window._lsLastOpt[k];
     if (k === "minC" || k === "maxC" || k === "ssMin" || k === "r0Only") {
       if (window._lsLastScan && window._lsLastScan[k] !== undefined) return window._lsLastScan[k];
     }
-    if (s[k] !== undefined) return s[k];
-    return undefined;
+    return s[k];
   }
 
   function getSrvVal(it) {
@@ -3875,7 +3860,7 @@ if (o) o.style.display = "none";
     if (v === undefined || v === null) return "-";
     if (it.key === "pairs") return String(v ? v.split(",").filter(Boolean).length : 0) + "P";
     if (it.kind === "bool") return v ? "ON" : "OFF";
-    if (it.key === "pinCap" && Number(v) >= 99) return "ALIVE";
+    if (it.key === "pinCap" && Number(v) >= 99) return "INF";
     if ((it.key === "dailyTp" || it.key === "dailySl") && Number(v) === 0) return "OFF";
     if (it.kind === "number") return String(+(Number(v).toFixed(2))) + (it.unit || "");
     return String(v) + (it.unit || "");
@@ -3898,6 +3883,53 @@ if (o) o.style.display = "none";
     var verOk = rt ? (verUi === verSrv) : null;
     var diffCount = Object.keys(diffs).length + (pairUniverseOk === false ? 1 : 0) + (verOk === false ? 1 : 0);
     return { rt: rt, stale: stale, total: total, matched: matched, diffs: diffs, diffCount: diffCount, uiPairsTotal: uiPairsTotal, srvPairsTotal: srvPairsTotal, pairUniverseOk: pairUniverseOk, verUi: verUi, verSrv: verSrv, verOk: verOk };
+  }
+
+  function layoutGrid() {
+    if (!modal || !modal.classList.contains("open")) return;
+    var body = modal.querySelector("#ctlBody");
+    if (!body) return;
+    var w = body.clientWidth || window.innerWidth;
+    var h = body.clientHeight || (window.innerHeight - 64);
+    var n = ITEMS.length;
+    var bestC = 3, bestScore = -1e9;
+    var minC = w < 300 ? 2 : 3;
+    var maxC = w < 480 ? 3 : (w < 760 ? 5 : 8);
+    for (var c = minC; c <= maxC; c++) {
+      var r = Math.ceil(n / c);
+      var cw = (w - (c - 1) * 3 - 8) / c;
+      var ch = (h - (r - 1) * 3 - 8) / r;
+      if (cw < 88 || ch < 34) continue;
+      var ratio = cw / ch;
+      var score = Math.min(cw / 120, ch / 44) - Math.abs(ratio - 2.3) * 0.18;
+      if (score > bestScore) { bestScore = score; bestC = c; }
+    }
+    var rows = Math.ceil(n / bestC);
+    var cellW = (w - (bestC - 1) * 3 - 8) / bestC;
+    var cellH = (h - (rows - 1) * 3 - 8) / rows;
+    var fs = Math.max(8, Math.min(12, Math.floor(Math.min(cellH * 0.19, cellW * 0.082))));
+    var pfs = Math.max(7, Math.min(10, fs - 1));
+    var inh = Math.max(16, Math.min(26, Math.floor(cellH * 0.42)));
+    var inw = Math.max(44, Math.min(82, Math.floor(cellW * 0.44)));
+    var selw = Math.max(50, Math.min(88, Math.floor(cellW * 0.48)));
+    var togw = Math.max(36, Math.min(62, Math.floor(cellW * 0.36)));
+
+    body.style.setProperty("--ctl-cols", String(bestC));
+    body.style.setProperty("--ctl-rows", String(rows));
+    body.style.setProperty("--ctl-fs", fs + "px");
+    body.style.setProperty("--ctl-pfs", pfs + "px");
+    body.style.setProperty("--ctl-inh", inh + "px");
+    body.style.setProperty("--ctl-inw", inw + "px");
+    body.style.setProperty("--ctl-selw", selw + "px");
+    body.style.setProperty("--ctl-togw", togw + "px");
+
+    var pGrid = modal.querySelector("#ctlPairsGrid");
+    if (pGrid) {
+      var pc = w < 480 ? 3 : (w < 820 ? 4 : 6);
+      var pn = (Array.isArray(window._drvPairs) ? window._drvPairs.length : 23) || 23;
+      pGrid.style.setProperty("--p-cols", String(pc));
+      pGrid.style.setProperty("--p-rows", String(Math.ceil(pn / pc)));
+    }
   }
 
   async function savePatch(patch, el) {
@@ -3948,8 +3980,26 @@ if (o) o.style.display = "none";
     } catch (e) {
       errMsg = String(e && e.message ? e.message : e);
     }
-    buildRows();
+    buildTiles();
+    layoutGrid();
     updateModal();
+  }
+
+  function openPairsOverlay() {
+    var ov = modal.querySelector("#ctlPairsOv");
+    var grid = modal.querySelector("#ctlPairsGrid");
+    var allPairs = Array.isArray(window._drvPairs) ? window._drvPairs : [];
+    var activePairs = new Set(Array.isArray(uiSet().pairs) ? uiSet().pairs : allPairs);
+    grid.innerHTML = allPairs.map(function (pr) {
+      return '<label><input type="checkbox" value="' + pr + '"' + (activePairs.has(pr) ? " checked" : "") + ' /><span>' + pr + '</span></label>';
+    }).join("");
+    ov.classList.add("open");
+    layoutGrid();
+  }
+
+  function closePairsOverlay() {
+    var ov = modal && modal.querySelector("#ctlPairsOv");
+    if (ov) ov.classList.remove("open");
   }
 
   function ensureModal() {
@@ -3959,43 +4009,53 @@ if (o) o.style.display = "none";
     modal.innerHTML =
       '<div class="ctlCard">' +
         '<div class="ctlHead">' +
-          '<div class="ctlTitle"><span>360? ENGINE CONTROLLERS</span><span class="ctlBadge warn" id="ctlHdrBadge">SYNCING...</span></div>' +
-          '<div class="ctlHeadAct"><button type="button" class="ctlMiniBtn" id="ctlResetBtn" title="Reset all settings to defaults">RESET</button><button type="button" class="ctlClose" id="ctlCloseBtn" title="Close">?</button></div>' +
+          '<div class="ctlTitle"><span>360? CTL</span><span class="ctlBadge warn" id="ctlHdrBadge">SYNCING...</span></div>' +
+          '<div class="ctlHeadAct"><button type="button" class="ctlMiniBtn" id="ctlResetBtn" title="Reset all 33 settings">RESET</button><button type="button" class="ctlClose" id="ctlCloseBtn" title="Close (Esc)">?</button></div>' +
         '</div>' +
         '<div class="ctlParBar">' +
-          '<div class="ctlParBox"><b>SERVER RUNTIME (RENDER)</b><span id="ctlSrvSum">Waiting /trade...</span><span id="ctlSrvSum2">-</span></div>' +
-          '<div class="ctlParBox"><b>FRONT-END UI RUNTIME</b><span id="ctlUiSum">Waiting /state...</span><span id="ctlUiSum2">-</span></div>' +
+          '<div class="ctlParBox"><b>SRV</b><span id="ctlSrvSum">Waiting /trade...</span></div>' +
+          '<div class="ctlParBox"><b>UI</b><span id="ctlUiSum">Waiting /state...</span></div>' +
         '</div>' +
-        '<div class="ctlTabs" id="ctlTabs"></div>' +
         '<div class="ctlErrBar" id="ctlErrBar"></div>' +
         '<div class="ctlBody" id="ctlBody"></div>' +
+        '<div class="ctlPairsOv" id="ctlPairsOv">' +
+          '<div class="ctlHead">' +
+            '<div class="ctlTitle"><span>SELECT TRADE PAIRS</span></div>' +
+            '<div class="ctlHeadAct">' +
+              '<button type="button" class="ctlMiniBtn" id="ctlPairsAll">ALL</button>' +
+              '<button type="button" class="ctlMiniBtn" id="ctlPairsApply" style="background:#00F5D4;color:#000432;border-color:#00F5D4">APPLY</button>' +
+              '<button type="button" class="ctlClose" id="ctlPairsClose" title="Back">?</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="ctlPairsGrid" id="ctlPairsGrid"></div>' +
+        '</div>' +
       '</div>';
     document.body.appendChild(modal);
 
     modal.addEventListener("click", function (ev) {
-      if (ev.target === modal || (ev.target && ev.target.id === "ctlCloseBtn")) { closeModal(); return; }
-      if (ev.target && ev.target.id === "ctlResetBtn") { resetAll(); return; }
-      var tb = ev.target && ev.target.closest ? ev.target.closest(".ctlTab") : null;
-      if (tb) { tab = tb.getAttribute("data-tab") || "ALL"; buildRows(); updateModal(); return; }
-      var tog = ev.target && ev.target.closest ? ev.target.closest(".ctlTog[data-k]") : null;
-      if (tog) {
-        var k = tog.getAttribute("data-k");
-        var cur = !!uiSet()[k];
-        var p = {}; p[k] = !cur;
-        savePatch(p, tog);
+      var id = ev.target && ev.target.id;
+      if (id === "ctlCloseBtn") { closeModal(); return; }
+      if (id === "ctlResetBtn") { resetAll(); return; }
+      if (id === "ctlPairsClose") { closePairsOverlay(); return; }
+      if (id === "ctlPairsAll") {
+        modal.querySelectorAll("#ctlPairsGrid input[type=checkbox]").forEach(function (c) { c.checked = true; });
+        return;
+      }
+      if (id === "ctlPairsApply") {
+        var picked = [];
+        modal.querySelectorAll("#ctlPairsGrid input[type=checkbox]:checked").forEach(function (c) { picked.push(c.value); });
+        if (!picked.length) { errMsg = "Pick at least 1 pair"; updateModal(); return; }
+        closePairsOverlay();
+        savePatch({ pairs: picked }, modal.querySelector("#ctlPairsBtn"));
         return;
       }
       var pb = ev.target && ev.target.closest ? ev.target.closest("#ctlPairsBtn") : null;
-      if (pb) { pairsOpen = !pairsOpen; var box = modal.querySelector("#ctlPairsBox"); if (box) box.classList.toggle("open", pairsOpen); return; }
-      if (ev.target && ev.target.id === "ctlPairsAll") {
-        modal.querySelectorAll("#ctlPairsBox input[type=checkbox]").forEach(function (c) { c.checked = true; });
-        return;
-      }
-      if (ev.target && ev.target.id === "ctlPairsApply") {
-        var picked = [];
-        modal.querySelectorAll("#ctlPairsBox input[type=checkbox]:checked").forEach(function (c) { picked.push(c.value); });
-        if (!picked.length) { errMsg = "Pick at least 1 pair"; updateModal(); return; }
-        savePatch({ pairs: picked }, modal.querySelector("#ctlPairsBtn"));
+      if (pb) { openPairsOverlay(); return; }
+      var tog = ev.target && ev.target.closest ? ev.target.closest(".ctlTog[data-k]") : null;
+      if (tog) {
+        var k = tog.getAttribute("data-k");
+        var p = {}; p[k] = !uiSet()[k];
+        savePatch(p, tog);
         return;
       }
     });
@@ -4025,35 +4085,26 @@ if (o) o.style.display = "none";
     });
 
     document.addEventListener("keydown", function (ev) {
-      if (ev.key === "Escape" && modal && modal.classList.contains("open")) closeModal();
+      if (ev.key === "Escape" && modal && modal.classList.contains("open")) {
+        var ov = modal.querySelector("#ctlPairsOv");
+        if (ov && ov.classList.contains("open")) closePairsOverlay();
+        else closeModal();
+      }
     });
 
+    window.addEventListener("resize", layoutGrid);
+    window.addEventListener("orientationchange", function () { setTimeout(layoutGrid, 120); });
     return modal;
   }
 
-  function buildRows() {
+  function buildTiles() {
     if (!modal) return;
     var body = modal.querySelector("#ctlBody");
-    var p = computeParity();
-    var list = ITEMS.filter(function (it) {
-      if (tab === "ALL") return true;
-      if (tab === "DIFF") return !!p.diffs[it.key];
-      return it.tag === tab;
-    });
-    var html = "", lastSec = "", s = uiSet();
+    var s = uiSet();
     var allPairs = Array.isArray(window._drvPairs) ? window._drvPairs : [];
-    var activePairs = new Set(Array.isArray(s.pairs) ? s.pairs : allPairs);
+    var activeLen = Array.isArray(s.pairs) ? s.pairs.length : allPairs.length;
 
-    if (!list.length) {
-      body.innerHTML = '<div style="padding:20px;text-align:center;color:#4ADE80;font-size:11px;font-weight:700;">ALL 33 PARAMETERS IN 100% SRV ? UI PARITY</div>';
-      return;
-    }
-
-    list.forEach(function (it) {
-      if (it.sec !== lastSec) {
-        lastSec = it.sec;
-        html += '<div class="ctlSec">' + it.sec + '</div>';
-      }
+    body.innerHTML = ITEMS.map(function (it) {
       var val = s[it.key];
       var ctrl = "";
       if (it.kind === "bool") {
@@ -4061,31 +4112,19 @@ if (o) o.style.display = "none";
         ctrl = '<button type="button" class="ctlTog' + (on ? " on" : "") + '" data-k="' + it.key + '">' + (on ? "ON" : "OFF") + '</button>';
       } else if (it.kind === "select") {
         ctrl = '<select class="ctlSel" data-k="' + it.key + '">' + it.opts.map(function (o) {
-          var sel = String(o[0]) === String(val) ? " selected" : "";
-          return '<option value="' + o[0] + '"' + sel + '>' + o[1] + '</option>';
+          return '<option value="' + o[0] + '"' + (String(o[0]) === String(val) ? " selected" : "") + '>' + o[1] + '</option>';
         }).join("") + '</select>';
       } else if (it.kind === "pairs") {
-        ctrl = '<button type="button" class="ctlMiniBtn" id="ctlPairsBtn">' + activePairs.size + '/' + allPairs.length + ' EDIT</button>';
+        ctrl = '<button type="button" class="ctlTog on" id="ctlPairsBtn">' + activeLen + '/' + allPairs.length + '</button>';
       } else {
         var nVal = (val !== undefined && val !== null) ? val : "";
         ctrl = '<input type="number" class="ctlIn" data-k="' + it.key + '" min="' + it.min + '" max="' + it.max + '" step="' + it.step + '" value="' + nVal + '" />';
       }
-      var extra = "";
-      if (it.kind === "pairs") {
-        extra = '<div class="ctlPairsBox' + (pairsOpen ? " open" : "") + '" id="ctlPairsBox"><div class="ctlPairsGrid">' +
-          allPairs.map(function (pr) {
-            return '<label><input type="checkbox" value="' + pr + '"' + (activePairs.has(pr) ? " checked" : "") + ' /><span>' + pr + '</span></label>';
-          }).join("") +
-          '</div><div class="ctlPairsAct"><button type="button" class="ctlMiniBtn" id="ctlPairsAll">ALL 23</button><button type="button" class="ctlMiniBtn" id="ctlPairsApply" style="background:#00F5D4;color:#000432;border-color:#00F5D4">APPLY PAIRS</button></div></div>';
-      }
-      html += '<div class="ctlRow" data-row="' + it.key + '">' +
-        '<div class="ctlMeta"><div class="ctlName"><span>' + it.label + '</span><span class="ctlTag ' + it.tag + '">' + it.tag + '</span></div><div class="ctlSub" title="' + it.desc + '">' + it.desc + '</div></div>' +
-        '<span class="ctlPar wait" data-par="' + it.key + '"><i></i><span>...</span></span>' +
-        '<div class="ctlCtrl">' + ctrl + '</div>' +
-        extra +
+      return '<div class="ctlTile ' + it.tag + '" data-tile="' + it.key + '" title="' + it.desc + '">' +
+        '<div class="ctlTop"><span class="ctlLbl">' + it.label + '</span><span class="ctlTag ' + it.tag + '">' + it.tag + '</span></div>' +
+        '<div class="ctlBot"><span class="ctlPar wait" data-par="' + it.key + '"><i></i><span>..</span></span><div class="ctlCtrl">' + ctrl + '</div></div>' +
       '</div>';
-    });
-    body.innerHTML = html;
+    }).join("");
   }
 
   function updateButton(p) {
@@ -4111,36 +4150,19 @@ if (o) o.style.display = "none";
     var badge = modal.querySelector("#ctlHdrBadge");
     if (badge) {
       badge.className = "ctlBadge " + (p.stale ? "warn" : (p.diffCount === 0 ? "ok" : "bad"));
-      badge.textContent = p.stale ? "SYNCING..." : (p.diffCount === 0 ? ("PARITY OK " + p.matched + "/" + p.total) : ("MISMATCH (" + p.diffCount + ")"));
+      badge.textContent = p.stale ? "SYNCING..." : (p.diffCount === 0 ? ("SRV=UI " + p.matched + "/" + p.total) : ("DIFF " + p.diffCount));
     }
 
     var rt = p.rt;
-    var s1 = modal.querySelector("#ctlSrvSum"), s2 = modal.querySelector("#ctlSrvSum2");
-    var u1 = modal.querySelector("#ctlUiSum"), u2 = modal.querySelector("#ctlUiSum2");
-    if (s1 && s2) {
-      if (rt) {
-        s1.textContent = "Pairs " + rt.activePairs + "/" + rt.pairCount + " (Rdy " + rt.readyCount + ") ? v" + rt.settingsVer + " ? PnL " + (rt.dayPnl >= 0 ? "+" : "") + rt.dayPnl.toFixed(2) + "$";
-        s2.textContent = (rt.riskBlock ? ("BLOCK: " + rt.riskBlock) : (rt.topKey ? ("LOCK: " + rt.topKey) : "LOCK: NONE"));
-      } else {
-        s1.textContent = "Waiting /trade.runtime...";
-        s2.textContent = "-";
-      }
+    var s1 = modal.querySelector("#ctlSrvSum"), u1 = modal.querySelector("#ctlUiSum");
+    if (s1) {
+      s1.textContent = rt
+        ? ("P" + rt.activePairs + "/" + rt.pairCount + " v" + rt.settingsVer + " " + (rt.dayPnl >= 0 ? "+" : "") + rt.dayPnl.toFixed(2) + "$ " + (rt.riskBlock || (rt.topKey ? rt.topKey.split("|")[0] : "IDLE")))
+        : "Waiting /trade...";
     }
-    if (u1 && u2) {
-      var rdyUi = (window.srvState && Array.isArray(window.srvState.readyPairs)) ? window.srvState.readyPairs.length : 0;
-      var sNow = uiSet(), pLen = Array.isArray(sNow.pairs) ? sNow.pairs.length : 0;
-      var lo = window._lsLastOpt;
-      u1.textContent = "Pairs " + pLen + "/" + p.uiPairsTotal + " (Rdy " + rdyUi + ") ? v" + p.verUi;
-      u2.textContent = lo ? ("WKR: LV" + lo.scanLv + " C1>=" + lo.minC1 + " " + lo.rankMode + " " + lo.sigDir) : "WKR: Initializing...";
-    }
-
-    var tabsEl = modal.querySelector("#ctlTabs");
-    if (tabsEl) {
-      var defs = [["ALL","ALL (" + ITEMS.length + ")"],["FLEX","FLEX (12)"],["HARD","HARD (19)"],["RISK","RISK (2)"],["DIFF","DIFF (" + Object.keys(p.diffs).length + ")"]];
-      tabsEl.innerHTML = defs.map(function (d) {
-        var cls = "ctlTab" + (tab === d[0] ? " on" : "") + (d[0] === "DIFF" && Object.keys(p.diffs).length ? " diffOn" : "");
-        return '<button type="button" class="' + cls + '" data-tab="' + d[0] + '">' + d[1] + '</button>';
-      }).join("");
+    if (u1) {
+      var sNow = uiSet(), pLen = Array.isArray(sNow.pairs) ? sNow.pairs.length : 0, lo = window._lsLastOpt;
+      u1.textContent = "P" + pLen + "/" + p.uiPairsTotal + " v" + p.verUi + (lo ? (" LV" + lo.scanLv + " C1>=" + lo.minC1 + " " + lo.rankMode) : " INIT");
     }
 
     var eb = modal.querySelector("#ctlErrBar");
@@ -4148,14 +4170,16 @@ if (o) o.style.display = "none";
 
     var s = uiSet(), ae = document.activeElement;
     ITEMS.forEach(function (it) {
+      var sv = getSrvVal(it), uv = getUiVal(it), ok = eqVal(it, sv, uv);
+      var tile = modal.querySelector('[data-tile="' + it.key + '"]');
+      if (tile) tile.classList.toggle("mismatch", ok === false);
       var parEl = modal.querySelector('[data-par="' + it.key + '"]');
       if (parEl) {
-        var sv = getSrvVal(it), uv = getUiVal(it), ok = eqVal(it, sv, uv);
         var cls = ok === true ? "ok" : (ok === false ? "bad" : "wait");
         parEl.className = "ctlPar " + cls;
         var st = fmtVal(it, sv), ut = fmtVal(it, uv);
-        parEl.innerHTML = "<i></i><span>" + (ok === true ? ("S=U " + st) : ("S:" + st + " U:" + ut)) + "</span>";
-        parEl.title = "Server runtime: " + st + " | Front-end UI: " + ut;
+        parEl.innerHTML = "<i></i><span>" + (ok === true ? "S=U" : ("S:" + st + " U:" + ut)) + "</span>";
+        parEl.title = "Server: " + st + " | UI: " + ut;
       }
       if (savingKeys[it.key]) return;
       var ctrl = modal.querySelector('[data-k="' + it.key + '"]');
@@ -4164,22 +4188,21 @@ if (o) o.style.display = "none";
         var on = !!s[it.key];
         ctrl.classList.toggle("on", on);
         ctrl.textContent = on ? "ON" : "OFF";
-      } else if (it.kind === "select") {
-        if (s[it.key] !== undefined && String(ctrl.value) !== String(s[it.key])) ctrl.value = String(s[it.key]);
-      } else if (it.kind === "int" || it.kind === "number") {
+      } else if (it.kind === "select" || it.kind === "int" || it.kind === "number") {
         if (s[it.key] !== undefined && String(ctrl.value) !== String(s[it.key])) ctrl.value = String(s[it.key]);
       }
     });
     var pBtn = modal.querySelector("#ctlPairsBtn");
-    if (pBtn && Array.isArray(s.pairs)) {
-      pBtn.textContent = s.pairs.length + "/" + p.uiPairsTotal + " EDIT";
-    }
+    if (pBtn && Array.isArray(s.pairs)) pBtn.textContent = s.pairs.length + "/" + p.uiPairsTotal;
   }
 
   function openModal() {
     ensureModal();
-    buildRows();
+    closePairsOverlay();
+    buildTiles();
     modal.classList.add("open");
+    layoutGrid();
+    requestAnimationFrame(layoutGrid);
     updateModal();
   }
   function closeModal() {
