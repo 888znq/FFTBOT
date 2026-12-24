@@ -1480,7 +1480,7 @@ bx = (r.best || []).map(function (x) { return ageOf(x, { view: true, locked: tru
 if (Array.isArray(window._srvLocks) && Date.now() - (window._srvLocksAt || 0) < 5000) {
 pb = window._srvLocks.filter(function (s) {
 return s && s.pair && +s.c >= +sc0.minC && +s.c <= +sc0.maxC && (!sc0.r0Only || +s.r === 0) && +s.sess === _lsSess(nowS, +sc0.ssMin);
-}).map(function (s) { return ageOf(s, { locked: true }); }).sort(_lsPbRank).slice(0, 4);
+}).map(function (s) { return ageOf(s, { locked: true }); }).sort(_lsPbRank).slice(0, 1);
 }
 Object.assign(sc0, {
 pairBest: pb,
@@ -1759,7 +1759,7 @@ return bh;
 }
 function buildRowsHtml(list, selSig) {
 var sc0 = srvState.scan || {};
-var totalSlots = (typeof ALL_PAIRS !== "undefined" && ALL_PAIRS.length) ? ALL_PAIRS.length : 29, rowSlots = 4;
+var totalSlots = (typeof ALL_PAIRS !== "undefined" && ALL_PAIRS.length) ? ALL_PAIRS.length : 29, rowSlots = 1;
 if (!list || !list.length) {
 var bf = srvState.backfill;
 var rdy = srvState.readyPairs || [];
@@ -1802,7 +1802,7 @@ return l - Math.max(0, (Date.now() - (window._rxAt || Date.now())) / 1000);
 function renderTables() {
 var sc = srvState.scan || {};
 window._wpTmrMap = {};
-var pairRows = (Array.isArray(sc.pairBest) ? sc.pairBest : []).filter(function (x) { return !!x && !!x.pair; }).slice(0, 4);
+var pairRows = (Array.isArray(sc.pairBest) ? sc.pairBest : []).filter(function (x) { return !!x && !!x.pair; }).slice(0, 1);
 var cs = null;
 if (_chartPick) {
 var pk = _sigKey(_chartPick);
@@ -3290,6 +3290,10 @@ var steps = +st.mg.mgSteps || 6, nowSess = sessKey(Math.floor(Date.now() / 1000)
 all.forEach(function (r) {
 var sk = sessKey(Math.floor(r.t / 1000)), win = (r.status || r.st) === "WON";
 if (cur && cur.sk !== sk) { cur.end = "SESSION"; cur = null; }
+if (r.n && win) {
+if (cur) { cur.end = cur.real ? "WIN" : "RESET"; cur = null; }
+return;
+}
 if (!cur) {
 cur = { sk: sk, sess: +sk.split("|")[1], t0: r.t / 1000, items: [], real: 0, pnl: 0, losses: 0, end: "" };
 runs.push(cur);
@@ -3343,7 +3347,7 @@ dd = Math.max(dd, Math.round((peak - cum) * 100) / 100);
 });
 var rows = runs.map(function (u, i) {
 var res = u.real === 0 ? '<span style="color:#FACC15">00.00</span>' : '<span style="color:' + pnlColor(u.pnl) + '">' + money(u.pnl) + ' $</span>';
-var endClr = u.end === "WIN" ? "var(--sig-up)" : (u.end === "MAX" ? "var(--sig-dn)" : (u.end === "LIVE" ? "#FACC15" : "inherit"));
+var endClr = u.end === "WIN" ? "var(--sig-up)" : (u.end === "MAX" ? "var(--sig-dn)" : ((u.end === "LIVE" || u.end === "RESET") ? "#FACC15" : "inherit"));
 return '<div class="ahRow"><span class="ahNo"><b>#' + (i + 1) + '</b><small>S' + u.sess + ' ' + hm(u.t0) + '</small></span>' +
 '<span class="ahDots">' + u.items.map(histDot).join("") + '</span>' +
 '<span class="ahRes">' + res + '<small style="color:' + endClr + '">' + u.end + '</small></span></div>';
@@ -3484,9 +3488,13 @@ var cls = i === wait ? " on" : "";
 var tip = i === wait ? "First bet step: " + i + " loss(es) skipped" : "Click: skip " + i + " loss(es), first bet at " + ordTxt(i + 1);
 return '<button type="button" class="mgOrd' + cls + (err === "mgWait" ? " ucErr" : "") + '" data-mg-skip="' + i + '" title="' + tip + '">' + txt + '</button>';
 };
+var nowSess = sessKey(Math.floor(Date.now() / 1000));
 var run = 0, winRow = -1;
-daySeq().concat(skipList()).sort(function (a, b) { return a.t - b.t; }).forEach(function (r) {
-if ((r.status || r.st) === "WON") { winRow = run; run = 0; } else { winRow = -1; run = (run + 1) % steps; }
+daySeq().concat(skipList()).filter(function (r) {
+return sessKey(Math.floor(r.t / 1000)) === nowSess;
+}).sort(bySettle).forEach(function (r) {
+if ((r.status || r.st) === "WON") { winRow = r.n ? -1 : run; run = 0; }
+else { winRow = -1; run = (run + 1) % steps; }
 });
 var body = "";
 for (var i = steps - 1; i >= 0; i--) {
@@ -3575,7 +3583,8 @@ Array.prototype.forEach.call(box.querySelectorAll(".atpCol"), function (c, i) { 
 }
 var mg = mgPlan();
 var seq = daySeq(), sk = dayStreaks(seq);
-var dots = seq.concat(skipList()).sort(bySettle).slice(-200).reverse().map(function (r) {
+var lossSkips = skipList().filter(function (v) { return v.st === "LOST"; });
+var dots = seq.concat(lossSkips).sort(bySettle).slice(-200).reverse().map(function (r) {
 if (r.n) return '<i class="atDot y" title="' + skipTip(r) + '">' + r.n + '</i>';
 return '<i class="atDot ' + (r.status === "WON" ? "g" : "r") + '" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | BET ' + (+r.amt || 0).toFixed(2) + '">' + (r.sn || mgStepOf(+r.amt)) + '</i>';
 }).join("");
