@@ -12,7 +12,7 @@ const WIN_LEN = 86400;
 const FX_CLOSE_SEC = 20 * 3600 + 56 * 60;
 const FX_OPEN_SUN_SEC = 86400;
 
-const ALL_PAIRS = ["1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V", "R_10", "R_25", "R_50", "R_75", "R_100", "JD10", "JD25", "JD50", "JD75", "JD100", "stpRNG", "stpRNG2", "stpRNG3", "stpRNG4", "stpRNG5", "BOOM99", "BOOM100", "CRASH99", "CRASH100", "RDBULL", "RDBEAR"];
+const ALL_PAIRS = ["1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V", "R_10", "R_25", "R_50", "R_75", "R_100", "JD10", "JD25", "JD50", "JD75", "JD100", "stpRNG", "stpRNG2", "stpRNG3", "stpRNG4", "stpRNG5"];
 const PAIR_SET = new Set(ALL_PAIRS);
 const PAIR_INDEX = {};
 for (let i = 0; i < ALL_PAIRS.length; i++) PAIR_INDEX[ALL_PAIRS[i]] = i;

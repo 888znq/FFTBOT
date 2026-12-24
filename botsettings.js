@@ -14,7 +14,7 @@ module.exports = {
   trade: {
     autoTrade: true,   // false = scan only
     stake: 0.35,       // trade amount in $ (minimum 0.35)
-    pairs: ["1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V", "R_10", "R_25", "R_50", "R_75", "R_100", "JD10", "JD25", "JD50", "JD75", "JD100", "stpRNG", "stpRNG2", "stpRNG3", "stpRNG4", "stpRNG5", "BOOM99", "BOOM100", "CRASH99", "CRASH100", "RDBULL", "RDBEAR"], // pairs allowed to trade
+    pairs: ["1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V", "R_10", "R_25", "R_50", "R_75", "R_100", "JD10", "JD25", "JD50", "JD75", "JD100", "stpRNG", "stpRNG2", "stpRNG3", "stpRNG4", "stpRNG5"], // pairs allowed to trade
     mgMult: 2.3,       // martingale multiplier
         mgWait: 3,         // losses to skip before the first real bet (lower than mgSteps)
     mgSteps: 6,        // max losses in a row, including skipped ones (1-12)

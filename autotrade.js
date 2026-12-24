@@ -77,19 +77,23 @@ exports.create = function ({ pairs, log, settings, data }) {
     const isX1X2 = x => !!x && Number(x.s1) === 1 && Number(x.s2) === 2;
   // Strict single-signal lock: hold ONLY the single overall #1 top signal so Martingale focuses on one sequence.
   function armPairs(day, now) {
-    const ok = cfg().pairs;
+    const ok = cfg().pairs, inStreak = stepNow() > 0;
     for (const [p, s] of pairLocks) {
       if (s.until) {
-        if (now >= s.until && !busy.has(p) && !open(p) && !virtOpen(p)) pairLocks.delete(p);
-        continue;
+        if (now >= s.until && !busy.has(p) && !open(p) && !virtOpen(p)) {
+          if (!inStreak) { pairLocks.delete(p); continue; }
+          delete s.until;
+        } else {
+          continue;
+        }
       }
       const pl = ctx._champPlan(s);
       if (!isX1X2(s) || lowPay(s) || !ok.includes(p)) pairLocks.delete(p);
       else if (freshFire(pl, day, now)) s.until = day + pl.idx + Number(s.c);
-      else if (pl && pl.kind !== "FUT") pairLocks.delete(p);
+      else if (!pl || pl.kind !== "FUT") pairLocks.delete(p);
     }
     const pinnedList = [...pairLocks.entries()]
-      .filter(([p, s]) => s.until || busy.has(p) || open(p) || virtOpen(p))
+      .filter(([p, s]) => s.until || busy.has(p) || open(p) || virtOpen(p) || inStreak)
       .sort((a, b) => ctx._lsPbRank(a[1], b[1]));
     if (pinnedList.length > 0) {
       const keepPair = pinnedList[0][0];
@@ -115,20 +119,24 @@ exports.create = function ({ pairs, log, settings, data }) {
   }
   // Single active top slot across REV/MOM: follows the 1 locked top signal exclusively.
   function holdSlots(day, now) {
-    const ok = cfg().pairs, types = ["REV", "MOM"];
+    const ok = cfg().pairs, types = ["REV", "MOM"], inStreak = stepNow() > 0;
     for (const type of types) {
       const s = slots[type];
       if (!s) continue;
       if (s.until) {
-        if (now >= s.until && !busy.has(s.pair) && !open(s.pair) && !virtOpen(s.pair)) slots[type] = null;
-        continue;
+        if (now >= s.until && !busy.has(s.pair) && !open(s.pair) && !virtOpen(s.pair)) {
+          if (!inStreak) { slots[type] = null; continue; }
+          delete s.until;
+        } else {
+          continue;
+        }
       }
       const pl = ctx._champPlan(s);
       if (lowPay(s)) { cooled.set(s.pair + "|" + ctx._isBuyDir(s), now + 60); slots[type] = null; }
       else if (!ok.includes(s.pair)) slots[type] = null;
       else if (!["c", "r", "type", "col"].every(k => (pairLocks.get(s.pair) || {})[k] === s[k])) slots[type] = null;
       else if (freshFire(pl, day, now)) s.until = day + pl.idx + Number(s.c);
-      else if (pl && pl.kind !== "FUT") slots[type] = null;
+      else if (!pl || pl.kind !== "FUT") slots[type] = null;
     }
     const active = heldSlots();
     if (active.length > 0) {
