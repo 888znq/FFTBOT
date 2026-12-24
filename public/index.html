@@ -74,7 +74,7 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 #bootLogBox::-webkit-scrollbar{display:none;}
 #atPanel{flex:0 0 160px;min-height:0;display:flex;flex-direction:column;gap:2px;margin-top:2px;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-rendering:optimizeLegibility;}
 #atPanel{display:none!important;}
-#atDayDock{flex:0 0 auto;max-height:104px;min-height:0;display:flex;flex-direction:column;margin-top:2px;overflow:hidden;font-size:11px;}
+#atDayDock{flex:0 0 auto;max-height:104px;min-height:0;display:flex;flex-direction:column;margin-top:2px;overflow:hidden;font-size:11px;cursor:pointer;}
 #atDayDock #atDay{position:relative;inset:auto;z-index:auto;background:transparent;padding:0;flex:0 1 auto;min-height:0;width:100%;align-items:stretch;justify-content:stretch;}
 #atDayDock #atDay .atdCard{width:100%;height:auto;max-height:104px;border-radius:8px;box-shadow:none;}
 #atDayDock #atDay .atdHead,#atDayDock #atDay .atdClose{display:none;}
@@ -3336,8 +3336,17 @@ el.id = "atDay";
 el.setAttribute("role", "dialog");
 el.setAttribute("aria-modal", "true");
 el.addEventListener("click", function (ev) {
+if (ev.target && ev.target.closest && ev.target.closest("#atDayDock")) {
+var h = document.getElementById("atHist");
+if (h && h.classList.contains("open")) { h.classList.remove("open"); } else { openHist(); }
+return;
+}
 if (ev.target === el || (ev.target && ev.target.closest && ev.target.closest("[data-atd-close]"))) return closeDayModal();
-if (ev.target && ev.target.closest && ev.target.closest(".atdRuns")) { openHist(); return; }
+if (ev.target && ev.target.closest && ev.target.closest(".atdRuns")) {
+var h2 = document.getElementById("atHist");
+if (h2 && h2.classList.contains("open")) { h2.classList.remove("open"); } else { openHist(); }
+return;
+}
 var dot = ev.target && ev.target.closest && ev.target.closest("[data-tid]");
 if (!dot) return;
 var id = dot.getAttribute("data-tid");
@@ -3351,6 +3360,14 @@ return el;
 function dayDock(el) {
 var trim = document.body.classList.contains("trimUI"), slot = document.getElementById("atDayDock");
 var want = (!trim && slot) ? slot : document.body;
+if (slot && !slot._mgToggleBound) {
+slot._mgToggleBound = true;
+slot.addEventListener("click", function (ev) {
+if (ev.target && ev.target.closest && ev.target.closest("#atDay")) return;
+var h = document.getElementById("atHist");
+if (h && h.classList.contains("open")) { h.classList.remove("open"); } else { openHist(); }
+});
+}
 if (el.parentNode !== want) want.appendChild(el);
 el.classList.toggle("dock", !!slot && want === slot);
 }
