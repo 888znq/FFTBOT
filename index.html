@@ -1861,7 +1861,7 @@ return bh;
 }
 function buildRowsHtml(list, selSig) {
 var sc0 = srvState.scan || {};
-var totalSlots = (typeof ALL_PAIRS !== "undefined" && ALL_PAIRS.length) ? ALL_PAIRS.length : 29, rowSlots = 4;
+var totalSlots = (typeof ALL_PAIRS !== "undefined" && ALL_PAIRS.length) ? ALL_PAIRS.length : 29, rowSlots = 1;
 if (!list || !list.length) {
 var bf = srvState.backfill;
 var rdy = srvState.readyPairs || [];
@@ -4429,6 +4429,113 @@ if (o) o.style.display = "none";
   }
   setTimeout(scheduleFit, 250);
   setTimeout(scheduleFit, 900);
+})();
+</script>
+<script id="fft-board-js">
+(function () {
+  "use strict";
+  var KINDS = [["REV", "G", "REV-GREEN", "FALL"], ["REV", "R", "REV-RED", "RISE"], ["MOM", "G", "MOM-GREEN", "RISE"], ["MOM", "R", "MOM-RED", "FALL"]];
+  var ov = null, grid = null, info = null, timer = 0, waiting = false;
+  var css = "#fbOv{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483646;display:none;flex-direction:column;background:#050816;color:#F1F5F9;font-family:'Roboto Mono',monospace;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);}" +
+    "#fbOv.open{display:flex;}#fbOv *{box-sizing:border-box;margin:0;}" +
+    "#fbOv .fbHead{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:4px 6px;background:#0B112B;}" +
+    "#fbOv .fbTitle{flex:1;min-width:0;font-size:11px;font-weight:700;line-height:1.35;}" +
+    "#fbOv .fbTitle small{display:block;font-size:9px;color:#FFD166;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}" +
+    "#fbOv .fbX{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:36px;height:30px;border:1px solid #FF4D5E;border-radius:6px;background:rgba(255,77,94,.25);color:#FFF;cursor:pointer;}" +
+    "#fbOv .fbGrid{flex:1 1 0;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(0,.8fr) repeat(4,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:minmax(25px,1fr);gap:2px;padding:3px;}" +
+    "#fbOv .fbH,#fbOv .fbP,#fbOv .fbC{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;overflow:hidden;white-space:nowrap;border-radius:3px;line-height:1.15;}" +
+    "#fbOv .fbH{font-size:8px;font-weight:700;background:#121C44;padding:3px 0;}" +
+    "#fbOv .fbH.RISE{color:#4ADE80;}#fbOv .fbH.FALL{color:#FF7A8A;}" +
+    "#fbOv .fbP{font-size:9px;font-weight:700;background:#0B122C;}" +
+    "#fbOv .fbC{background:#0B122C;border:1.5px solid transparent;font-size:10px;font-variant-numeric:tabular-nums;}" +
+    "#fbOv .fbC i{font-style:normal;font-size:8px;color:#94A3B8;}" +
+    "#fbOv .fbC.dim{opacity:.38;}#fbOv .fbC.best{border-color:#FFFFFF;}#fbOv .fbC.LOCK{background:#1D4ED8;}#fbOv .fbC.LOCK i{color:#DBEAFE;}#fbOv .fbC.king{border:2px solid #FFD166;}" +
+    "#fbOv .fbFoot{flex:0 0 auto;font-size:8px;color:#94A3B8;padding:2px 6px 4px;line-height:1.4;}";
+
+  function name(p) { return typeof getPairDisplayName === "function" ? getPairDisplayName(p) : p; }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function build() {
+    if (ov) return;
+    var st = document.createElement("style");
+    st.textContent = css;
+    document.head.appendChild(st);
+    ov = el("div");
+    ov.id = "fbOv";
+    ov.innerHTML = '<div class="fbHead"><div class="fbTitle">ALL SIGNALS (4 PER PAIR)<small></small></div>' +
+      '<button type="button" class="fbX" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>' +
+      '<div class="fbGrid"></div>' +
+      '<div class="fbFoot">score, then times seen / times repeated. :second to fire. GOLD = shown signal, WHITE = best of pair, BLUE = locked. Faded = cannot be picked now (WAIT = current streak must end first).</div>';
+    document.documentElement.appendChild(ov);
+    grid = ov.querySelector(".fbGrid");
+    info = ov.querySelector(".fbTitle small");
+    ov.querySelector(".fbX").addEventListener("click", close);
+    ov.addEventListener("click", function (ev) { ev.stopPropagation(); });
+  }
+  function status(c) {
+    var t = c.eta === null ? "" : (c.eta > 0 ? c.eta + "s" : "NOW");
+    if (c.state === "LOCK") return "LOCK " + (t || "RESULT");
+    if (c.state === "PAY") return "LOW PAY";
+    return c.state === "OK" ? t : c.state;
+  }
+  function draw(j) {
+    var k = j.king, frag = document.createDocumentFragment(), by = {}, kingText = "No signal locked";
+    j.cells.forEach(function (c) { by[c.pair + "|" + c.type + "|" + c.col] = c; });
+    frag.appendChild(el("div", "fbH", "PAIR"));
+    KINDS.forEach(function (kd) {
+      var h = el("div", "fbH " + kd[3], kd[2]);
+      h.appendChild(el("span", "", kd[3]));
+      frag.appendChild(h);
+    });
+    (j.pairs || []).forEach(function (p) {
+      frag.appendChild(el("div", "fbP", name(p)));
+      KINDS.forEach(function (kd) {
+        var c = by[p + "|" + kd[0] + "|" + kd[1]];
+        if (!c) { frag.appendChild(el("div", "fbC dim", "-")); return; }
+        var isKing = !!k && k.pair === p && k.type === kd[0] && k.col === kd[1];
+        var cls = "fbC " + c.state + (c.best ? " best" : "") + (isKing ? " king" : "") + (c.state === "OK" || c.state === "LOCK" ? "" : " dim");
+        var box = el("div", cls);
+        box.appendChild(el("b", "", Math.round(c.sc) + "  " + c.c1 + "/" + c.c2));
+        box.appendChild(el("i", "", ":" + c.r + " " + status(c)));
+        frag.appendChild(box);
+        if (isKing) kingText = "SHOWN: " + name(p) + " " + kd[2] + " " + c.bet + " | " + Math.round(c.sc) + " (" + c.c1 + "/" + c.c2 + ")";
+      });
+    });
+    var top = grid.scrollTop;
+    grid.textContent = "";
+    grid.appendChild(frag);
+    grid.scrollTop = top;
+    info.textContent = j.scanning ? "Server is scanning..." : kingText;
+  }
+  function poll() {
+    if (waiting) return;
+    waiting = true;
+    fetch("/board", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) { draw(j); })
+      .catch(function (e) { info.textContent = "No data (" + e.message + "), retrying"; })
+      .then(function () { waiting = false; });
+  }
+  function open() {
+    build();
+    ov.classList.add("open");
+    info.textContent = "Loading...";
+    poll();
+    if (!timer) timer = setInterval(poll, 1000);
+  }
+  function close() {
+    if (ov) ov.classList.remove("open");
+    clearInterval(timer);
+    timer = 0;
+  }
+  document.addEventListener("click", function (ev) {
+    if (ev.target && ev.target.closest && ev.target.closest("#peaksTableBodyRev")) open();
+  }, true);
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") close(); });
 })();
 </script>
 </body>

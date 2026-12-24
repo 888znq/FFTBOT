@@ -293,6 +293,7 @@ function createRequestHandler({ store, marketHours, backfill, liveFeed, settings
     }
 
     if (pathname === "/trade") return sendJson(res, 200, trader.view());
+    if (pathname === "/board") return sendJson(res, 200, trader.board());
     if (pathname === "/telemetry/snapshot") {
             const v = trader.view(), c = settings.getValues(), list = trader.journal();
       if (!list) return sendJson(res, 200, { ok: false, error: "History not loaded" });

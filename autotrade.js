@@ -391,6 +391,35 @@ exports.create = function ({ pairs, log, settings, data }) {
       return [...trades.values()].filter(t => t.t >= cut && (t.status === "WON" || t.status === "LOST"))
         .sort((a, b) => a.t - b.t).map(t => Object.assign({ mg: level(t.amt) }, t));
     },
+    board: () => {
+      const d = data(), now = Math.floor(Date.now() / 1000), ok = cfg().pairs;
+      if (!res || res.dayEpoch !== d.day || !Array.isArray(res.cand)) return { ok: true, scanning: true, pairs, cells: [] };
+      const held = heldSlots(), cells = [];
+      for (const p of pairs) {
+        const eligible = [];
+        for (const type of ["REV", "MOM"]) for (const col of ["G", "R"]) {
+          const same = v => v.pair === p && v.type === type && v.col === col;
+          const lock = held.find(same), x = lock || res.cand.find(same);
+          if (!x) continue;
+          const pl = ctx._champPlan(x), fired = freshFire(pl, d.day, now), fut = !!pl && pl.kind === "FUT";
+          const bet = ctx._isBuyDir(x) ? "RISE" : "FALL";
+          let state = "OK";
+          if (lock) state = "LOCK";
+          else if (!ok.includes(p)) state = "OFF";
+          else if (!fired && !fut) state = pl && (pl.kind === "FIRED" || pl.missed) ? "WAIT" : "DONE";
+          else if (lowPay(x) || now < (cooled.get(p + "|" + ctx._isBuyDir(x)) || 0)) state = "PAY";
+          else if (now < (locks.get(p) || 0) || busy.has(p) || open(p) || virtOpen(p)) state = "BUSY";
+          const cell = { pair: p, type, col, bet, c: x.c, r: x.r, c1: x.c1, c2: x.c2, sc: x.sc, state,
+            eta: fired ? 0 : (fut ? Math.max(0, d.day + pl.idx - now) : null) };
+          cells.push(cell);
+          if (state === "OK" || state === "LOCK") eligible.push({ cell, x });
+        }
+        eligible.sort((a, b) => ctx._lsPbRank(a.x, b.x));
+        if (eligible[0]) eligible[0].cell.best = true;
+      }
+      const top = held[0];
+      return { ok: true, scanning: false, pairs, cells, king: top ? { pair: top.pair, type: top.type, col: top.col } : null };
+    },
     view: () => {
       const all = heldSlots(), tp = all[0] || null;
       const toSig = s => ({ pair: s.pair, c: s.c, r: s.r, s1: s.s1, s2: s.s2, c1: s.c1, c2: s.c2, pct: s.pct, sc: s.sc, col: s.col, type: s.type, sess: s.sess, first: s.first, since: s.since, locked: true });
