@@ -795,7 +795,25 @@ tr.blankRow > td,
 #atStrip .mgLn.mgLn.lvG * {
   color: #000432 !important;
   -webkit-text-fill-color: #000432 !important;
-  border-color: rgba(0,4,50,.3) !important;
+  border-color: rgba(0,4,50,.38) !important;
+}
+#atStrip .mgLn.v.hit .mgOrd:not(.on),
+#atStrip .mgLn.mgLn.l .mgOrd:not(.on),
+#atStrip .mgLn.mgLn.w .mgOrd:not(.on),
+#atStrip .mgLn.mgLn.lvY .mgOrd:not(.on),
+#atStrip .mgLn.mgLn.lvR .mgOrd:not(.on),
+#atStrip .mgLn.mgLn.lvG .mgOrd:not(.on),
+#atStrip .mgLn.v.hit .ucBtn:not(.on):not(.ucErr),
+#atStrip .mgLn.mgLn.l .ucBtn:not(.on):not(.ucErr),
+#atStrip .mgLn.mgLn.w .ucBtn:not(.on):not(.ucErr),
+#atStrip .mgLn.mgLn.lvY .ucBtn:not(.on):not(.ucErr),
+#atStrip .mgLn.mgLn.lvR .ucBtn:not(.on):not(.ucErr),
+#atStrip .mgLn.mgLn.lvG .ucBtn:not(.on):not(.ucErr) {
+  background: transparent !important;
+  background-color: transparent !important;
+  color: #000432 !important;
+  -webkit-text-fill-color: #000432 !important;
+  border: 1.5px solid rgba(0,4,50,.48) !important;
 }
 
 /* Bottom Control Bar & Active/Error/Sync Buttons (no blue!) */
@@ -2394,7 +2412,7 @@ for (k = 0; k < xl.length; k++) if (xl[k].x > 26 && xl[k].x < x1 - 14) ctx.fillT
 q = xOf(nowF);
 if (q >= x0 && q <= x1) {
 proLine(ctx, q, y0, q, y1, PC.line, [1, 5], 0.6);
-proChip(ctx, Math.max(34, q), y1 + 11, tcFmt(nowS, true), "#FFFFFF", "#2563EB");
+proChip(ctx, Math.max(34, q), y1 + 11, tcFmt(nowS, true), "#000432", "#FFFFFF");
 }
 ctx.save(); ctx.globalAlpha = 0.92; ctx.fillStyle = PC.bar; ctx.fillRect(0, 0, W, y0 - 4); ctx.restore();
 var title = focus ? getPairDisplayName(fcP) : (narrow ? "ALL" : "ALL MARKETS"), hx = 10;
@@ -2407,7 +2425,7 @@ bj = Math.min(sA, ser[0].lr);
 while (bj < ser[0].lr && ser[0].ap[bj] === -1) bj++;
 q = (ser[0].ap[ser[0].lr] - ser[0].ap[bj]) / ser[0].ap[bj] * 100;
 if (!narrow) proChip(ctx, hx, 15, (q >= 0 ? "▲ +" : "▼ ") + q.toFixed(2) + "% SESSION", PC.ink, q >= 0 ? PC.up : PC.dn, "left");
-} else proChip(ctx, hx, 15, ser.length + " LINES", "#FFFFFF", "#2563EB", "left");
+} else proChip(ctx, hx, 15, ser.length + " LINES", "#000432", "#FFFFFF", "left");
 var cx2 = 8, chip2 = function (t, fg, bg, bd) {
 ctx.font = "700 10px " + MONO;
 if (cx2 + ctx.measureText(t).width + 12 > W - 4) return;
