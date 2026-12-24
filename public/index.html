@@ -10,7 +10,7 @@
 <title>FFT — WALLSPECTRUM LOCAL</title>
 <style id="appCss">
 /* Graphite theme (public/index.html). Red, green and amber status colours are unchanged. Hard-coded colours in the chart drawing code and in unreviewed parts of this file may still need recolouring. */
-:root{color-scheme:dark;--bw:1.5px;--k:#00FF00;--surf:#00FF00;--surf2:#00FF00;--elev:#00FF00;--blue:#22C55E;--up:#FFFFFF;--sig-up:#22C55E;--sig-dn:#FF3B4E;--warn:#FACC15;--bar-fill:#00FF00;--ac:#FFFFFF;--text:#000000;--ln:rgba(160,166,175,.16);--edge:rgba(160,166,175,.28);--pf-bg:var(--k);--pf-text:var(--text);--chart-bg:#000432;--chart-bar:#00FF00;--chart-text:var(--text);--chart-mute:#FFFFFF;--chart-line:#FFFFFF;}
+:root{color-scheme:dark;--bw:1.5px;--k:#000432;--surf:#000432;--surf2:#000432;--elev:#000432;--blue:#22C55E;--up:#FFFFFF;--sig-up:#22C55E;--sig-dn:#FF3B4E;--warn:#FACC15;--bar-fill:#000432;--ac:#FFFFFF;--text:#FFFFFF;--ln:rgba(160,166,175,.16);--edge:rgba(160,166,175,.28);--pf-bg:var(--k);--pf-text:var(--text);--chart-bg:#000432;--chart-bar:#000432;--chart-text:var(--text);--chart-mute:#FFFFFF;--chart-line:#FFFFFF;}
 html #tradePill{background-color:var(--surf2);color:var(--text);border-color:var(--edge);}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;border-width:var(--bw)!important;animation:none!important;transition:none!important;}
 html,body{height:100%;height:100dvh;background:var(--k);color:var(--pf-text);font-family:'Roboto Mono',monospace;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-font-smoothing:antialiased;}
@@ -18,7 +18,7 @@ html,body{height:100%;height:100dvh;background:var(--k);color:var(--pf-text);fon
 #canvas-viewport{background:var(--pf-bg);grid-column:1;grid-row:1;position:relative;overflow:hidden;touch-action:none;border-radius:0;}
 #tcWrap{position:absolute;inset:0;z-index:6;background:var(--chart-bg);border-radius:12px;touch-action:none;overflow:hidden;}
 #tcCanvas{display:block;position:absolute;top:0;left:0;touch-action:none;cursor:crosshair;}
-#wall-finder-pane{grid-column:1;grid-row:2;padding:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;overflow:hidden;z-index:10;background:var(--k);--tb-r:4px;--tb-base:#00FF00;--tb-ln:rgba(160,166,175,.12);--tb-gold:#D6A35C;}
+#wall-finder-pane{grid-column:1;grid-row:2;padding:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;overflow:hidden;z-index:10;background:var(--k);--tb-r:4px;--tb-base:#16181B;--tb-ln:rgba(160,166,175,.12);--tb-gold:#D6A35C;}
 .tables-split{display:flex;flex:0 0 auto;min-height:0;max-height:46vh;overflow:hidden;gap:var(--bw);padding:0;}
 .table-col{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;position:relative;background:var(--k);border:none;border-radius:0;padding:0;}
 .table-wrapper{flex:1;overflow-y:auto;scrollbar-width:none;}
@@ -496,15 +496,15 @@ body,
 #atStrip,
 #atStrip .mgSheet,
 #rangePill {
-  --k: #00FF00 !important;
-  --surf: #00FF00 !important;
-  --surf2: #00FF00 !important;
-  --elev: #00FF00 !important;
-  --bar-fill: #00FF00 !important;
-  --chart-bg: #00FF00 !important;
-  --chart-bar: #00FF00 !important;
-  --tb-base: #00FF00 !important;
-  --text: #000000 !important;
+  --k: #000432 !important;
+  --surf: #000432 !important;
+  --surf2: #000432 !important;
+  --elev: #000432 !important;
+  --bar-fill: #000432 !important;
+  --chart-bg: #000432 !important;
+  --chart-bar: #000432 !important;
+  --tb-base: #000432 !important;
+  --text: #FFFFFF !important;
   --ac: #FFFFFF !important;
   --up: #FFFFFF !important;
   --blue: #22C55E !important;
@@ -512,8 +512,8 @@ body,
   --sig-dn: #FF3B4E !important;
   --warn: #FACC15 !important;
   --tb-gold: #FACC15 !important;
-  --chart-line: #000000 !important;
-  --chart-mute: #000000 !important;
+  --chart-line: #FFFFFF !important;
+  --chart-mute: #FFFFFF !important;
   --ln: rgba(255,255,255,.22) !important;
   --edge: rgba(255,255,255,.42) !important;
   --tb-ln: rgba(255,255,255,.22) !important;
@@ -525,9 +525,9 @@ body,
 
 html,
 body {
-  background: #00FF00 !important;
-  background-color: #00FF00 !important;
-  color: #000000 !important;
+  background: #000432 !important;
+  background-color: #000432 !important;
+  color: #FFFFFF !important;
 }
 
 body *,
@@ -591,8 +591,8 @@ tr.blankRow > td,
 #bootOverlay,
 #bootOverlay > div:first-child,
 #bootLogBox {
-  background: #00FF00 !important;
-  background-color: #00FF00 !important;
+  background: #000432 !important;
+  background-color: #000432 !important;
   background-image: none !important;
   color: #FFFFFF;
   border-color: rgba(255,255,255,.32) !important;
@@ -730,7 +730,7 @@ tr.blankRow > td,
   box-shadow: none !important;
 }
 #peaksTableBodyRev tr.highlight-gem[data-wpe="MISS"][data-wph="1"] > td:nth-child(4)::after {
-  background: #00FF00 !important;
+  background: #000432 !important;
   color: #FFFFFF !important;
   box-shadow: inset 0 0 0 1px #FFFFFF !important;
 }
@@ -827,7 +827,7 @@ tr.blankRow > td,
   box-shadow: none !important;
 }
 #tradePill > .ucBtn.on::before {
-  background: #00FF00 !important;
+  background: #000432 !important;
   box-shadow: none !important;
 }
 #tradePill > .ucBtn.ucErr,
@@ -841,7 +841,7 @@ tr.blankRow > td,
   border-color: #FF3B4E !important;
 }
 #tradePill > .ucBtn.ucDrag {
-  background: #00FF00 !important;
+  background: #000432 !important;
   color: #FACC15 !important;
   -webkit-text-fill-color: #FACC15 !important;
   box-shadow: inset 0 0 0 1.5px #FACC15 !important;
