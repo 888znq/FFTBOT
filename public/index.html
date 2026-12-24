@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#00FFFF">
+<meta name="theme-color" content="#000432">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>FFT — WALLSPECTRUM LOCAL</title>
 <style id="appCss">
 /* Graphite theme (public/index.html). Red, green and amber status colours are unchanged. Hard-coded colours in the chart drawing code and in unreviewed parts of this file may still need recolouring. */
-:root{color-scheme:dark;--bw:1.5px;--k:#000432;--surf:#16181B;--surf2:#1D2024;--elev:#2A2E33;--blue:#4B525C;--up:#C5CAD1;--sig-up:#2EBD85;--sig-dn:#F6616E;--warn:#E5A84B;--bar-fill:#16181B;--ac:#E6E8EB;--text:#E6E8EB;--ln:rgba(160,166,175,.16);--edge:rgba(160,166,175,.28);--pf-bg:var(--k);--pf-text:var(--text);--chart-bg:#FFFFFF;--chart-bar:#0E0F11;--chart-text:var(--text);--chart-mute:#8B97A8;--chart-line:#FF0000;}
+:root{color-scheme:dark;--bw:1.5px;--k:#000432;--surf:#000432;--surf2:#000432;--elev:#000432;--blue:#4B525C;--up:#C5CAD1;--sig-up:#2EBD85;--sig-dn:#F6616E;--warn:#E5A84B;--bar-fill:#000432;--ac:#E6E8EB;--text:#E6E8EB;--ln:rgba(160,166,175,.16);--edge:rgba(160,166,175,.28);--pf-bg:var(--k);--pf-text:var(--text);--chart-bg:#000432;--chart-bar:#000432;--chart-text:var(--text);--chart-mute:#8B97A8;--chart-line:#FF0000;}
 html #tradePill{background-color:var(--surf2);color:var(--text);border-color:var(--edge);}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;border-width:var(--bw)!important;animation:none!important;transition:none!important;}
 html,body{height:100%;height:100dvh;background:var(--k);color:var(--pf-text);font-family:'Roboto Mono',monospace;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-font-smoothing:antialiased;}
@@ -487,6 +487,80 @@ body:not(.trimUI) #canvas-viewport{min-height:72px;background:var(--chart-bg,var
 body:not(.trimUI) .tables-split{max-height:calc(var(--app-h,100dvh) * 0.40);}
 body:not(.trimUI) .mgSheet{max-height:calc(var(--app-h,100dvh) * 0.42);}
 </style>
+<style id="fft-bg-lock-000432">
+:root,
+html,
+body,
+#wall-finder-pane,
+#atStrip,
+#atStrip .mgSheet,
+#rangePill {
+  --k: #000432 !important;
+  --surf: #000432 !important;
+  --surf2: #000432 !important;
+  --elev: #000432 !important;
+  --bar-fill: #000432 !important;
+  --chart-bg: #000432 !important;
+  --chart-bar: #000432 !important;
+  --tb-base: #000432 !important;
+}
+html,
+body,
+#app,
+#canvas-viewport,
+#tcWrap,
+#tcCanvas,
+#wall-finder-pane,
+#wall-finder-pane table,
+#wall-finder-pane tbody,
+tr:not(.highlight-gem):not(.blankRow) > td[colspan],
+tr.blankRow > td,
+#atStrip,
+#atStrip .mgTop,
+#atStrip .mgSheet,
+#atStrip .mgHd,
+#atStrip .mgLn:not(.w):not(.l):not(.hit):not(.lvG):not(.lvR):not(.lvY),
+#atStrip .mgOrd:not(.on),
+#atStrip .ucBtn:not(.on):not(.ucErr),
+#atStrip .ucIn,
+#atStrip .ucSel,
+#tradePill,
+#tradePill > .ucBtn:not(.on):not(.ucErr),
+#tradePill > .ucIn,
+#tradePill > .ucSel,
+#rangePill,
+#ucSelPop,
+#ucSelPop .ucSelOpt,
+#atDay,
+#atDay .atdCard,
+#atDay .atdHead,
+#atDay .atdBody,
+#atDay .atdFoot,
+#atDay .atdRow,
+#atDay .atdRun,
+#atDay .atdRunTot,
+#atHist .ahCard,
+#atHist .ahHead,
+#atHist .ahAgg,
+#atHist .ahBody,
+#atHist .ahRow,
+#atPairs,
+.atpHead,
+.atpTitle,
+.atpTotal,
+.atpNav,
+.atpPairs label,
+#atMg .mgCard,
+#atMg .mgHead,
+#atMg tbody tr:not(.now) > td,
+.atlRow,
+#bootOverlay,
+#bootOverlay > div:first-child,
+#bootLogBox {
+  background: #000432 !important;
+  background-color: #000432 !important;
+}
+</style>
 </head>
 <body>
 <div id="main-container">
@@ -605,7 +679,7 @@ settingsSchema: [],
 settingsVersion: 0,
 sync: null
 };
-var PAL = { k: "#1C1F2D", up: "#2B99FF", dn: "#FF6251", sUp: "#0FAF59", sDn: "#FF6251" };
+var PAL = { k: "#000432", up: "#2B99FF", dn: "#FF6251", sUp: "#0FAF59", sDn: "#FF6251" };
 window._wpTmrMap = {};
 function _syncViewParams() {
 var sc = srvState.scan || {};

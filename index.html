@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#000432">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <title>FFT — WALLSPECTRUM LOCAL</title>
 <style id="appCss">
-:root{color-scheme:dark;--bw:1.5px;--k:#1B222C;--surf:#222B37;--surf2:#283342;--elev:#313E50;--blue:#3B82F6;--up:#38BDF8;--sig-up:#22C55E;--sig-dn:#FF5C72;--warn:#FBBF24;--bar-fill:#222B37;--ac:#F1F5F9;--ln:rgba(203,213,225,.18);--pf-bg:var(--k);--pf-text:#F1F5F9;--chart-bg:#FFFFFF;--chart-line:#000000;}
+:root{color-scheme:dark;--bw:1.5px;--k:#000432;--surf:#000432;--surf2:#000432;--elev:#000432;--blue:#3B82F6;--up:#38BDF8;--sig-up:#22C55E;--sig-dn:#FF5C72;--warn:#FBBF24;--bar-fill:#000432;--ac:#F1F5F9;--ln:rgba(203,213,225,.18);--pf-bg:var(--k);--pf-text:#F1F5F9;--chart-bg:#000432;--chart-line:#000000;}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;border-width:var(--bw)!important;animation:none!important;transition:none!important;}
 html,body{height:100%;height:100dvh;background:var(--k);color:var(--pf-text);font-family:'Roboto Mono',monospace;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-font-smoothing:antialiased;}
 #main-container{height:100%;display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:2px;padding:2px;overflow:hidden;position:relative;background:var(--k);}
@@ -325,7 +325,7 @@ tr.highlight-gem[data-wpe="MISS"][data-wph="1"]>td:nth-child(4)::after{color:#47
 #bootLogBox{color:#1E293B;background:#FFFFFF;border-color:rgba(15,23,42,.15);box-shadow:inset 0 1px 4px rgba(15,23,42,.08),0 6px 20px rgba(15,23,42,.08);}
 #canvas-viewport{box-shadow:0 0 0 1px rgba(15,23,42,.12),0 6px 18px rgba(15,23,42,.08);}
 #canvas-viewport::before{background:linear-gradient(90deg,rgba(2,132,199,0),rgba(2,132,199,.55),rgba(2,132,199,0));}
-:root{color-scheme:dark;--k:#1B222C;--surf:#222B37;--surf2:#283342;--elev:#313E50;--blue:#3B82F6;--up:#38BDF8;--sig-up:#22C55E;--sig-dn:#FF5C72;--warn:#FBBF24;--bar-fill:#222B37;--ac:#F1F5F9;--ln:rgba(203,213,225,.18);--pf-text:#F1F5F9;--edge:rgba(203,213,225,.24);}
+:root{color-scheme:dark;--k:#000432;--surf:#000432;--surf2:#000432;--elev:#000432;--blue:#3B82F6;--up:#38BDF8;--sig-up:#22C55E;--sig-dn:#FF5C72;--warn:#FBBF24;--bar-fill:#000432;--ac:#F1F5F9;--ln:rgba(203,213,225,.18);--pf-text:#F1F5F9;--edge:rgba(203,213,225,.24);}
 #wall-finder-pane{--tb-base:#232D3B;--tb-ln:rgba(203,213,225,.16);--tb-gold:#FBBF24;}
 tr.highlight-gem{--t1:.34;--t2:.24;--t3:.28;--sh:.08;--tm:#F1F5F9;--tq:#CBD5E1;--tn:#FFFFFF;}
 tr.row-green{--ac:#4ADE80;--rc:#22C55E;--rc-rgb:34,197,94;--rt:#DCFCE7;}
@@ -414,7 +414,7 @@ body.trimUI #atDay .atdCard{border:0;border-radius:0;box-shadow:none;}
 #atStrip .mgSheet .mgLn .ucBtn,#atStrip .mgSheet .mgLn .ucIn{padding:0;text-align:center;text-align-last:center;}
 #atStrip .mgSheet .mgHd>span:first-child>small,#atStrip .mgSheet .mgHd>span:first-child>svg{display:none!important;}
 *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;box-shadow:none!important;text-shadow:none!important;filter:none!important;backdrop-filter:none!important;}
-:root{--k:#000000;--surf:#000000;--surf2:#0A0A0A;--elev:#1A1A1A;--blue:#00E5FF;--up:#00E5FF;--warn:#FFB000;--bar-fill:#000000;--ac:#FFFFFF;--ln:rgba(255,255,255,.28);--pf-text:#FFFFFF;--edge:rgba(255,255,255,.35);}
+:root{--k:#000432;--surf:#000432;--surf2:#000432;--elev:#000432;--blue:#00E5FF;--up:#00E5FF;--warn:#FFB000;--bar-fill:#000432;--ac:#FFFFFF;--ln:rgba(255,255,255,.28);--pf-text:#FFFFFF;--edge:rgba(255,255,255,.35);}
 #wall-finder-pane{--tb-base:#000000;--tb-ln:rgba(255,255,255,.28);--tb-gold:#FFB000;}
 #wall-finder-pane td[colspan]{color:#FFFFFF!important;}
 tr:not(.highlight-gem):not(.blankRow)>td[colspan]{background:#000000;}
@@ -485,6 +485,80 @@ body:not(.trimUI) #canvas-viewport{min-height:72px;background:#f4f6fa;}
 #tcWrap,#tcCanvas{background:#f4f6fa;}
 body:not(.trimUI) .tables-split{max-height:calc(var(--app-h,100dvh) * 0.40);}
 body:not(.trimUI) .mgSheet{max-height:calc(var(--app-h,100dvh) * 0.42);}
+</style>
+<style id="fft-bg-lock-000432">
+:root,
+html,
+body,
+#wall-finder-pane,
+#atStrip,
+#atStrip .mgSheet,
+#rangePill {
+  --k: #000432 !important;
+  --surf: #000432 !important;
+  --surf2: #000432 !important;
+  --elev: #000432 !important;
+  --bar-fill: #000432 !important;
+  --chart-bg: #000432 !important;
+  --chart-bar: #000432 !important;
+  --tb-base: #000432 !important;
+}
+html,
+body,
+#app,
+#canvas-viewport,
+#tcWrap,
+#tcCanvas,
+#wall-finder-pane,
+#wall-finder-pane table,
+#wall-finder-pane tbody,
+tr:not(.highlight-gem):not(.blankRow) > td[colspan],
+tr.blankRow > td,
+#atStrip,
+#atStrip .mgTop,
+#atStrip .mgSheet,
+#atStrip .mgHd,
+#atStrip .mgLn:not(.w):not(.l):not(.hit):not(.lvG):not(.lvR):not(.lvY),
+#atStrip .mgOrd:not(.on),
+#atStrip .ucBtn:not(.on):not(.ucErr),
+#atStrip .ucIn,
+#atStrip .ucSel,
+#tradePill,
+#tradePill > .ucBtn:not(.on):not(.ucErr),
+#tradePill > .ucIn,
+#tradePill > .ucSel,
+#rangePill,
+#ucSelPop,
+#ucSelPop .ucSelOpt,
+#atDay,
+#atDay .atdCard,
+#atDay .atdHead,
+#atDay .atdBody,
+#atDay .atdFoot,
+#atDay .atdRow,
+#atDay .atdRun,
+#atDay .atdRunTot,
+#atHist .ahCard,
+#atHist .ahHead,
+#atHist .ahAgg,
+#atHist .ahBody,
+#atHist .ahRow,
+#atPairs,
+.atpHead,
+.atpTitle,
+.atpTotal,
+.atpNav,
+.atpPairs label,
+#atMg .mgCard,
+#atMg .mgHead,
+#atMg tbody tr:not(.now) > td,
+.atlRow,
+#bootOverlay,
+#bootOverlay > div:first-child,
+#bootLogBox {
+  background: #000432 !important;
+  background-color: #000432 !important;
+}
 </style>
 </head>
 <body>
@@ -604,7 +678,7 @@ settingsSchema: [],
 settingsVersion: 0,
 sync: null
 };
-var PAL = { k: "#1C1F2D", up: "#2B99FF", dn: "#FF6251", sUp: "#0FAF59", sDn: "#FF6251" };
+var PAL = { k: "#000432", up: "#2B99FF", dn: "#FF6251", sUp: "#0FAF59", sDn: "#FF6251" };
 window._wpTmrMap = {};
 function _syncViewParams() {
 var sc = srvState.scan || {};
