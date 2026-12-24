@@ -10,7 +10,7 @@
 <title>FFT — WALLSPECTRUM LOCAL</title>
 <style id="appCss">
 /* Graphite theme (public/index.html). Red, green and amber status colours are unchanged. Hard-coded colours in the chart drawing code and in unreviewed parts of this file may still need recolouring. */
-:root{color-scheme:dark;--bw:1.5px;--k:#000432;--surf:#000432;--surf2:#000432;--elev:#000432;--blue:#4B525C;--up:#C5CAD1;--sig-up:#2EBD85;--sig-dn:#F6616E;--warn:#E5A84B;--bar-fill:#000432;--ac:#E6E8EB;--text:#E6E8EB;--ln:rgba(160,166,175,.16);--edge:rgba(160,166,175,.28);--pf-bg:var(--k);--pf-text:var(--text);--chart-bg:#000432;--chart-bar:#000432;--chart-text:var(--text);--chart-mute:#8B97A8;--chart-line:#FF0000;}
+:root{color-scheme:dark;--bw:1.5px;--k:#000432;--surf:#000432;--surf2:#000432;--elev:#000432;--blue:#FFFFFF;--up:#FFFFFF;--sig-up:#FFFFFF;--sig-dn:#FFFFFF;--warn:#FFFFFF;--bar-fill:#000432;--ac:#FFFFFF;--text:#FFFFFF;--ln:rgba(160,166,175,.16);--edge:rgba(160,166,175,.28);--pf-bg:var(--k);--pf-text:var(--text);--chart-bg:#000432;--chart-bar:#000432;--chart-text:var(--text);--chart-mute:#FFFFFF;--chart-line:#FFFFFF;}
 html #tradePill{background-color:var(--surf2);color:var(--text);border-color:var(--edge);}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;border-width:var(--bw)!important;animation:none!important;transition:none!important;}
 html,body{height:100%;height:100dvh;background:var(--k);color:var(--pf-text);font-family:'Roboto Mono',monospace;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-font-smoothing:antialiased;}
@@ -494,7 +494,10 @@ body,
 #wall-finder-pane,
 #atStrip,
 #atStrip .mgSheet,
-#rangePill {
+#rangePill,
+tr.highlight-gem,
+tr.row-green,
+tr.row-red {
   --k: #000432 !important;
   --surf: #000432 !important;
   --surf2: #000432 !important;
@@ -503,9 +506,46 @@ body,
   --chart-bg: #000432 !important;
   --chart-bar: #000432 !important;
   --tb-base: #000432 !important;
+  --blue: #FFFFFF !important;
+  --up: #FFFFFF !important;
+  --sig-up: #FFFFFF !important;
+  --sig-dn: #FFFFFF !important;
+  --warn: #FFFFFF !important;
+  --ac: #FFFFFF !important;
+  --text: #FFFFFF !important;
+  --ln: rgba(255,255,255,.32) !important;
+  --edge: #FFFFFF !important;
+  --chart-mute: #FFFFFF !important;
+  --chart-line: #FFFFFF !important;
+  --tb-ln: rgba(255,255,255,.32) !important;
+  --tb-gold: #FFFFFF !important;
+  --ring: #FFFFFF !important;
+  --tm: #FFFFFF !important;
+  --tq: #FFFFFF !important;
+  --tn: #FFFFFF !important;
+  --rc: #FFFFFF !important;
+  --rc-rgb: 255,255,255 !important;
+  --rt: #FFFFFF !important;
 }
 html,
-body,
+body {
+  background: #000432 !important;
+  background-color: #000432 !important;
+  color: #FFFFFF !important;
+}
+body *,
+body *::before,
+body *::after {
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  border-color: rgba(255,255,255,.45) !important;
+  outline-color: #FFFFFF !important;
+  caret-color: #FFFFFF !important;
+  accent-color: #FFFFFF !important;
+  background-image: none !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
 #app,
 #canvas-viewport,
 #tcWrap,
@@ -513,19 +553,24 @@ body,
 #wall-finder-pane,
 #wall-finder-pane table,
 #wall-finder-pane tbody,
+#wall-finder-pane tr,
+#wall-finder-pane td,
+tr.highlight-gem,
+tr.highlight-gem > td,
+tr.highlight-gem > td::after,
 tr:not(.highlight-gem):not(.blankRow) > td[colspan],
 tr.blankRow > td,
 #atStrip,
 #atStrip .mgTop,
 #atStrip .mgSheet,
 #atStrip .mgHd,
-#atStrip .mgLn:not(.w):not(.l):not(.hit):not(.lvG):not(.lvR):not(.lvY),
-#atStrip .mgOrd:not(.on),
-#atStrip .ucBtn:not(.on):not(.ucErr),
+#atStrip .mgLn,
+#atStrip .mgOrd,
+#atStrip .ucBtn,
 #atStrip .ucIn,
 #atStrip .ucSel,
 #tradePill,
-#tradePill > .ucBtn:not(.on):not(.ucErr),
+#tradePill > .ucBtn,
 #tradePill > .ucIn,
 #tradePill > .ucSel,
 #rangePill,
@@ -552,15 +597,222 @@ tr.blankRow > td,
 .atpPairs label,
 #atMg .mgCard,
 #atMg .mgHead,
-#atMg tbody tr:not(.now) > td,
+#atMg tbody tr > td,
 .atlRow,
+.atDot,
+.atdDot,
+.ahDot,
 #bootOverlay,
 #bootOverlay > div:first-child,
 #bootLogBox {
   background: #000432 !important;
   background-color: #000432 !important;
 }
+#atHist,
+#atMg {
+  background: rgba(0,4,50,.88) !important;
+}
+#canvas-viewport::before {
+  background: #FFFFFF !important;
+}
+.atDot,
+.atdDot,
+.ahDot,
+tr.highlight-gem > td::after {
+  border: 1.5px solid #FFFFFF !important;
+}
+#tradePill > .ucBtn.on,
+#atStrip .mgOrd.on,
+#atMg tbody tr.now > td,
+tr.highlight-gem[data-sel="1"] {
+  border-color: #FFFFFF !important;
+  box-shadow: inset 0 0 0 1.5px #FFFFFF !important;
+}
+svg {
+  color: #FFFFFF !important;
+}
+svg [stroke]:not([stroke="none"]) {
+  stroke: #FFFFFF !important;
+}
+svg [fill]:not([fill="none"]) {
+  fill: #FFFFFF !important;
+}
+::placeholder {
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+  opacity: 0.75 !important;
+}
 </style>
+<script id="fft-mono-canvas-lock">
+(function () {
+  var BG = "#000432", FG = "#FFFFFF";
+  var fillCache = Object.create(null), strokeCache = Object.create(null);
+
+  function parseRgba(s) {
+    var m = s.match(/^#([0-9a-f]{3,8})$/i);
+    if (m) {
+      var h = m[1];
+      if (h.length === 3 || h.length === 4) {
+        return [
+          parseInt(h[0] + h[0], 16),
+          parseInt(h[1] + h[1], 16),
+          parseInt(h[2] + h[2], 16),
+          h.length === 4 ? parseInt(h[3] + h[3], 16) / 255 : 1
+        ];
+      }
+      if (h.length === 6 || h.length === 8) {
+        return [
+          parseInt(h.slice(0, 2), 16),
+          parseInt(h.slice(2, 4), 16),
+          parseInt(h.slice(4, 6), 16),
+          h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1
+        ];
+      }
+    }
+    m = s.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/i);
+    if (m) return [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]];
+    m = s.match(/^hsla?\([^,]+,[^,]+,[^,)]+(?:,\s*([\d.]+))?\s*\)$/i);
+    if (m) return [255, 255, 255, m[1] === undefined ? 1 : +m[1]];
+    return null;
+  }
+
+  function normFill(v) {
+    if (typeof v !== "string") return v;
+    if (fillCache[v] !== undefined) return fillCache[v];
+    var s = v.trim().toLowerCase();
+    if (!s || s === "transparent" || s === "none") return (fillCache[v] = v);
+    if (s === "black") return (fillCache[v] = BG);
+    var c = parseRgba(s);
+    if (!c) return (fillCache[v] = FG);
+    var lum = (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255;
+    var a = c[3];
+    if (a <= 0.001) return (fillCache[v] = "rgba(255,255,255,0)");
+    var out = (lum < 0.13)
+      ? (a >= 0.99 ? BG : "rgba(0,4,50," + a + ")")
+      : (a >= 0.99 ? FG : "rgba(255,255,255," + a + ")");
+    return (fillCache[v] = out);
+  }
+
+  function normStroke(v) {
+    if (typeof v !== "string") return v;
+    if (strokeCache[v] !== undefined) return strokeCache[v];
+    var s = v.trim().toLowerCase();
+    if (!s || s === "transparent" || s === "none") return (strokeCache[v] = v);
+    var c = parseRgba(s);
+    if (!c) return (strokeCache[v] = FG);
+    var a = c[3];
+    if (a <= 0.001) return (strokeCache[v] = "rgba(255,255,255,0)");
+    return (strokeCache[v] = a >= 0.99 ? FG : "rgba(255,255,255," + a + ")");
+  }
+
+  function isSolidWhite(fs) {
+    if (typeof fs !== "string") return false;
+    var s = fs.toLowerCase();
+    return s === "#ffffff" || s === "#fff" || s === "rgb(255, 255, 255)" || s === "rgb(255,255,255)";
+  }
+
+  function trackPt(ctx, x, y) {
+    if (x < ctx.__px0) ctx.__px0 = x;
+    if (x > ctx.__px1) ctx.__px1 = x;
+    if (y < ctx.__py0) ctx.__py0 = y;
+    if (y > ctx.__py1) ctx.__py1 = y;
+  }
+
+  var proto = typeof CanvasRenderingContext2D !== "undefined" && CanvasRenderingContext2D.prototype;
+  if (proto) {
+    var fDesc = Object.getOwnPropertyDescriptor(proto, "fillStyle");
+    if (fDesc && fDesc.set && fDesc.get) {
+      Object.defineProperty(proto, "fillStyle", {
+        configurable: true,
+        get: function () { return fDesc.get.call(this); },
+        set: function (v) { fDesc.set.call(this, normFill(v)); }
+      });
+    }
+    var sDesc = Object.getOwnPropertyDescriptor(proto, "strokeStyle");
+    if (sDesc && sDesc.set && sDesc.get) {
+      Object.defineProperty(proto, "strokeStyle", {
+        configurable: true,
+        get: function () { return sDesc.get.call(this); },
+        set: function (v) { sDesc.set.call(this, normStroke(v)); }
+      });
+    }
+
+    var origBegin = proto.beginPath;
+    proto.beginPath = function () {
+      this.__px0 = Infinity; this.__py0 = Infinity;
+      this.__px1 = -Infinity; this.__py1 = -Infinity;
+      this.__whiteBox = null;
+      return origBegin.apply(this, arguments);
+    };
+    var origMove = proto.moveTo;
+    proto.moveTo = function (x, y) { trackPt(this, x, y); return origMove.apply(this, arguments); };
+    var origLine = proto.lineTo;
+    proto.lineTo = function (x, y) { trackPt(this, x, y); return origLine.apply(this, arguments); };
+    var origRect = proto.rect;
+    if (origRect) {
+      proto.rect = function (x, y, w, h) {
+        trackPt(this, x, y); trackPt(this, x + w, y + h);
+        return origRect.apply(this, arguments);
+      };
+    }
+    if (proto.roundRect) {
+      var origRR = proto.roundRect;
+      proto.roundRect = function (x, y, w, h) {
+        trackPt(this, x, y); trackPt(this, x + w, y + h);
+        return origRR.apply(this, arguments);
+      };
+    }
+    var origFill = proto.fill;
+    proto.fill = function () {
+      if (isSolidWhite(this.fillStyle) && this.globalAlpha >= 0.75 && isFinite(this.__px0)) {
+        var bw = this.__px1 - this.__px0, bh = this.__py1 - this.__py0;
+        if (bw > 6 && bw < 320 && bh > 6 && bh < 60) {
+          this.__whiteBox = [this.__px0 - 4, this.__py0 - 4, this.__px1 + 4, this.__py1 + 4];
+        } else {
+          this.__whiteBox = null;
+        }
+      } else {
+        this.__whiteBox = null;
+      }
+      return origFill.apply(this, arguments);
+    };
+    var origFillRect = proto.fillRect;
+    proto.fillRect = function (x, y, w, h) {
+      var aw = Math.abs(w), ah = Math.abs(h);
+      if (isSolidWhite(this.fillStyle) && this.globalAlpha >= 0.75 && aw > 6 && aw < 320 && ah > 6 && ah < 60) {
+        this.__whiteBox = [Math.min(x, x + w) - 4, Math.min(y, y + h) - 4, Math.max(x, x + w) + 4, Math.max(y, y + h) + 4];
+      } else {
+        this.__whiteBox = null;
+      }
+      return origFillRect.apply(this, arguments);
+    };
+    var origRestore = proto.restore;
+    proto.restore = function () {
+      this.__whiteBox = null;
+      return origRestore.apply(this, arguments);
+    };
+    var origFillText = proto.fillText;
+    proto.fillText = function (txt, tx, ty) {
+      var b = this.__whiteBox;
+      if (b && isSolidWhite(this.fillStyle) && tx >= b[0] && tx <= b[2] && ty >= b[1] && ty <= b[3]) {
+        var prev = this.fillStyle;
+        fDesc.set.call(this, BG);
+        try { return origFillText.apply(this, arguments); }
+        finally { fDesc.set.call(this, prev); }
+      }
+      return origFillText.apply(this, arguments);
+    };
+  }
+
+  var gProto = typeof CanvasGradient !== "undefined" && CanvasGradient.prototype;
+  if (gProto && gProto.addColorStop) {
+    var origStop = gProto.addColorStop;
+    gProto.addColorStop = function (off, col) {
+      return origStop.call(this, off, normStroke(col));
+    };
+  }
+})();
+</script>
 </head>
 <body>
 <div id="main-container">
@@ -679,7 +931,7 @@ settingsSchema: [],
 settingsVersion: 0,
 sync: null
 };
-var PAL = { k: "#000432", up: "#2B99FF", dn: "#FF6251", sUp: "#0FAF59", sDn: "#FF6251" };
+var PAL = { k: "#000432", up: "#FFFFFF", dn: "#FFFFFF", sUp: "#FFFFFF", sDn: "#FFFFFF" };
 window._wpTmrMap = {};
 function _syncViewParams() {
 var sc = srvState.scan || {};
