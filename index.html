@@ -4434,94 +4434,126 @@ if (o) o.style.display = "none";
 <script id="fft-board-js">
 (function () {
   "use strict";
-  var KINDS = [["REV", "G", "REV-GREEN", "FALL"], ["REV", "R", "REV-RED", "RISE"], ["MOM", "G", "MOM-GREEN", "RISE"], ["MOM", "R", "MOM-RED", "FALL"]];
-  var ov = null, grid = null, info = null, timer = 0, waiting = false;
-  var css = "#fbOv{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483646;display:none;flex-direction:column;background:#050816;color:#F1F5F9;font-family:'Roboto Mono',monospace;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);}" +
-    "#fbOv.open{display:flex;}#fbOv *{box-sizing:border-box;margin:0;}" +
-    "#fbOv .fbHead{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:4px 6px;background:#0B112B;}" +
+  var ov = null, list = null, rows = null, info = null, sortBtn = null, timer = 0, waiting = false, byRank = false, blink = false, last = null;
+  var css = "#fbOv{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483646;display:none;flex-direction:column;background:var(--k,#000432);color:#F1F5F9;font-family:'Roboto Mono',monospace;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);}" +
+    "#fbOv.open{display:flex;}" +
+    "#fbOv .fbHead{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:4px 6px;background:#0B112B;}" +
     "#fbOv .fbTitle{flex:1;min-width:0;font-size:11px;font-weight:700;line-height:1.35;}" +
     "#fbOv .fbTitle small{display:block;font-size:9px;color:#FFD166;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}" +
-    "#fbOv .fbX{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:36px;height:30px;border:1px solid #FF4D5E;border-radius:6px;background:rgba(255,77,94,.25);color:#FFF;cursor:pointer;}" +
-    "#fbOv .fbGrid{flex:1 1 0;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(0,.8fr) repeat(4,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:minmax(25px,1fr);gap:2px;padding:3px;}" +
-    "#fbOv .fbH,#fbOv .fbP,#fbOv .fbC{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;overflow:hidden;white-space:nowrap;border-radius:3px;line-height:1.15;}" +
-    "#fbOv .fbH{font-size:8px;font-weight:700;background:#121C44;padding:3px 0;}" +
-    "#fbOv .fbH.RISE{color:#4ADE80;}#fbOv .fbH.FALL{color:#FF7A8A;}" +
-    "#fbOv .fbP{font-size:9px;font-weight:700;background:#0B122C;}" +
-    "#fbOv .fbC{background:#0B122C;border:1.5px solid transparent;font-size:10px;font-variant-numeric:tabular-nums;}" +
-    "#fbOv .fbC i{font-style:normal;font-size:8px;color:#94A3B8;}" +
-    "#fbOv .fbC.dim{opacity:.38;}#fbOv .fbC.best{border-color:#FFFFFF;}#fbOv .fbC.LOCK{background:#1D4ED8;}#fbOv .fbC.LOCK i{color:#DBEAFE;}#fbOv .fbC.king{border:2px solid #FFD166;}" +
-    "#fbOv .fbFoot{flex:0 0 auto;font-size:8px;color:#94A3B8;padding:2px 6px 4px;line-height:1.4;}";
+    "#fbOv .fbBtn{flex:0 0 auto;display:flex;align-items:center;justify-content:center;height:30px;min-width:36px;padding:0 8px;border:1px solid rgba(255,255,255,.3);border-radius:6px;background:#121C44;color:#FFF;font:700 9px 'Roboto Mono',monospace;cursor:pointer;}" +
+    "#fbOv .fbX{border-color:#FF4D5E;background:rgba(255,77,94,.25);}" +
+    "#fbOv .fbList{flex:1 1 0;min-height:0;overflow-y:auto;}" +
+    "#fbOv .fbFoot{flex:0 0 auto;font-size:8px;color:#94A3B8;padding:2px 6px 4px;line-height:1.4;}" +
+    "#fbRows tr[data-dim]>td{opacity:.45;}" +
+    "#fbRows tr.fbGap>td{height:5px;padding:0;border:none;background:transparent!important;box-shadow:none!important;}" +
+    "@media(max-width:420px){#fbRows small{font-size:8px!important;}#fbRows b.ageT{font-size:10px!important;padding-right:2px!important;}#fbRows tr.highlight-gem>td:first-child{padding-left:6px!important;}#fbRows td:first-child span{font-size:9px!important;}}";
 
-  function name(p) { return typeof getPairDisplayName === "function" ? getPairDisplayName(p) : p; }
-  function el(tag, cls, text) {
-    var n = document.createElement(tag);
-    if (cls) n.className = cls;
-    if (text !== undefined) n.textContent = text;
-    return n;
+  // Re-use the signal table's own style rules so these rows look the same.
+  function tableStyles() {
+    var out = "";
+    function walk(rules) {
+      var s = "";
+      for (var i = 0; i < rules.length; i++) {
+        var r = rules[i];
+        if (r.selectorText) {
+          var keep = r.selectorText.split(",").filter(function (p) { return /#peaksTableBodyRev|#wall-finder-pane (table|tbody)/.test(p); });
+          if (keep.length) s += keep.join(",").split("#peaksTableBodyRev").join("#fbRows").split("#wall-finder-pane").join("#fbOv") + r.cssText.slice(r.cssText.indexOf("{"));
+        } else if (r.media && r.cssRules) {
+          var inner = walk(r.cssRules);
+          if (inner) s += "@media " + r.media.mediaText + "{" + inner + "}";
+        }
+      }
+      return s;
+    }
+    for (var i = 0; i < document.styleSheets.length; i++) {
+      try { out += walk(document.styleSheets[i].cssRules); } catch (e) {}
+    }
+    return out;
   }
   function build() {
     if (ov) return;
     var st = document.createElement("style");
-    st.textContent = css;
+    st.textContent = tableStyles() + css;
     document.head.appendChild(st);
-    ov = el("div");
+    ov = document.createElement("div");
     ov.id = "fbOv";
     ov.innerHTML = '<div class="fbHead"><div class="fbTitle">ALL SIGNALS (4 PER PAIR)<small></small></div>' +
-      '<button type="button" class="fbX" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>' +
-      '<div class="fbGrid"></div>' +
-      '<div class="fbFoot">score, then times seen / times repeated. :second to fire. GOLD = shown signal, WHITE = best of pair, BLUE = locked. Faded = cannot be picked now (WAIT = current streak must end first).</div>';
-    document.documentElement.appendChild(ov);
-    grid = ov.querySelector(".fbGrid");
+      '<button type="button" class="fbBtn fbSort">BY PAIR</button>' +
+      '<button type="button" class="fbBtn fbX" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>' +
+      '<div class="fbList"><table><tbody id="fbRows"></tbody></table></div>' +
+      '<div class="fbFoot">STAR = best of pair, LOCK = locked, outlined = shown signal, faded = cannot be picked now.</div>';
+    document.body.appendChild(ov);
+    list = ov.querySelector(".fbList");
+    rows = ov.querySelector("#fbRows");
     info = ov.querySelector(".fbTitle small");
+    sortBtn = ov.querySelector(".fbSort");
+    sortBtn.addEventListener("click", function () {
+      byRank = !byRank;
+      sortBtn.textContent = byRank ? "BY RANK" : "BY PAIR";
+      if (last) draw(last);
+      list.scrollTop = 0;
+    });
     ov.querySelector(".fbX").addEventListener("click", close);
     ov.addEventListener("click", function (ev) { ev.stopPropagation(); });
   }
-  function status(c) {
-    var t = c.eta === null ? "" : (c.eta > 0 ? c.eta + "s" : "NOW");
-    if (c.state === "LOCK") return "LOCK " + (t || "RESULT");
-    if (c.state === "PAY") return "LOW PAY";
-    return c.state === "OK" ? t : c.state;
+  function matchTheme() {
+    var pane = document.getElementById("wall-finder-pane"), main = document.getElementById("peaksTableBodyRev");
+    if (pane) ["--tb-r", "--tb-base", "--tb-ln", "--tb-gold"].forEach(function (v) { ov.style.setProperty(v, getComputedStyle(pane).getPropertyValue(v)); });
+    if (main) { list.style.fontFamily = getComputedStyle(main).fontFamily; list.style.fontSize = getComputedStyle(main).fontSize; }
+  }
+  // One row, built by the same function that draws the signal table.
+  function rowHtml(c, shown, now, lag) {
+    var d = { pair: c.pair, type: c.type, col: c.col, c: c.c, r: c.r, s1: c.s1, s2: c.s2, c1: c.c1, c2: c.c2, pct: c.pct, sc: c.sc, sess: c.sess, locked: c.state === "LOCK", age: c.first ? Math.max(0, now - c.first - lag) : 0 };
+    var keepMap = window._wpTmrMap;
+    window._wpTmrMap = {};
+    var h = buildRowsHtml([d], shown ? d : null);
+    window._wpTmrMap = keepMap;
+    if (!d.locked) h = h.replace(" \uD83D\uDD12", "");
+    if (c.best) h = h.replace("</small>", " \u2605</small>");
+    var ev = "", pl = null;
+    try { pl = _champPlan(d); } catch (e) {}
+    if (pl) {
+      var rem = pl.kind === "FIRED" ? pl.idx + d.c - pl.nowSec : (pl.kind === "FUT" ? pl.idx - pl.nowSec : 0);
+      if (pl.kind === "FIRED" && d.c - rem <= 10) ev = "HIT";
+      else if (pl.missed) ev = "MISS";
+      else if (pl.kind === "FUT" && rem <= 10) ev = "WARN";
+    }
+    var extra = (ev ? ' data-wpe="' + ev + '" data-wph="' + (blink ? "1" : "0") + '"' : "") + (c.state === "OK" || c.state === "LOCK" ? "" : ' data-dim="1"');
+    return h.replace(' data-k="', extra + ' data-fb="');
   }
   function draw(j) {
-    var k = j.king, frag = document.createDocumentFragment(), by = {}, kingText = "No signal locked";
-    j.cells.forEach(function (c) { by[c.pair + "|" + c.type + "|" + c.col] = c; });
-    frag.appendChild(el("div", "fbH", "PAIR"));
-    KINDS.forEach(function (kd) {
-      var h = el("div", "fbH " + kd[3], kd[2]);
-      h.appendChild(el("span", "", kd[3]));
-      frag.appendChild(h);
+    last = j;
+    if (j.scanning || !j.cells.length) { info.textContent = "Server is scanning..."; rows.textContent = ""; return; }
+    var k = j.king, now = Date.now() / 1000, lag = (Date.now() - (window._rxAt || Date.now())) / 1000;
+    var cells = j.cells.slice(), html = "", prev = "", kingText = "No signal locked";
+    if (byRank) {
+      var live = function (c) { return c.state === "OK" || c.state === "LOCK" ? 0 : 1; };
+      cells.sort(function (a, b) { return (live(a) - live(b)) || _lsPbRank(a, b); });
+    }
+    cells.forEach(function (c) {
+      var shown = !!k && k.pair === c.pair && k.type === c.type && k.col === c.col;
+      if (!byRank && prev && prev !== c.pair) html += '<tr class="blankRow fbGap"><td colspan="7"></td></tr>';
+      prev = c.pair;
+      html += rowHtml(c, shown, now, lag);
+      if (shown) kingText = "SHOWN: " + getPairDisplayName(c.pair) + " " + c.type + "-" + c.col + " " + c.bet + " | " + c.pct + "% (" + c.c1 + "/" + c.c2 + ")";
     });
-    (j.pairs || []).forEach(function (p) {
-      frag.appendChild(el("div", "fbP", name(p)));
-      KINDS.forEach(function (kd) {
-        var c = by[p + "|" + kd[0] + "|" + kd[1]];
-        if (!c) { frag.appendChild(el("div", "fbC dim", "-")); return; }
-        var isKing = !!k && k.pair === p && k.type === kd[0] && k.col === kd[1];
-        var cls = "fbC " + c.state + (c.best ? " best" : "") + (isKing ? " king" : "") + (c.state === "OK" || c.state === "LOCK" ? "" : " dim");
-        var box = el("div", cls);
-        box.appendChild(el("b", "", Math.round(c.sc) + "  " + c.c1 + "/" + c.c2));
-        box.appendChild(el("i", "", ":" + c.r + " " + status(c)));
-        frag.appendChild(box);
-        if (isKing) kingText = "SHOWN: " + name(p) + " " + kd[2] + " " + c.bet + " | " + Math.round(c.sc) + " (" + c.c1 + "/" + c.c2 + ")";
-      });
-    });
-    var top = grid.scrollTop;
-    grid.textContent = "";
-    grid.appendChild(frag);
-    grid.scrollTop = top;
-    info.textContent = j.scanning ? "Server is scanning..." : kingText;
+    var top = list.scrollTop;
+    rows.innerHTML = html;
+    list.scrollTop = top;
+    info.textContent = kingText;
   }
   function poll() {
     if (waiting) return;
     waiting = true;
     fetch("/board", { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .then(function (j) { draw(j); })
+      .then(function (j) { blink = !blink; draw(j); })
       .catch(function (e) { info.textContent = "No data (" + e.message + "), retrying"; })
       .then(function () { waiting = false; });
   }
   function open() {
     build();
+    matchTheme();
     ov.classList.add("open");
     info.textContent = "Loading...";
     poll();

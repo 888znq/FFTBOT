@@ -409,7 +409,7 @@ exports.create = function ({ pairs, log, settings, data }) {
           else if (!fired && !fut) state = pl && (pl.kind === "FIRED" || pl.missed) ? "WAIT" : "DONE";
           else if (lowPay(x) || now < (cooled.get(p + "|" + ctx._isBuyDir(x)) || 0)) state = "PAY";
           else if (now < (locks.get(p) || 0) || busy.has(p) || open(p) || virtOpen(p)) state = "BUSY";
-          const cell = { pair: p, type, col, bet, c: x.c, r: x.r, c1: x.c1, c2: x.c2, sc: x.sc, state,
+          const cell = { pair: p, type, col, bet, c: x.c, r: x.r, s1: x.s1, s2: x.s2, c1: x.c1, c2: x.c2, pct: x.pct, sc: x.sc, sess: x.sess, first: x.first || x.fs, state,
             eta: fired ? 0 : (fut ? Math.max(0, d.day + pl.idx - now) : null) };
           cells.push(cell);
           if (state === "OK" || state === "LOCK") eligible.push({ cell, x });
