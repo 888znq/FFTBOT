@@ -17,14 +17,14 @@ var p = w / n, z = 1.645, z2 = z * z;
 return Math.round(((p + z2 / (2 * n) - z * Math.sqrt((p * (1 - p) + z2 / (4 * n)) / n)) / (1 + z2 / n)) * 10000) / 100;
 }
 function rankLim(a, b) {
-return (scoreOf(b) - scoreOf(a)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (firstOf(a) - firstOf(b)) || ((+a.c || 0) - (+b.c || 0)) || ((+a.r || 0) - (+b.r || 0)) || String(a.pair || "").localeCompare(String(b.pair || "")) || String(a.type || "").localeCompare(String(b.type || "")) || String(a.col || "").localeCompare(String(b.col || ""));
+return ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (scoreOf(b) - scoreOf(a)) || (firstOf(a) - firstOf(b)) || ((+a.c || 0) - (+b.c || 0)) || ((+a.r || 0) - (+b.r || 0)) || String(a.pair || "").localeCompare(String(b.pair || "")) || String(a.type || "").localeCompare(String(b.type || "")) || String(a.col || "").localeCompare(String(b.col || ""));
 }
 function rankHold(a, b) {
-return (scoreOf(b) - scoreOf(a)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (firstOf(a) - firstOf(b)) || rankLim(a, b);
+return ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (scoreOf(b) - scoreOf(a)) || (firstOf(a) - firstOf(b)) || rankLim(a, b);
 }
 function sinceOf(x) { var h = bestSince[skey(x)]; return h === undefined ? Number.MAX_SAFE_INTEGER : h; }
 function rankPair(a, b) {
-return (scoreOf(b) - scoreOf(a)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (sinceOf(a) - sinceOf(b)) || rankLim(a, b);
+return ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (scoreOf(b) - scoreOf(a)) || (sinceOf(a) - sinceOf(b)) || rankLim(a, b);
 }
 function scanPair(pair, dayArr, dayOff, preArr, dayEpoch, minC, maxC, ssMin, sess, r0Only, pt, hold, opt) {
 opt = opt || {};
@@ -48,12 +48,12 @@ var xG = new Int32Array((lvMax + 2) * maxC), xR = new Int32Array((lvMax + 2) * m
 var fG = new Float64Array((lvMax + 2) * maxC), fR = new Float64Array((lvMax + 2) * maxC);
 function canBeat(cur, sc, loss) {
 if (!cur) return true;
-var cp = scoreOf(cur);
-if (sc !== cp) return sc > cp;
 var cc1 = +cur.c1 || 0;
 if (c1 !== cc1) return c1 > cc1;
 var cl = cur.type === "MOM" ? Math.max(0, cc1 - (+cur.c2 || 0)) : (+cur.c2 || 0);
-return loss <= cl;
+if (loss !== cl) return loss < cl;
+var cp = scoreOf(cur);
+return sc >= cp;
 }
 function cons(type, pct, loss, sc) {
 if (pct < minPct) return;
@@ -218,5 +218,5 @@ function _lsPbRank(a, b) {
 var sa = (a.since === undefined || a.since === null) ? Number.MAX_SAFE_INTEGER : +a.since;
 var sb = (b.since === undefined || b.since === null) ? Number.MAX_SAFE_INTEGER : +b.since;
 var pa = typeof a.sc === "number" ? a.sc : (+a.pct || 0), pb = typeof b.sc === "number" ? b.sc : (+b.pct || 0);
-return (pb - pa) || ((+b.c1 || 0) - (+a.c1 || 0)) || (_lsPbLoss(a) - _lsPbLoss(b)) || (sa - sb) || String(a.pair || "").localeCompare(String(b.pair || ""));
+return ((+b.c1 || 0) - (+a.c1 || 0)) || (_lsPbLoss(a) - _lsPbLoss(b)) || (pb - pa) || (sa - sb) || String(a.pair || "").localeCompare(String(b.pair || ""));
 }

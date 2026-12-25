@@ -1897,7 +1897,16 @@ return l - Math.max(0, (Date.now() - (window._rxAt || Date.now())) / 1000);
 function renderTables() {
 var sc = srvState.scan || {};
 window._wpTmrMap = {};
-var pairRows = (Array.isArray(sc.pairBest) ? sc.pairBest : []).filter(function (x) { return !!x && !!x.pair; }).slice(0, 4);
+var pairRows = (Array.isArray(sc.pairBest) ? sc.pairBest : []).filter(function (x) { return !!x && !!x.pair; }).sort(function (a, b) {
+var c1d = (+b.c1 || 0) - (+a.c1 || 0);
+if (c1d) return c1d;
+var c2a = a.type === "MOM" ? Math.max(0, (+a.c1 || 0) - (+a.c2 || 0)) : (+a.c2 || 0);
+var c2b = b.type === "MOM" ? Math.max(0, (+b.c1 || 0) - (+b.c2 || 0)) : (+b.c2 || 0);
+if (c2a !== c2b) return c2a - c2b;
+var pa = typeof a.sc === "number" ? a.sc : (+a.pct || 0);
+var pb = typeof b.sc === "number" ? b.sc : (+b.pct || 0);
+return pb - pa;
+}).slice(0, 4);
 var cs = null;
 if (_chartPick) {
 var pk = _sigKey(_chartPick);
