@@ -11,8 +11,8 @@ module.exports = {
     ssMin: 1440,       // session, minutes: 10,15,20,30,60,120,180,240,360,480,720,1440
     r0Only: false,     // true or false
     scanLv: 1,         // streak depth LV (1=X1-X2 .. 5=X5-X6)
-    minC1: 1,          // minimum streak fires c1 to qualify (1-500)
-    minPct: 0,         // minimum signal win % to qualify (0-100)
+        minC1: 1,          // minimum streak fires c1 to qualify (1-500)
+    minPct: 53,        // minimum signal win % to qualify (0-100)
     sigDir: "ALL",     // signal direction filter: ALL, REV, MOM
     rankMode: "PCT",   // ranking formula: PCT or WILSON
     phantomGreen: true,// treat missing prev tick (-1) as Green candle
@@ -21,8 +21,8 @@ module.exports = {
   },
   trade: {
     autoTrade: true,   // false = scan only
-    stake: 0.35,       // trade amount in $ (minimum 0.35)
-    pairs: ["1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V", "R_10", "R_25", "R_50", "R_75", "R_100", "JD10", "JD25", "JD50", "JD75", "JD100", "stpRNG", "stpRNG2", "stpRNG3", "stpRNG4", "stpRNG5"], // pairs allowed to trade
+        stake: 0.35,       // trade amount in $ (minimum 0.35)
+    pairs: ["1HZ25V"], // pairs allowed to trade
     mgMult: 2.3,       // martingale multiplier
         mgWait: 3,         // losses to skip before the first real bet (lower than mgSteps)
     mgSteps: 6,        // max losses in a row, including skipped ones (1-12)

@@ -20,7 +20,7 @@ const BT = BOT.trade || {};
 const FB_URL = process.env.SETTINGS_FB_URL || "";
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const DATA_FILE = path.join(DATA_DIR, "settings.json");
-const SCHEMA_VER = 14;
+const SCHEMA_VER = 15;
 const FALLBACK_PAIRS = ["1HZ10V", "1HZ15V", "1HZ25V", "1HZ30V", "1HZ50V", "1HZ75V", "1HZ90V", "1HZ100V", "R_10", "R_25", "R_50", "R_75", "R_100", "JD10", "JD25", "JD50", "JD75", "JD100", "stpRNG", "stpRNG2", "stpRNG3", "stpRNG4", "stpRNG5"];
 
 const SESSION_OPTIONS = [
@@ -335,7 +335,8 @@ function createSettings(ctx) {
       if (ver < 9) delete stored.ssMin;
       if (ver < 11) delete stored.pairs;   // pair list grew to 29 and the PAIRS button is hidden
       if (ver < 13) delete stored.mgSteps;   // max-loss cap is now 6 (3 waited + 3 real bets)
-      if (ver < 12) delete stored.stake;   // trade amount default moved to 0.35
+            if (ver < 12) delete stored.stake;   // trade amount default moved to 0.35
+      if (ver < 15) { delete stored.pairs; delete stored.minPct; delete stored.rankMode; }   // lock 1HZ25V, 53% min win rate, highest raw pct first
       stored.autoTrade = true;   // AUTO button is hidden, so a previously saved OFF must not stick
       await applyStored(stored, fromFb ? "firebase" : "file");
       loadedAny = true;
