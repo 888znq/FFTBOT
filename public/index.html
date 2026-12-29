@@ -1547,11 +1547,15 @@ used[x.pair] = 1; cnt[x.type] = (cnt[x.type] || 0) + 1; bx.push(x);
 }
 return { id: ps[0].id, ok: true, dayEpoch: ps[0].dayEpoch, sess: ps[0].sess, rsig: ps[0].rsig, scanned: sc, ms: Date.now() - _ls.t0, pairBest: pb, best: bx };
 }
+function _samePermSig(a, b) {
+return !!a && !!b && a.pair === b.pair && +a.c === +b.c && +a.r === +b.r && +a.s1 === +b.s1 && +a.s2 === +b.s2 && a.col === b.col && a.type === b.type;
+}
 function _lsPbRank(a, b) {
+if (!!(a && a.permLock) !== !!(b && b.permLock)) return a && a.permLock ? -1 : 1;
 var sa = (a.since === undefined || a.since === null) ? Number.MAX_SAFE_INTEGER : +a.since;
 var sb = (b.since === undefined || b.since === null) ? Number.MAX_SAFE_INTEGER : +b.since;
 var pa = typeof a.sc === "number" ? a.sc : (+a.pct || 0), pb = typeof b.sc === "number" ? b.sc : (+b.pct || 0);
-return (pb - pa) || ((+b.c1 || 0) - (+a.c1 || 0)) || (_lsPbLoss(a) - _lsPbLoss(b)) || (sa - sb) || String(a.pair || "").localeCompare(String(b.pair || ""));
+return ((+b.c1 || 0) - (+a.c1 || 0)) || (_lsPbLoss(a) - _lsPbLoss(b)) || (pb - pa) || (sa - sb) || String(a.pair || "").localeCompare(String(b.pair || ""));
 }
 function _payOk(x) {
 var q = window._pay ? window._pay[x.pair] : null;
@@ -1559,7 +1563,7 @@ return !(q && q.low && q.type === (_isBuyDir(x) ? "CALL" : "PUT"));
 }
 function _lsPush(j) {
 if (!j || !j.scan) return;
-var sc0 = j.scan, nowS = Math.floor(Date.now() / 1000), r = _ls.res, pb = [], bx = [];
+var sc0 = j.scan, nowS = Math.floor(Date.now() / 1000), r = _ls.res, pb = [], bx = [], curSess = _lsSess(nowS, +sc0.ssMin);
 var ageOf = function (x, extra) {
 var pl = null, pkV = null, etaV = null, blV = null, beV = null, msV = false, cV = +x.c || 0;
 try { pl = (x && x.pair && cV > 0) ? _champPlan(x) : null; } catch (ePl) { pl = null; }
@@ -1571,10 +1575,22 @@ return Object.assign({}, x, { age: Math.max(0, nowS - (x.first || nowS)), eta: e
 if (r && r.dayEpoch === currentStartTsUtc && r.rsig === _lsRsig(sc0, currentStartTsUtc)) {
 bx = (r.best || []).map(function (x) { return ageOf(x, { view: true, locked: true }); }).filter(_payOk);
 }
-if (Array.isArray(window._srvLocks) && Date.now() - (window._srvLocksAt || 0) < 5000) {
-pb = window._srvLocks.filter(function (s) {
-return s && s.pair && +s.c >= +sc0.minC && +s.c <= +sc0.maxC && (!sc0.r0Only || +s.r === 0) && +s.sess === _lsSess(nowS, +sc0.ssMin);
-}).map(function (s) { return ageOf(s, { locked: true }); }).sort(_lsPbRank).slice(0, 4);
+var srvList = (Array.isArray(window._srvLocks) && window._srvLocks.length) ? window._srvLocks.filter(function (s) { return s && s.pair && +s.c > 0; }) : [];
+var srvCandidate = (window._srvTop && window._srvTop.pair && +window._srvTop.c > 0) ? window._srvTop : (srvList.length ? srvList.slice().sort(_lsPbRank)[0] : null);
+if (!window._permTopLock && srvCandidate) {
+window._permTopLock = Object.assign({}, srvCandidate, { locked: true, permLock: true });
+} else if (window._permTopLock) {
+var freshTop = (srvCandidate && _samePermSig(window._permTopLock, srvCandidate)) ? srvCandidate : srvList.find(function (s) { return _samePermSig(window._permTopLock, s); });
+if (freshTop) {
+window._permTopLock = Object.assign({}, window._permTopLock, { c1: freshTop.c1, c2: freshTop.c2, pct: freshTop.pct, sc: freshTop.sc, sess: freshTop.sess !== undefined ? freshTop.sess : curSess, locked: true, permLock: true });
+} else if (window._permTopLock.sess !== curSess) {
+window._permTopLock = Object.assign({}, window._permTopLock, { sess: curSess, locked: true, permLock: true });
+}
+}
+if (window._permTopLock) {
+pb = [ageOf(window._permTopLock, { locked: true, permLock: true })];
+} else if (srvList.length && Date.now() - (window._srvLocksAt || 0) < 5000) {
+pb = srvList.map(function (s) { return ageOf(s, { locked: true }); }).sort(_lsPbRank).slice(0, 4);
 }
 Object.assign(sc0, {
 pairBest: pb,
@@ -1583,7 +1599,7 @@ scannedPairs: r ? (+r.scanned || 0) : 0,
 pending: !!_ls.pending,
 countdownSec: Math.max(0, Math.ceil((_ls.nextAt - Date.now()) / 1000)),
 lastDurationMs: _ls.ms || 0,
-ssSel: _lsSess(nowS, +sc0.ssMin)
+ssSel: curSess
 });
 }
 function _lsOnMsg(e) {
@@ -1725,7 +1741,7 @@ return false;
 function _dropClosedSigs(j) {
 var cp = (j && j.sync && j.sync.closedPairs) || null;
 if (!cp || !j.scan) return;
-var keep = function (x) { return !(x && cp[x.pair]); };
+var keep = function (x) { return !!(x && x.permLock) || !(x && cp[x.pair]); };
 if (Array.isArray(j.scan.pairBest)) j.scan.pairBest = j.scan.pairBest.filter(keep);
 if (Array.isArray(j.scan.boxSigs)) j.scan.boxSigs = j.scan.boxSigs.filter(keep);
 }
@@ -1898,6 +1914,7 @@ function renderTables() {
 var sc = srvState.scan || {};
 window._wpTmrMap = {};
 var pairRows = (Array.isArray(sc.pairBest) ? sc.pairBest : []).filter(function (x) { return !!x && !!x.pair; }).sort(function (a, b) {
+if (!!a.permLock !== !!b.permLock) return a.permLock ? -1 : 1;
 var c1d = (+b.c1 || 0) - (+a.c1 || 0);
 if (c1d) return c1d;
 var c2a = a.type === "MOM" ? Math.max(0, (+a.c1 || 0) - (+a.c2 || 0)) : (+a.c2 || 0);
@@ -2022,7 +2039,7 @@ if (nowS < _brkSt.until) return;
 _brkSt.until = 0;
 _brkSt.preKey = "";
 }
-tops = rows.filter(function (r) { return r && r.pair && (!tpl.length || tpl.indexOf(r.pair) >= 0); }).slice(0, 4);
+tops = (rows[0] && rows[0].permLock) ? [rows[0]] : rows.filter(function (r) { return r && r.pair && (!tpl.length || tpl.indexOf(r.pair) >= 0); }).slice(0, 4);
 for (i = 0; i < tops.length; i++) {
 x = tops[i];
 if (x.pk === "FUT") {
@@ -3860,6 +3877,7 @@ window._srvLocks = Array.isArray(j.locked) ? j.locked : []; window._srvLocksAt =
 window._pay = j.pay || {};
 window._srvWhy = j.why || {}; window._srvWhyAt = Date.now();
 window._srvRuntime = j.runtime || null; window._srvRuntimeAt = Date.now();
+if (srvState && srvState.scan) { _lsPush(srvState); _dropClosedSigs(srvState); renderTables(); if (window.tcRedraw) window.tcRedraw(); }
 refresh();
 }).catch(function () {});
 }
