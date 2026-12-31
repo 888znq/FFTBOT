@@ -279,6 +279,17 @@ function createRequestHandler({ store, marketHours, backfill, liveFeed, settings
       return;
     }
 
+    if ((req.method === "GET" || req.method === "HEAD") && pathname === "/ping") {
+      res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(req.method === "HEAD" ? undefined : "ok");
+      return;
+    }
+    if (req.method === "HEAD" && (pathname === "/" || pathname === "/index.html")) {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+      res.end();
+      return;
+    }
+
     if (req.method !== "GET") { res.writeHead(404); res.end("Not found"); return; }
 
     // Root "/" serves public/index.html directly; /dev remains at /dev
@@ -331,11 +342,6 @@ function createRequestHandler({ store, marketHours, backfill, liveFeed, settings
       return sendJson(res, 200, br ? br.getStatus() : { ok: false, connected: 0 });
     }
 
-    if (pathname === "/ping") {
-      res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
-      res.end("ok");
-      return;
-    }
 
     if (pathname === "/state") {
       const sp = getStatePayload(u.searchParams.get("slim") === "1");

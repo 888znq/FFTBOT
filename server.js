@@ -86,10 +86,10 @@ global.__DEV_BRIDGE_EMIT = (eventType, payload) => {
 server.keepAliveTimeout = 65000;
 server.headersTimeout = 66000;
 
-if (process.env.RENDER_EXTERNAL_URL) {
+if (process.env.RENDER_EXTERNAL_URL && process.env.ENABLE_SELF_PING === "1") {
   setInterval(() => {
-    fetch(process.env.RENDER_EXTERNAL_URL + "/ping").catch(() => {});
-  }, 4 * 60 * 1000).unref();
+    fetch(process.env.RENDER_EXTERNAL_URL + "/ping", { method: "HEAD" }).catch(() => {});
+  }, 12 * 60 * 1000).unref();
 }
 
 function shutdown(sig) {
