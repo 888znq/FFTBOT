@@ -268,7 +268,7 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
         if (announcedOpen.size > 1000) announcedOpen.delete(announcedOpen.values().next().value);
         const stNow = stepNow();
         emitEv("TRADE_OPEN", "P1", "TRADE",
-          `OPEN ${rec.sym} ${rec.type} ${rec.amt.toFixed(2)} [${mgTag}, Step ${stNow + 1}/${lossCap()}]`,
+          `OPEN ${rec.sym} ${rec.type} $${rec.amt.toFixed(2)} [${mgTag}, Step ${stNow + 1}/${lossCap()}]`,
           { contractId: String(rec.id), pair: rec.sym, type: rec.type, amt: rec.amt, exp: rec.exp, mgIdx, step: stNow, lossCap: lossCap(), bal }
         );
       }
@@ -281,16 +281,16 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
       const ds = daySessions();
       const met = computeDayMetrics();
       const wr = ds.count > 0 ? Math.round((ds.wins * 1000) / ds.count) / 10 : 0;
-      const balStr = bal !== null ? ` | Bal=${Number(bal).toFixed(2)}` : "";
+      const balStr = bal !== null ? ` | Bal=$${Number(bal).toFixed(2)}` : "";
       emitEv("TRADE_SETTLED", "P1", "TRADE",
-        `${rec.status} ${rec.sym} ${rec.type} ${rec.amt.toFixed(2)} -> ${fmtUsd(rec.profit)} [${mgTag}] | Day ${fmtUsd(ds.total)} (${ds.wins}W/${ds.losses}L ${wr}%)${balStr}`,
+        `${rec.status} ${rec.sym} ${rec.type} $${rec.amt.toFixed(2)} -> ${fmtUsd(rec.profit)} [${mgTag}] | Day ${fmtUsd(ds.total)} (${ds.wins}W/${ds.losses}L ${wr}%)${balStr}`,
         { contractId: String(rec.id), pair: rec.sym, type: rec.type, amt: rec.amt, profit: rec.profit, status: rec.status, mgIdx, stepBefore: prevSt, stepAfter: curSt, lossCap: lossCap(), bal, todayPnl: ds.total, wins: ds.wins, losses: ds.losses, count: ds.count, wr, maxDd: met.maxDd, maxDdSess: met.maxDdSess, maxG: met.maxG, maxR: met.maxR }
       );
       if (met.maxDd >= lastMaxDd + 0.25) {
         const prevDd = lastMaxDd;
         lastMaxDd = met.maxDd;
         emitEv("NEW_MAX_DD", "P0", "RISK",
-          `New Account Max Drawdown (Screen 1:1): ${met.maxDd.toFixed(2)} in S${met.maxDdSess} (was ${prevDd.toFixed(2)})`,
+          `New Account Max Drawdown (Screen 1:1): $${met.maxDd.toFixed(2)} in S${met.maxDdSess} (was $${prevDd.toFixed(2)})`,
           { maxDd: met.maxDd, prevDd, sess: met.maxDdSess, todayPnl: ds.total, bal }
         );
       } else if (met.maxDd > lastMaxDd) {
@@ -311,7 +311,7 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
         );
       } else if (rec.status === "LOST" && curSt > prevSt && curSt >= Math.max(wL + 1, 3)) {
         emitEv("MG_ESCALATION", "P0", "MG",
-          `MG ESCALATION: Session stepped to ${curSt}/${cap} (real MG${Math.max(0, curSt - wL)}, next stake ${stake().toFixed(2)})`,
+          `MG ESCALATION: Session stepped to ${curSt}/${cap} (real MG${Math.max(0, curSt - wL)}, next stake $${stake().toFixed(2)})`,
           { pair: rec.sym, step: curSt, prevStep: prevSt, realMg: Math.max(0, curSt - wL), nextStake: stake(), lossCap: cap }
         );
       }
@@ -350,7 +350,7 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
         if (!wasLoaded) {
           const ds = daySessions();
           emitEv("HISTORY_LOADED", "P2", "TRADE",
-            `Deriv history synced: ${ds.count} settled (${ds.wins}W/${ds.losses}L, ${fmtUsd(ds.total)}), DD ${met.maxDd.toFixed(2)}`,
+            `Deriv history synced: ${ds.count} settled (${ds.wins}W/${ds.losses}L, ${fmtUsd(ds.total)}), DD $${met.maxDd.toFixed(2)}`,
             { count: ds.count, wins: ds.wins, losses: ds.losses, todayPnl: ds.total, maxDd: met.maxDd, bal }
           );
         }
@@ -427,7 +427,7 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
     const type = ctx._isBuyDir(x) ? "CALL" : "PUT", amt = stake(x.pair);
     const sent = send({ buy: "1", price: Math.round(amt * priceSlipMult() * 100) / 100, parameters: { amount: amt, basis: "stake", contract_type: type, currency: cur, duration: dur, duration_unit: "s", underlying_symbol: x.pair } }, m => {
       busy.delete(x.pair);
-      if (m.error || !m.buy) { const bem = (m.error && m.error.message) || "buy rejected"; emitEv("BUY_ERR", "P0", "TRADE", `BUY REJECTED on ${x.pair} ${type} ${amt.toFixed(2)}: ${bem}`, { pair: x.pair, type, amt, dur, error: bem }); return log("BUY_ERR", bem); }
+      if (m.error || !m.buy) { const bem = (m.error && m.error.message) || "buy rejected"; emitEv("BUY_ERR", "P0", "TRADE", `BUY REJECTED on ${x.pair} ${type} $${amt.toFixed(2)}: ${bem}`, { pair: x.pair, type, amt, dur, error: bem }); return log("BUY_ERR", bem); }
       track({ contract_id: m.buy.contract_id, underlying_symbol: x.pair, contract_type: type, buy_price: amt, date_expiry: Math.floor(Date.now() / 1000) + dur });
       send({ proposal_open_contract: 1, contract_id: m.buy.contract_id, subscribe: 1 });
       log("BUY", `${x.pair} ${type} ${amt} for ${dur}s`);
@@ -513,7 +513,7 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
       );
       if (realArmed) {
         emitEv("REAL_BET_ARMED", "P0", "MG",
-          `REAL BET ARMED: ${wLim}/${wLim} virtual skips lost on ${v.pair} — next signal fires REAL ${stake().toFixed(2)} (MG0)`,
+          `REAL BET ARMED: ${wLim}/${wLim} virtual skips lost on ${v.pair} — next signal fires REAL $${stake().toFixed(2)} (MG0)`,
           { pair: v.pair, step: nextSt, waitLosses: wLim, nextStake: stake(), lossCap: lossCap() }
         );
       }
@@ -548,7 +548,7 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
       done.add(id); if (done.size > 1000) done.delete(done.values().next().value);
       locks.set(x.pair, start + Number(x.c));
       log("SIGNAL", id);
-      emitEv("SIGNAL_FIRED", "P2", "SIGNAL", `Signal fired & sent: ${x.pair} ${dir} C${x.c} R${x.r} (${stake().toFixed(2)})`, { id, pair: x.pair, dir, c: x.c, r: x.r, amt: stake(), step: sc });
+      emitEv("SIGNAL_FIRED", "P2", "SIGNAL", `Signal fired & sent: ${x.pair} ${dir} C${x.c} R${x.r} ($${stake().toFixed(2)})`, { id, pair: x.pair, dir, c: x.c, r: x.r, amt: stake(), step: sc });
     }
   }
   return {

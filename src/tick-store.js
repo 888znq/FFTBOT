@@ -134,7 +134,7 @@ function createTickStore(opts) {
       lagMs = lagMax;
       lagMax = 0;
       const rssMB = Math.round(process.memoryUsage().rss / 1048576);
-      if (lagMs >= 1500 || rssMB >= 430) {
+      if (process.uptime() >= 30 && (lagMs >= 1500 || rssMB >= 430)) {
         emitEv("SERVER_LOAD_HIGH", "P0", "SYSTEM", `Render server load high: lag=${lagMs}ms rss=${rssMB}MB cpu=${Math.round(cpuPct * 10) / 10}%`, { lagMs, rssMB, cpuPct: Math.round(cpuPct * 10) / 10 }, { dedupeKey: "srv_load", dedupeMs: 60000 });
       }
     }, 5000).unref();
