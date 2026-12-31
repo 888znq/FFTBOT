@@ -106,7 +106,8 @@ function createBackfillSlot() {
   return { fetch, close: closeWs };
 }
 
-function createBackfill({ store, marketHours, isShuttingDown }) {
+function createBackfill({ store, marketHours, isShuttingDown, eventBus }) {
+  const emitEv = (eventBus && typeof eventBus.emit === "function") ? eventBus.emit.bind(eventBus) : () => null;
   let backfillState = { active: false, pct: 100, doneChunks: 0, totalChunks: 0, currentPair: null, reason: null };
   let queuedReason = null;
   let queuedForce = null;
@@ -177,6 +178,7 @@ function createBackfill({ store, marketHours, isShuttingDown }) {
     }
     backfillState = { active: true, pct: 0, doneChunks: 0, totalChunks: queue.length, currentPair: queue[0].pair, reason };
     log("BACKFILL_START", `start (${reason}): ${queue.length} chunks (concurrency ${BACKFILL_CONCURRENCY})`);
+    emitEv("BACKFILL_START", "P2", "BACKFILL", `Backfill started (${reason}): ${queue.length} chunks`, { reason, chunks: queue.length });
     for (const p of ALL_PAIRS) store.bfPending[p] = 0;
     for (const q of queue) store.bfPending[q.pair]++;
     const closed = {};
@@ -224,6 +226,7 @@ function createBackfill({ store, marketHours, isShuttingDown }) {
     backfillSeq++;
     for (const p of ALL_PAIRS) store.bfPending[p] = 0;
     log("BACKFILL_COMPLETE", `complete (${reason}) - ${backfillState.doneChunks}/${queue.length} chunks` + (failedChunks ? ` (${failedChunks} failed)` : ""));
+    emitEv("BACKFILL_COMPLETE", failedChunks > 0 ? "P1" : "P2", "BACKFILL", `Backfill complete (${reason}): ${backfillState.doneChunks}/${queue.length} chunks${failedChunks ? " (" + failedChunks + " failed)" : ""}`, { reason, done: backfillState.doneChunks, total: queue.length, failed: failedChunks, seq: backfillSeq });
     if (queuedReason) {
       const next = queuedReason, nextForce = queuedForce, nextOnly = queuedOnly;
       queuedReason = null; queuedForce = null; queuedOnly = null;

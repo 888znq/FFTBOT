@@ -143,6 +143,7 @@ function coerceValue(field, raw) {
 
 function createSettings(ctx) {
   const log = (ctx && typeof ctx.log === "function") ? ctx.log : () => {};
+  const emitEv = (ctx && ctx.eventBus && typeof ctx.eventBus.emit === "function") ? ctx.eventBus.emit.bind(ctx.eventBus) : () => null;
   const fbUrl = (ctx && ctx.fbUrl) || FB_URL;
 
   // Per-instance schema so the pair list always matches the pairs the server really tracks.
@@ -263,10 +264,12 @@ function createSettings(ctx) {
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(6000)
     }).then(r => {
-      if (!r.ok) { log("SETTINGS", "Firebase save failed: HTTP " + r.status); retrySave(); return false; }
+      if (!r.ok) { log("SETTINGS", "Firebase save failed: HTTP " + r.status); emitEv("SETTINGS_SAVE_ERR", "P0", "SETTINGS", "Settings Firebase save failed: HTTP " + r.status, { status: r.status }, { dedupeKey: "set_fb_err", dedupeMs: 30000 }); retrySave(); return false; }
       return true;
     }).catch(e => {
-      log("SETTINGS", "Firebase save failed: " + (e && e.message ? e.message : String(e)));
+      const em = e && e.message ? e.message : String(e);
+      log("SETTINGS", "Firebase save failed: " + em);
+      emitEv("SETTINGS_SAVE_ERR", "P0", "SETTINGS", "Settings Firebase save failed: " + em, { error: em }, { dedupeKey: "set_fb_err", dedupeMs: 30000 });
       retrySave();
       return false;
     });
@@ -289,7 +292,12 @@ function createSettings(ctx) {
     version++;
     const shouldPersist = opts.persist !== false && changedKeys.some(k => schemaMap[k] && schemaMap[k].persist);
     const saved = shouldPersist ? await save() : true;
-    log("SETTINGS", (opts.source || "update") + ": " + changedKeys.map(k => k + "=" + JSON.stringify(values[k])).join(", "));
+    const srcLabel = opts.source || "update";
+    log("SETTINGS", srcLabel + ": " + changedKeys.map(k => k + "=" + JSON.stringify(values[k])).join(", "));
+    const diffObj = {};
+    for (const k of changedKeys) diffObj[k] = { from: prev[k], to: values[k] };
+    const prio = (srcLabel === "control" || srcLabel === "reset" || srcLabel === "voice") ? "P1" : "P2";
+    emitEv("SETTINGS_CHANGED", prio, "SETTINGS", `Settings changed (${srcLabel}): ${changedKeys.map(k => k + "=" + JSON.stringify(values[k])).join(", ")}`, { source: srcLabel, version, saved, diff: diffObj });
     return { ok: true, changed: v.changed, saved, settings: getValues(), version };
   }
 

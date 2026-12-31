@@ -11,7 +11,8 @@ const {
   log
 } = require("./constants");
 
-function createTickStore() {
+function createTickStore(opts) {
+  const emitEv = (opts && opts.eventBus && typeof opts.eventBus.emit === "function") ? opts.eventBus.emit.bind(opts.eventBus) : () => null;
   const SERVER_BOOT_ID = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const TICK_LOG_CAP = 65536;
   const TICK_LOG_MASK = TICK_LOG_CAP - 1;
@@ -65,8 +66,10 @@ function createTickStore() {
     }
     totalLive = totalBf = 0;
     dayStartSeq = tickSeq;
-    log("ROLLOVER", `05:30 IST rollover ${activeDayEpoch} -> ${cur}`);
+    const prevDay = activeDayEpoch;
+    log("ROLLOVER", `05:30 IST rollover ${prevDay} -> ${cur}`);
     activeDayEpoch = cur;
+    emitEv("DAY_ROLLOVER", "P1", "SYSTEM", `05:30 IST UTC day rollover (${prevDay} -> ${cur})`, { prevDay, newDay: cur });
   }
 
   function recordTick(pair, epochSec, price, src) {
@@ -130,6 +133,10 @@ function createTickStore() {
       prevAt = n;
       lagMs = lagMax;
       lagMax = 0;
+      const rssMB = Math.round(process.memoryUsage().rss / 1048576);
+      if (lagMs >= 1500 || rssMB >= 430) {
+        emitEv("SERVER_LOAD_HIGH", "P0", "SYSTEM", `Render server load high: lag=${lagMs}ms rss=${rssMB}MB cpu=${Math.round(cpuPct * 10) / 10}%`, { lagMs, rssMB, cpuPct: Math.round(cpuPct * 10) / 10 }, { dedupeKey: "srv_load", dedupeMs: 60000 });
+      }
     }, 5000).unref();
   }
 

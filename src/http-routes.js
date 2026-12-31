@@ -48,7 +48,7 @@ function readJsonBody(req) {
   });
 }
 
-function createRequestHandler({ store, marketHours, backfill, liveFeed, settings, trader, bridge, publicDir }) {
+function createRequestHandler({ store, marketHours, backfill, liveFeed, settings, trader, bridge, eventBus, publicDir }) {
   const STATIC_SCHEMA = settings.getSchema();
   const ADMIN_KEY = String(process.env.ADMIN_KEY || "");
   const PUBLIC_ROOT = path.resolve(publicDir);
@@ -79,6 +79,10 @@ function createRequestHandler({ store, marketHours, backfill, liveFeed, settings
     }
     if (action === "reset_settings") return await settings.reset({ source: "control" });
     if (action === "rescan") return { ok: true };
+    if (action === "emit_test_event") {
+      const ev = eventBus ? eventBus.emit("SYSTEM_TEST", "P1", "SYSTEM", String(body.note || "Forced SSE verification event"), { source: "control" }) : null;
+      return { ok: true, event: ev };
+    }
     return { ok: false, error: "Unknown action" };
   }
 
@@ -242,7 +246,7 @@ function createRequestHandler({ store, marketHours, backfill, liveFeed, settings
     if (req.headers.origin || req.method === "OPTIONS") {
       res.setHeader("Access-Control-Allow-Origin", "*");
       res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-      res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Api-Token, X-Admin-Key, X-Bridge-Secret");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Api-Token, X-Admin-Key, X-Bridge-Secret, Last-Event-ID");
       res.setHeader("Access-Control-Expose-Headers", "X-Day-Epoch, X-From-Index, X-To-Index, X-Pre-Length, X-Tick-Seq, X-Batch-Mode, X-Boot-Id");
       res.setHeader("Access-Control-Max-Age", "86400");
     }
@@ -292,6 +296,21 @@ function createRequestHandler({ store, marketHours, backfill, liveFeed, settings
       return;
     }
 
+    if (pathname === "/events") {
+      if (!eventBus) return sendJson(res, 503, { ok: false, error: "Event bus unavailable" });
+      eventBus.attachSse(req, res, u);
+      return;
+    }
+    if (pathname === "/events/recent") {
+      if (!eventBus) return sendJson(res, 503, { ok: false, error: "Event bus unavailable" });
+      const lim = Number(u.searchParams.get("limit") || 50);
+      const afterId = Number(u.searchParams.get("afterId") || 0);
+      const prioRaw = String(u.searchParams.get("priority") || "").trim();
+      const prios = prioRaw ? prioRaw.split(",").filter(Boolean) : null;
+      const stats = eventBus.getStats();
+      const events = eventBus.getRecent(lim, afterId, prios);
+      return sendJson(res, 200, { ok: true, bootId: stats.bootId, lastId: stats.lastId, sseClients: stats.sseClients, count: events.length, events });
+    }
     if (pathname === "/trade") return sendJson(res, 200, trader.view());
     if (pathname === "/board") return sendJson(res, 200, trader.board());
     if (pathname === "/telemetry/snapshot") {
@@ -432,6 +451,7 @@ function createRequestHandler({ store, marketHours, backfill, liveFeed, settings
         cpuPct: Math.round(store.cpuPct * 10) / 10,
         lagMs: store.lagMs,
         bridge: (typeof bridge === "function" ? bridge() : bridge) ? (typeof bridge === "function" ? bridge() : bridge).getStatus() : null,
+        eventBus: eventBus ? eventBus.getStats() : null,
         settings: settings.getValues()
       });
       return;

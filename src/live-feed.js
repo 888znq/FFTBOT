@@ -10,7 +10,8 @@ const {
   log
 } = require("./constants");
 
-function createLiveFeed({ store, marketHours, backfill, isShuttingDown }) {
+function createLiveFeed({ store, marketHours, backfill, isShuttingDown, eventBus }) {
+  const emitEv = (eventBus && typeof eventBus.emit === "function") ? eventBus.emit.bind(eventBus) : () => null;
   let liveWs = null;
   let wsConnected = false;
   let attempts = 0;
@@ -63,7 +64,9 @@ function createLiveFeed({ store, marketHours, backfill, isShuttingDown }) {
       const missedFrom = downAt;
       downAt = null;
       attempts = 0;
+      const downSec = missedFrom ? Math.max(0, nowSec() - missedFrom) : 0;
       log("DERIV_OPEN", `connected; subscribing to ${ALL_PAIRS.length} pairs`);
+      emitEv("FEED_WS_UP", isReconnect ? "P1" : "P2", "FEED", isReconnect ? `Deriv tick feed reconnected (down ${downSec}s)` : `Deriv tick feed connected (${ALL_PAIRS.length} pairs)`, { reconnected: !!isReconnect, downSec, pairs: ALL_PAIRS.length });
       subscribeAll(ws);
       pingTimer = setInterval(() => {
         if (ws.readyState === WebSocket.OPEN) {
@@ -80,7 +83,10 @@ function createLiveFeed({ store, marketHours, backfill, isShuttingDown }) {
         fxWasClosed = fxClosed;
         if (fxClosed) for (const p of ALL_PAIRS) if (isFxPair(p)) subscribed.delete(p);
         if (fxJustOpened || (ticks % 10 === 0 && subscribed.size < ALL_PAIRS.length)) subscribeAll(ws);
-        if (fxJustOpened) backfill.runBackfill("fx-open", store.activeDayEpoch, ALL_PAIRS.filter(isFxPair));
+        if (fxJustOpened) {
+          emitEv("FX_MARKET_OPEN", "P2", "FEED", "FX markets reopened; starting FX backfill", {});
+          backfill.runBackfill("fx-open", store.activeDayEpoch, ALL_PAIRS.filter(isFxPair));
+        }
       }, 30000);
       if (isReconnect) backfill.runBackfill("reconnect-recovery", missedFrom || (nowSec() - 300));
     });
@@ -100,13 +106,19 @@ function createLiveFeed({ store, marketHours, backfill, isShuttingDown }) {
         }
       } catch {}
     });
-    ws.on("error", err => log("DERIV_ERROR", err && err.message ? err.message : String(err)));
+    ws.on("error", err => {
+      const msg = err && err.message ? err.message : String(err);
+      log("DERIV_ERROR", msg);
+      emitEv("FEED_WS_ERROR", "P0", "FEED", "Deriv tick feed WS error: " + msg, { error: msg }, { dedupeKey: "feed_ws_err", dedupeMs: 15000 });
+    });
     ws.on("close", (code, reasonBuf) => {
       if (ws !== liveWs) return;
       wsConnected = false;
       clearTimers();
       if (!downAt) downAt = nowSec();
-      log("DERIV_CLOSED", `code ${code}${reasonBuf && reasonBuf.length ? " (" + reasonBuf.toString() + ")" : ""}`);
+      const reasonStr = reasonBuf && reasonBuf.length ? reasonBuf.toString() : "";
+      log("DERIV_CLOSED", `code ${code}${reasonStr ? " (" + reasonStr + ")" : ""}`);
+      emitEv("FEED_WS_DOWN", "P0", "FEED", `Deriv tick feed disconnected (code ${code}${reasonStr ? ": " + reasonStr : ""})`, { code, reason: reasonStr }, { dedupeKey: "feed_ws_down", dedupeMs: 10000 });
       scheduleReconnect(`closed with code ${code}`);
     });
   }
