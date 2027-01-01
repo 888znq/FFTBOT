@@ -10,7 +10,7 @@
 <title>FFT — WALLSPECTRUM LOCAL</title>
 <style id="appCss">
 /* Graphite theme (public/index.html). Red, green and amber status colours are unchanged. Hard-coded colours in the chart drawing code and in unreviewed parts of this file may still need recolouring. */
-:root{color-scheme:dark;--bw:1.5px;--k:#000432;--surf:#000432;--surf2:#000432;--elev:#000432;--blue:#22C55E;--up:#FFFFFF;--sig-up:#22C55E;--sig-dn:#FF3B4E;--warn:#FACC15;--bar-fill:#000432;--ac:#FFFFFF;--text:#FFFFFF;--ln:rgba(160,166,175,.16);--edge:rgba(160,166,175,.28);--pf-bg:var(--k);--pf-text:var(--text);--chart-bg:#CFFAFE;--chart-bar:#CFFAFE;--chart-text:#000432;--chart-mute:#000432;--chart-line:#000432;}
+:root{color-scheme:dark;--bw:1.5px;--k:#000432;--surf:#000432;--surf2:#000432;--elev:#000432;--blue:#22C55E;--up:#FFFFFF;--sig-up:#22C55E;--sig-dn:#FF3B4E;--warn:#FACC15;--bar-fill:#000432;--ac:#FFFFFF;--text:#FFFFFF;--ln:rgba(160,166,175,.16);--edge:rgba(160,166,175,.28);--pf-bg:var(--k);--pf-text:var(--text);--chart-bg:#000432;--chart-bar:#000432;--chart-text:#FFFFFF;--chart-mute:#FFFFFF;--chart-line:#FFFFFF;}
 html #tradePill{background-color:var(--surf2);color:var(--text);border-color:var(--edge);}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;border-width:var(--bw)!important;animation:none!important;transition:none!important;}
 html,body{height:100%;height:100dvh;background:var(--k);color:var(--pf-text);font-family:'Roboto Mono',monospace;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-font-smoothing:antialiased;}
@@ -502,9 +502,13 @@ body,
   --blue: #22C55E !important;
   --sig-up: #22C55E !important;
   --sig-dn: #FF3B4E !important;
-  --warn: #FACC15 !important;
+    --warn: #FACC15 !important;
   --tb-gold: #FACC15 !important;
-  --chart-mute: #000432 !important;
+  --chart-bg: #000432 !important;
+  --chart-bar: #000432 !important;
+  --chart-text: #FFFFFF !important;
+  --chart-mute: #FFFFFF !important;
+  --chart-line: #FFFFFF !important;
   --ln: rgba(255,255,255,.22) !important;
   --edge: rgba(255,255,255,.42) !important;
   --tb-ln: rgba(255,255,255,.22) !important;
@@ -2227,10 +2231,10 @@ if (!inChartOrTbl) return;
 tcDraw();
 }, true);
 var PRO = { follow: true, fit: false, span: 180, left: 0, yZ: 1, vel: 0, at: 0, view: null, yr: null, yk: "", sm: {}, dir: {}, hover: null, ses: "", g: null, ptr: {}, bLive: null, bSes: null, bs: "", pc: {}, plc: {}, plcN: 0 };
-var PC = (function(){var cs=getComputedStyle(document.documentElement),gv=function(k,fb){var v=(cs.getPropertyValue(k)||"").trim();return v||fb;};return {bg:gv("--chart-bg",gv("--surf","#16181B")),bar:gv("--chart-bar",gv("--k","#0E0F11")),text:gv("--chart-text",gv("--text","#E6E8EB")),mute:gv("--chart-mute","#8B97A8"),grid:gv("--ln","rgba(160,166,175,.16)"),axis:gv("--edge","rgba(160,166,175,.28)"),line:gv("--chart-line","#C026D3"),up:gv("--sig-up","#2EBD85"),dn:gv("--sig-dn","#F6616E"),gold:gv("--warn","#E5A84B"),ink:gv("--k","#0E0F11"),panel:gv("--surf2","#1D2024"),btn:gv("--elev","#2A2E33"),border:gv("--edge","rgba(160,166,175,.28)")};})();
+var PC = (function(){var cs=getComputedStyle(document.documentElement),gv=function(k,fb){var v=(cs.getPropertyValue(k)||"").trim();return v||fb;};return {bg:gv("--chart-bg",gv("--surf","#000432")),bar:gv("--chart-bar",gv("--k","#000432")),text:gv("--chart-text",gv("--text","#FFFFFF")),mute:gv("--chart-mute","#FFFFFF"),grid:gv("--ln","rgba(255,255,255,.22)"),axis:gv("--edge","rgba(255,255,255,.42)"),line:gv("--chart-line","#FFFFFF"),up:gv("--sig-up","#2EBD85"),dn:gv("--sig-dn","#F6616E"),gold:gv("--warn","#E5A84B"),ink:gv("--k","#000432"),panel:gv("--surf2","#000432"),btn:gv("--elev","#000432"),border:gv("--edge","rgba(255,255,255,.42)")};})();
 PC.panel = PC.btn = PC.bg;
 PC.ink = "#000432";
-PC.border = "rgba(0,4,50,.32)";
+PC.border = PC.axis;
 function proSet(kind) {
 PRO.follow = true; PRO.fit = kind === "session"; PRO.span = 180; PRO.yZ = 1; PRO.vel = 0; PRO.yr = null; PRO.view = null; PRO.hover = null;
 }
@@ -2366,7 +2370,7 @@ lr = pc.lr;
 sm = PRO.sm[p];
 sm = ap[lr];
 PRO.sm[p] = sm;
-sr = { p: p, ap: ap, lr: lr, sm: sm, dir: PRO.dir[p] || 1, base: pc.base, pts: pc.pts, head: lr <= tR && lr >= tL - 2, hx: null, hy: 0, ev: null, name: getPairDisplayName(p), col: focus ? PC.line : "hsl(" + Math.round((Math.max(0, all.indexOf(p)) * 137.508 + 212) % 360) + ",76%,38%)" };
+sr = { p: p, ap: ap, lr: lr, sm: sm, dir: PRO.dir[p] || 1, base: pc.base, pts: pc.pts, head: lr <= tR && lr >= tL - 2, hx: null, hy: 0, ev: null, name: getPairDisplayName(p), col: focus ? PC.line : "hsl(" + Math.round((Math.max(0, all.indexOf(p)) * 137.508 + 212) % 360) + ",76%,64%)" };
 if (pc.bMn < mn) mn = pc.bMn;
 if (pc.bMx > mx) mx = pc.bMx;
 if (sr.head) { q = sv(sr, sm); sr.ev = q; if (q < mn) mn = q; if (q > mx) mx = q; }
