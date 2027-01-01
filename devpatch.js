@@ -28,6 +28,8 @@ const vm = require('vm');
 const cp = require('child_process');
 let contextGraphMod = null;
 try { contextGraphMod = require('./context-graph'); } catch (e) { contextGraphMod = null; }
+let unifiedCodec = null;
+try { unifiedCodec = require('./unified-codec'); } catch (e) { unifiedCodec = null; }
 
 const ROOT = __dirname;
 const ENABLED = process.env.DEV_PATCH !== '0';
@@ -57,7 +59,7 @@ let GH_BRANCH = String(process.env.GH_BRANCH || 'main').trim() || 'main';
 const GH_API = String(process.env.GH_API_BASE || 'https://api.github.com').replace(/\/+$/, '');
 
 // Files the tool may never create, overwrite or delete (the recovery layer + launchers + lock file + dot dirs)
-const PROTECTED = /^(devpatch\.js|supervisor\.js|public\/dev\.html|start\.(bat|sh)|start_patcher\.bat|patcher\.py|package-lock\.json|config\.js)$|^(\.|node_modules\/|backups\/|pull_backups\/|_to_delete\/)/;
+const PROTECTED = /^(devpatch\.js|unified-codec\.js|supervisor\.js|public\/dev\.html|start\.(bat|sh)|start_patcher\.bat|patcher\.py|package-lock\.json|config\.js)$|^(\.|node_modules\/|backups\/|pull_backups\/|_to_delete\/)/;
 const TEXT_RE = /\.(js|html|json|css)$/i;
 const SKIP_DIRS = { '.git': 1, 'node_modules': 1, '.devpatch': 1, 'backups': 1, 'pull_backups': 1, '_to_delete': 1 };
 
@@ -776,7 +778,7 @@ function refProblems(ws) {
 }
 
 // ---------- dual-end parity guard: block one-sided patches on shared signal/lock/state logic ----------
-const PARITY_RE = /\b(buyTop|sellTop|buy2|sell2|lockPct|LOCK_MIN_PCT|LOCK_SLOTS|keepLock|holdMany|fillLocks|wsBuild|wsRank|wsTier|scanPairSlice|evalSignalPlan|_champPlan|renderTables|buildRowsHtml|_wsPersisted|pickTwo|syncActiveChartPairs|pollState|srvControl|handleControl|autoTick|getSnapshot|state\.lock|sc\.lock|lk\.buy|lk\.sell|peaksTableBodyRev|peaksTableBodyMom)\b|['"](REV|MOM|\/state|\/status|\/scan|\/control|\/ticks)['"]/g;
+const PARITY_RE = /\b(_lsWorkerMain|scanPair|rankByRisk|_lsRiskRank|_lsHoldRank|_lsPbRank|calcSigRisk|maxRed|hVal|lockSlots|topLock|SETTINGS_SCHEMA|buyTop|sellTop|buy2|sell2|lockPct|LOCK_MIN_PCT|LOCK_SLOTS|keepLock|holdMany|fillLocks|wsBuild|wsRank|wsTier|scanPairSlice|evalSignalPlan|_champPlan|tcPlan|_ssBounds|_ssRow|_lsSess|_isBuyDir|preRollSec|phantomGreen|renderTables|buildRowsHtml|_wsPersisted|pickTwo|syncActiveChartPairs|pollState|srvControl|handleControl|autoTick|getSnapshot|state\.lock|sc\.lock|lk\.buy|lk\.sell|peaksTableBodyRev|peaksTableBodyMom)\b|['"](REV|MOM|\/state|\/trade|\/board|\/status|\/scan|\/control|\/ticks|\/ticks-batch)['"]/g;
 
 function diffLinesText(a, b) {
   const al = normNL(a == null ? '' : a).split('\n');
@@ -1140,6 +1142,190 @@ async function applyPatch(text, opts) {
   };
 }
 
+function buildSymbolIndexApi() {
+  if (!unifiedCodec) return { ok: false, error: 'unified-codec.js unavailable' };
+  const w = scanWorkspace();
+  return unifiedCodec.buildSymbolIndex(w.ws);
+}
+
+function buildHashedSlicesApi(req) {
+  if (!unifiedCodec) return { ok: false, error: 'unified-codec.js unavailable' };
+  const w = scanWorkspace();
+  return unifiedCodec.buildHashedSlices(w.ws, req || {});
+}
+
+function unifiedErrorReport(code, msg, freshContext, failFile) {
+  let r = 'UNIFIED PATCH ERROR [' + code + ']: your last @OP patch was NOT applied and nothing was changed.\n\nError: ' + msg;
+  if (freshContext && failFile) {
+    r += '\n\nFRESH HASHED LINES FROM ' + failFile + ' (use these exact line:hash anchors):\n' + freshContext;
+  }
+  r += '\n\nResend the corrected @OP patch in ONE fenced code block ending with @END_UNIFIED (no OLD blocks needed; update both backend and frontend if shared logic changed).';
+  return r;
+}
+
+async function applyUnifiedPatch(payload) {
+  if (!unifiedCodec) return { ok: false, stage: 'rejected', reasonCode: 'NO_CODEC', error: 'unified-codec.js unavailable' };
+  payload = payload || {};
+  const opts = payload.opts || {};
+  const patchText = String(payload.patch || '');
+  const _t0 = Date.now();
+  const w = scanWorkspace();
+  const before = Object.assign({}, w.ws);
+  if (!Object.keys(before).length) return fail('No project files found.', 'WORKSPACE_EMPTY');
+
+  // Guard payload line lengths, base64 blobs, and conflict markers
+  const MAX_LINE = 3000;
+  let worst = 0;
+  patchText.split('\n').forEach(function (l) { if (l.length > worst) worst = l.length; });
+  if (worst > MAX_LINE || /base64,[A-Za-z0-9+\/=]{2000,}/.test(patchText)) {
+    const em = 'Unified patch blocked: line exceeds ' + MAX_LINE + ' chars or contains base64 blob.';
+    return { ok: false, stage: 'rejected', reasonCode: 'BLOCKED_PAYLOAD', reverted: true, error: em, report: unifiedErrorReport('BLOCKED_PAYLOAD', em) };
+  }
+  if (/^(?:<<<<<<< |=======$|>>>>>>> )/m.test(patchText)) {
+    const em = 'Unified patch contains git merge-conflict markers.';
+    return { ok: false, stage: 'rejected', reasonCode: 'CONFLICT_MARKER', reverted: true, error: em, report: unifiedErrorReport('CONFLICT_MARKER', em) };
+  }
+
+  const res = unifiedCodec.applyUnifiedOpsToWorkspace(before, patchText, opts);
+  if (!res.ok) {
+    dlog('UNIFIED', 'REJECTED [' + res.code + ']: ' + res.error);
+    return {
+      ok: false,
+      stage: 'rejected',
+      reasonCode: res.code || 'UNIFIED_ERROR',
+      reverted: true,
+      error: res.error,
+      report: unifiedErrorReport(res.code || 'UNIFIED_ERROR', res.error, res.freshContext, res.failFile)
+    };
+  }
+
+  const changed = res.changed || [];
+  if (!changed.length) {
+    return { ok: false, stage: 'noop', reasonCode: 'NOOP', reverted: true, noop: true, error: 'Unified patch changed nothing.' };
+  }
+  for (let i = 0; i < changed.length; i++) {
+    const f = changed[i];
+    if (PROTECTED.test(f) || !safeRel(f)) {
+      const em = f + ' is protected or outside the project.';
+      return { ok: false, stage: 'rejected', reasonCode: 'PROTECTED', reverted: true, error: em, report: unifiedErrorReport('PROTECTED', em) };
+    }
+  }
+
+  const nextWs = res.nextWs;
+  const bMap = {}, aMap = {};
+  changed.forEach(function (f) { bMap[f] = (f in before) ? before[f] : null; aMap[f] = (f in nextWs) ? nextWs[f] : null; });
+
+  const parity = parityProblem(bMap, aMap, changed);
+  if (parity) {
+    return { ok: false, stage: 'rejected', reasonCode: 'PARITY_GUARD', reverted: true, error: parity, report: unifiedErrorReport('PARITY_GUARD', parity) };
+  }
+  const guard = guardChanges(bMap, aMap);
+  if (guard) {
+    return { ok: false, stage: 'rejected', reasonCode: 'SYNTAX_GUARD', reverted: true, error: guard, report: unifiedErrorReport('SYNTAX_GUARD', guard) };
+  }
+  if (changed.some(function (f) { return /\.js$/i.test(f) && f.indexOf('public/') !== 0; })) {
+    const wasRef = {};
+    refProblems(before).forEach(function (x) { wasRef[x] = 1; });
+    const badRef = refProblems(nextWs).filter(function (x) { return !wasRef[x]; });
+    if (badRef.length) {
+      const em = 'REFERENCE CHECK: ' + badRef.join('; ');
+      return { ok: false, stage: 'rejected', reasonCode: 'REF_GUARD', reverted: true, error: em, report: unifiedErrorReport('REF_GUARD', em) };
+    }
+  }
+  if (changed.some(isServerSide)) {
+    const cgCheck = getGraphInstance(false);
+    if (cgCheck) {
+      const cRes = cgCheck.checkContractIntegrity(cgCheck.discovery.selfLabel, aMap);
+      if (!cRes.ok && cRes.violations && cRes.violations.length) {
+        const em = 'CONTRACT INTEGRITY GATE: ' + cRes.violations.map(function (v) { return v.reason; }).join('; ');
+        return { ok: false, stage: 'rejected', reasonCode: 'CONTRACT_INTEGRITY', reverted: true, error: em, report: unifiedErrorReport('CONTRACT_INTEGRITY', em) };
+      }
+    }
+    dlog('CANARY', 'booting unified-patched server on a scratch port...');
+    const c = await bootCanary(nextWs);
+    if (c) {
+      return { ok: false, stage: 'rejected', reasonCode: 'BOOT_CANARY', reverted: true, error: c, report: unifiedErrorReport('BOOT_CANARY', c) };
+    }
+    dlog('CANARY', 'passed');
+  }
+
+  // Transactional atomic write + SHA-256 verification
+  const snaps = [];
+  const files = {};
+  changed.forEach(function (f) {
+    const oldRaw = readRaw(f);
+    snaps.push({ file: f, existed: oldRaw !== null, raw: oldRaw });
+    files[f] = { b: oldRaw ? putBlob(oldRaw) : null, a: null };
+  });
+
+  try {
+    changed.forEach(function (f) {
+      const data = writeAtomic(f, aMap[f], !!w.crlf[f]);
+      const expectedSha = putBlob(data);
+      const verifyRaw = readRaw(f);
+      if (!verifyRaw || sha(verifyRaw) !== expectedSha) {
+        throw new Error('Post-write checksum mismatch on ' + f);
+      }
+      files[f].a = expectedSha;
+    });
+  } catch (writeErr) {
+    restoreSnapshots(snaps);
+    const em = 'Disk write/verification failed (' + writeErr.message + '). Reverted all files.';
+    return { ok: false, stage: 'rejected', reasonCode: 'WRITE_REVERTED', reverted: true, error: em, report: unifiedErrorReport('WRITE_REVERTED', em) };
+  }
+
+  const label = changed.map(function (f) { return devDescribe(f, before[f] == null ? null : before[f], nextWs[f]); }).join(' | ');
+  const entry = { id: crypto.randomBytes(5).toString('hex'), t: Date.now(), label: label, files: files };
+  hist.undo.push(entry);
+  hist.redo = [];
+  histSave();
+  dlog('UNIFIED', 'OK ' + res.opCount + ' op(s) [' + (Date.now() - _t0) + 'ms]: ' + label);
+  setImmediate(function () { try { const _cg = getGraphInstance(false); if (_cg) _cg.build(false); } catch (e) {} });
+
+  const wantAutoPush = AUTO_PUSH && opts.autoPush !== false && ghReady();
+  let pushRes = null;
+  if (wantAutoPush) {
+    try {
+      pushRes = await pushToGitHub();
+    } catch (pe) {
+      if (pe && pe.code === 'SYNTAX_PREPUSH') {
+        restoreSnapshots(snaps);
+        hist.undo = hist.undo.filter(function (e) { return e.id !== entry.id; });
+        histSave();
+        const em = 'Pre-push syntax check failed (' + pe.message + '). Reverted locally.';
+        return { ok: false, stage: 'rejected', reasonCode: 'PREPUSH_REVERTED', reverted: true, error: em, report: unifiedErrorReport('PREPUSH_REVERTED', em) };
+      }
+      dlog('PUSH', 'AUTO-PUSH FAILED: ' + ((pe && pe.message) || pe));
+      pushRes = { ok: false, error: String((pe && pe.message) || pe) };
+    }
+  }
+
+  const pushedOk = !!(pushRes && pushRes.ok);
+  const next = afterChange(changed, entry.id, pushedOk);
+  emitBridge('patch_applied', {
+    entry: entry.id,
+    label: label,
+    changed: changed,
+    kind: next.kind,
+    pushed: pushedOk,
+    sha: pushRes && pushRes.sha ? pushRes.sha : null,
+    redeploy: !!(pushedOk && ON_RENDER)
+  });
+  return {
+    ok: true,
+    stage: wantAutoPush ? (pushedOk ? 'pushed' : 'push_failed') : 'patched',
+    changed: changed,
+    mirroredHtml: !!res.mirroredHtml,
+    syncTouched: res.syncTouched || [],
+    label: label,
+    kind: next.kind,
+    note: next.note,
+    entry: entry.id,
+    autoPush: wantAutoPush,
+    push: pushRes
+  };
+}
+
 async function stepHistory(mode, force) {
   const from = mode === 'undo' ? hist.undo : hist.redo;
   const to = mode === 'undo' ? hist.redo : hist.undo;
@@ -1383,7 +1569,7 @@ async function gh(method, p, body) {
   return data;
 }
 function blobSha(buf) { return crypto.createHash('sha1').update(Buffer.concat([Buffer.from('blob ' + buf.length + '\0'), buf])).digest('hex'); }
-const PUSH_BASE = ['server.js', 'engine.js', 'autotrade.js', 'settings.js', 'botsettings.js', 'package.json', 'package-lock.json', 'public/index.html', 'public/dev.html', 'public/js/bridge-client.js', 'src/ws-bridge.js', 'context-graph.js', 'devpatch.js', 'supervisor.js', 'start.bat', 'start.sh', 'README.md', 'DEVPATCH.md', '.gitignore'];
+const PUSH_BASE = ['server.js', 'engine.js', 'autotrade.js', 'settings.js', 'botsettings.js', 'package.json', 'package-lock.json', 'index.html', 'public/index.html', 'public/dev.html', 'public/js/bridge-client.js', 'src/ws-bridge.js', 'context-graph.js', 'unified-codec.js', 'devpatch.js', 'supervisor.js', 'start.bat', 'start.sh', 'README.md', 'DEVPATCH.md', '.gitignore'];
 
 async function pushToGitHub() {
   if (!ghReady()) await syncKeysFromFirebase();
@@ -1854,7 +2040,10 @@ function makeHandler(SECRET) {
     payload: async function (b) { return makePayload(String(b.instruction || '').trim(), b.flags, b.errors); },
     classify: async function (b) { return Object.assign({ ok: true }, classify(b.text)); },
     errreport: async function (b) { return runtimeReport(b.errors); },
+    'symbol-index': async function () { return buildSymbolIndexApi(); },
+    'hash-slice': async function (b) { return buildHashedSlicesApi(b); },
     apply: async function (b) { return applyPatch(b.patch, b.opts); },
+    'apply-unified': async function (b) { return applyUnifiedPatch(b); },
     'apply-structured': async function (b) { return applyStructuredEdits(b); },
     undo: async function (b) { return stepHistory('undo', !!b.force); },
     redo: async function (b) { return stepHistory('redo', !!b.force); },
@@ -1870,7 +2059,7 @@ function makeHandler(SECRET) {
     stable: async function (b) { return stableAction(String(b.action || '')); },
     ackerror: async function () { try { fs.unlinkSync(LAST_ERR); } catch (e) { /* ignore */ } return { ok: true }; }
   };
-  const locked = { apply: 1, 'apply-structured': 1, undo: 1, redo: 1, push: 1, stable: 1, keys: 1 };
+  const locked = { apply: 1, 'apply-unified': 1, 'apply-structured': 1, undo: 1, redo: 1, push: 1, stable: 1, keys: 1 };
   return function handle(req, res, pathname) {
     if (!ENABLED) return false;
     if (!ALLOW_REMOTE && !loopback(req)) return false;
@@ -2027,6 +2216,6 @@ function attach(httpMod) {
 module.exports = {
   attach: attach,
   handle: function (req, res, pathname) { return handle(req, res, pathname); },
-  _test: { parseAllBlocks: parseAllBlocks, scanWorkspace: scanWorkspace, selectFilesForPrompt: selectFilesForPrompt, makePayload: makePayload, syntaxProblem: syntaxProblem, parityProblem: parityProblem, classify: classify, bootCanary: bootCanary, applyPatch: applyPatch, applyStructuredEdits: applyStructuredEdits, getGraphInstance: getGraphInstance }
+  _test: { parseAllBlocks: parseAllBlocks, scanWorkspace: scanWorkspace, selectFilesForPrompt: selectFilesForPrompt, makePayload: makePayload, syntaxProblem: syntaxProblem, parityProblem: parityProblem, classify: classify, bootCanary: bootCanary, applyPatch: applyPatch, applyUnifiedPatch: applyUnifiedPatch, buildSymbolIndexApi: buildSymbolIndexApi, buildHashedSlicesApi: buildHashedSlicesApi, applyStructuredEdits: applyStructuredEdits, getGraphInstance: getGraphInstance }
 };
 // ===== END OF PART 2 (devpatch_part2.js) =====
