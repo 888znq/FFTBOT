@@ -3828,11 +3828,13 @@ body += '<div class="mgLn' + state + (i === at ? " now" : "") + '"><span>' + ski
 }
 var ico = function (t, d) { return '<svg class="mgIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>' + t + '</title>' + d + '</svg>'; };
 var icoSteps = ico("STEPS", '<path d="M7 2v20M17 2v20M7 6h10M7 10h10M7 14h10M7 18h10"/>');
-var icoNeed = ico("MONEY NEEDED", '<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M4 13c0 4.5 3.5 8 8 8s8-3.5 8-8"/>');
-var icoProfit = ico("PROFIT", '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>');
+var icoAnchor = ico("MONEY NEEDED", '<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 11h8M4 13c0 4.5 3.5 8 8 8s8-3.5 8-8"/>');
+var icoStar = ico("PROFIT", '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>');
+var icoNeed = icoAnchor, icoProfit = icoStar;
 var stInfo = sk || dayStreaks();
 var streakHtml = '<div class="mgStreaks" title="Today Max Streaks — Green: ' + stInfo.maxG + ' | Red: ' + stInfo.maxR + '"><span class="mgStLbl">MAX</span><span class="mgSt g">G' + stInfo.maxG + '</span><span class="mgSt r">R' + stInfo.maxR + '</span></div>';
-var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div>' + streakHtml + '</div>' +
+var hdIco = function (svg) { return '<span style="display:inline-flex;flex:0 0 14px;width:14px;height:14px;margin:0 2px">' + svg + '</span>'; };
+var html = '<div class="mgTop"><div class="mgDots">' + dots + '</div>' + hdIco(icoAnchor) + hdIco(icoStar) + streakHtml + '</div>' +
 '<div class="mgSheet">' + body + '<div class="mgHd">' +
 field(icoSteps, "mgSteps", "key", steps, String(steps)) +
 field("", "mgMult", "key", mult, (+mult).toFixed(2) + "\u00D7") +
