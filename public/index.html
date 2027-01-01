@@ -4965,23 +4965,25 @@ if (o) o.style.display = "none";
     }
     var mrVal = function (x) { return (typeof x.maxRed === "number" && isFinite(x.maxRed)) ? x.maxRed : 1e9; };
     var hvVal = function (x) { return (typeof x.hVal === "number" && isFinite(x.hVal)) ? x.hVal : -1; };
-    var items = cells.map(function (c, i) {
+        var items = cells.map(function (c, i) {
       var stats = { maxRed: null, hVal: null };
       try { stats = calcMaxRed(c, nowSec, dayStart, samplePairs, drawBufs) || stats; } catch (e) {}
       return { c: c, maxRed: stats.maxRed, hVal: stats.hVal, i: i };
     });
-        items.sort(function (a, b) {
+    items.sort(function (a, b) {
       return (mrVal(a) - mrVal(b)) || (hvVal(b) - hvVal(a)) || _lsPbRank(a.c, b.c) || (a.i - b.i);
     });
     var topAuto = null;
     for (var ti = 0; ti < items.length; ti++) {
       if (items[ti].c.state !== "OFF") { topAuto = items[ti].c; break; }
     }
-    var activeKing = k || topAuto;
+    var activeKing = topAuto || (items.length ? items[0].c : null);
     items.forEach(function (item) {
       var c = item.c;
-      var shown = !!activeKing && activeKing.pair === c.pair && activeKing.type === c.type && activeKing.col === c.col;
-      var renderCell = (shown && c.state !== "LOCK") ? Object.assign({}, c, { state: "LOCK" }) : c;
+      var shown = !!activeKing && activeKing === c;
+      var renderCell = shown
+        ? (c.state === "LOCK" ? c : Object.assign({}, c, { state: "LOCK" }))
+        : (c.state === "LOCK" ? Object.assign({}, c, { state: "OK" }) : c);
       html += rowHtml(renderCell, shown, now, lag, item.maxRed, item.hVal);
       if (shown) {
         var rLbl = item.maxRed === null ? "R-" : ("R" + item.maxRed);

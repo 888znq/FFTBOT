@@ -230,60 +230,39 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
       x.hVal = st.hVal;
     }
   }
-  // Automatically select and lock the top-most sorted signal (lowest R-value, highest H-value) as the active king signal.
+    // Strictly bind and lock the absolute top-most sorted signal (lowest R-value, highest H-value) as the active king signal, overriding any residual state.
   function lockSlots(day, now, sess, d, opt) {
     const pool = res && Array.isArray(res.cand) ? res.cand : [];
     const okPairs = Array.isArray(cfg().pairs) ? cfg().pairs : [];
-    if (topLock && okPairs.length && !okPairs.includes(topLock.pair)) topLock = null;
+    if (d) {
+      for (let i = 0; i < pool.length; i++) {
+        const x = pool[i];
+        if (x && (typeof x.maxRed !== "number" || typeof x.hVal !== "number")) {
+          const st = calcSigRisk(x, d, now, opt);
+          x.maxRed = st.maxRed;
+          x.hVal = st.hVal;
+        }
+      }
+    }
     const ranked = pool
       .filter(x => x && x.pair && Number(x.c) > 0 && (!okPairs.length || okPairs.includes(x.pair)))
       .sort(rankByRisk);
     const best = ranked.length ? ranked[0] : null;
-    if (topLock) {
-      const fresh = pool.find(x => sameSig(x, topLock));
-      if (fresh) {
-        topLock = Object.assign({}, topLock, {
-          c1: fresh.c1, c2: fresh.c2, pct: fresh.pct, sc: fresh.sc,
-          maxRed: fresh.maxRed, hVal: fresh.hVal,
-          first: topLock.first || fresh.first || fresh.fs || now,
-          sess: sess !== undefined ? sess : (fresh.sess !== undefined ? fresh.sess : topLock.sess),
-          locked: true, permLock: true
-        });
-      } else {
-        if (d) {
-          const stTop = calcSigRisk(topLock, d, now, opt);
-          topLock.maxRed = stTop.maxRed;
-          topLock.hVal = stTop.hVal;
-        }
-        if (sess !== undefined && topLock.sess !== sess) {
-          topLock = Object.assign({}, topLock, { sess, locked: true, permLock: true });
-        }
-      }
-      const plTop = ctx._champPlan(topLock);
-      if (freshFire(plTop, day, now)) topLock.until = day + plTop.idx + Number(topLock.c);
-      else if (topLock.until && now >= topLock.until && !busy.has(topLock.pair) && !open(topLock.pair) && !virtOpen(topLock.pair)) delete topLock.until;
-      const topBusy = inFlight() || (topLock.until && now < topLock.until) || busy.has(topLock.pair) || open(topLock.pair) || virtOpen(topLock.pair) || keepPinned(topLock);
-      if (best && !sameSig(best, topLock) && !topBusy) {
-        const plBest = ctx._champPlan(best);
-        const firedBest = freshFire(plBest, day, now);
-        topLock = Object.assign({}, best, {
-          first: best.first || best.fs || now,
-          since: now,
-          sess: sess !== undefined ? sess : best.sess,
-          locked: true,
-          permLock: true
-        }, firedBest ? { until: day + plBest.idx + Number(best.c) } : null);
-      }
-    } else if (best) {
+    if (best) {
+      const same = sameSig(best, topLock);
       const plBest = ctx._champPlan(best);
       const firedBest = freshFire(plBest, day, now);
+      const prevUntil = same && topLock && topLock.until && now < topLock.until ? topLock.until : 0;
+      const nextUntil = firedBest ? (day + plBest.idx + Number(best.c)) : prevUntil;
       topLock = Object.assign({}, best, {
-        first: best.first || best.fs || now,
-        since: now,
+        first: (same && topLock && topLock.first) ? topLock.first : (best.first || best.fs || now),
+        since: (same && topLock && topLock.since) ? topLock.since : now,
         sess: sess !== undefined ? sess : best.sess,
         locked: true,
         permLock: true
-      }, firedBest ? { until: day + plBest.idx + Number(best.c) } : null);
+      }, nextUntil ? { until: nextUntil } : null);
+    } else {
+      topLock = null;
     }
     slots.clear();
     if (topLock) slots.set(kindOf(topLock), topLock);
