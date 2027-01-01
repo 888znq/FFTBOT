@@ -132,10 +132,10 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
   const virtOpen = p => vpend.some(v => v.pair === p);
   const inFlight = () => busy.size > 0 || vpend.length > 0 || today().some(t => t.status === "OPEN" && Date.now() / 1000 < t.exp + inFlightExpSec());
   const open = p => today().some(t => t.sym === p && t.status === "OPEN" && Date.now() / 1000 < t.exp + 30);
-    const lowPay = x => { const q = pays.get(x.pair); return !!q && Date.now() - q.at < lowPayWinMs() && q.type === (ctx._isBuyDir(x) ? "CALL" : "PUT") && q.pct !== null && q.pct < minPay(); };
+        const lowPay = x => { const q = pays.get(x.pair); return !!q && Date.now() - q.at < lowPayWinMs() && q.type === (ctx._isBuyDir(x) ? "CALL" : "PUT") && q.pct !== null && q.pct < minPay(); };
   const mrOf = x => (x && typeof x.maxRed === "number" && Number.isFinite(x.maxRed)) ? x.maxRed : 1e9;
   const hvOf = x => (x && typeof x.hVal === "number" && Number.isFinite(x.hVal)) ? x.hVal : -1;
-  const rankByRisk = (a, b) => (mrOf(a) - mrOf(b)) || (hvOf(b) - hvOf(a)) || ctx._lsPbRank(a, b);
+  const rankByRisk = (a, b) => (mrOf(a) - mrOf(b)) || (hvOf(b) - hvOf(a)) || ((Number(a && a.c) || 0) - (Number(b && b.c) || 0)) || ((Number(a && a.r) || 0) - (Number(b && b.r) || 0)) || String((a && a.pair) || "").localeCompare(String((b && b.pair) || "")) || String((a && a.type) || "").localeCompare(String((b && b.type) || "")) || String((a && a.col) || "").localeCompare(String((b && b.col) || ""));
   const heldSlots = () => [...slots.values()].sort(rankByRisk);
   const kindOf = x => x.type + (x.col === "G" ? "-GREEN" : "-RED");
   const freshFire = (pl, day, now) => !!pl && pl.kind === "FIRED" && now - (day + pl.idx) <= maxAgeSec();
@@ -685,10 +685,10 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
             maxRed: typeof x.maxRed === "number" ? x.maxRed : null,
             hVal: typeof x.hVal === "number" ? x.hVal : null,
             eta: fired ? 0 : (fut ? Math.max(0, d.day + pl.idx - now) : null) };
-          cells.push(cell);
+                    cells.push(cell);
           if (state === "OK" || state === "LOCK") eligible.push({ cell, x });
         }
-                eligible.sort((a, b) => (!!(b.x && b.x.permLock) - !!(a.x && a.x.permLock)) || rankByRisk(a.x, b.x));
+                eligible.sort((a, b) => rankByRisk(a.x, b.x));
         if (eligible[0]) eligible[0].cell.best = true;
       }
       const top = held[0];
