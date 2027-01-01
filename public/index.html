@@ -1345,12 +1345,8 @@ var w = ssMin > 0 ? ssMin : 1440, n = Math.max(1, Math.round(1440 / w)), ss = Ma
 if (sess < 1 || sess > n) return { a: 0, b: 86401, n: n };
 return { a: (sess - 1) * ss, b: sess === n ? 86401 : sess * ss + 1, n: n };
 }
-function pctOf(x) { return +(x && x.pct) || 0; }
-function scoreOf(x) { return (x && typeof x.sc === "number" && isFinite(x.sc)) ? x.sc : pctOf(x); }
 function mrOf(x) { return (x && x.maxRed !== null && x.maxRed !== undefined && x.maxRed !== "" && typeof x.maxRed !== "boolean" && isFinite(Number(x.maxRed))) ? Number(x.maxRed) : 1e9; }
 function hvOf(x) { return (x && x.hVal !== null && x.hVal !== undefined && x.hVal !== "" && typeof x.hVal !== "boolean" && isFinite(Number(x.hVal))) ? Number(x.hVal) : -1e9; }
-function c2Of(x) { return x.type === "MOM" ? Math.max(0, (+x.c1 || 0) - (+x.c2 || 0)) : (+x.c2 || 0); }
-function firstOf(x) { return (x && (x.first || x.fs)) ? (x.first || x.fs) : Number.MAX_SAFE_INTEGER; }
 function skey(x) { return x.pair + "|" + x.c + "|" + x.r + "|" + x.s1 + "|" + x.col + "|" + x.type + "|S" + (x.sess || 0); }
 function wilsonLB(w, n) {
 if (n <= 0) return 0;
@@ -1358,14 +1354,13 @@ var p = w / n, z = 1.645, z2 = z * z;
 return Math.round(((p + z2 / (2 * n) - z * Math.sqrt((p * (1 - p) + z2 / (4 * n)) / n)) / (1 + z2 / n)) * 10000) / 100;
 }
 function rankLim(a, b) {
-return (mrOf(a) - mrOf(b)) || (hvOf(b) - hvOf(a)) || (scoreOf(b) - scoreOf(a)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (firstOf(a) - firstOf(b)) || ((+a.c || 0) - (+b.c || 0)) || ((+a.r || 0) - (+b.r || 0)) || String(a.pair || "").localeCompare(String(b.pair || "")) || String(a.type || "").localeCompare(String(b.type || "")) || String(a.col || "").localeCompare(String(b.col || ""));
+return (mrOf(a) - mrOf(b)) || (hvOf(b) - hvOf(a)) || String(a.pair || "").localeCompare(String(b.pair || "")) || String(a.type || "").localeCompare(String(b.type || "")) || String(a.col || "").localeCompare(String(b.col || "")) || ((+a.c || 0) - (+b.c || 0)) || ((+a.r || 0) - (+b.r || 0));
 }
 function rankHold(a, b) {
 return rankLim(a, b);
 }
-function sinceOf(x) { var h = bestSince[skey(x)]; return h === undefined ? Number.MAX_SAFE_INTEGER : h; }
 function rankPair(a, b) {
-return (mrOf(a) - mrOf(b)) || (hvOf(b) - hvOf(a)) || (scoreOf(b) - scoreOf(a)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (sinceOf(a) - sinceOf(b)) || rankLim(a, b);
+return rankLim(a, b);
 }
 function scanPair(pair, dayArr, dayOff, preArr, dayEpoch, minC, maxC, ssMin, sess, r0Only, pt, hold, opt) {
 opt = opt || {};
@@ -1383,7 +1378,7 @@ var copyLen = Math.min(SB.b, dayEnd) - SB.a, baseOff = SB.a - dayOff, lastNe = c
 while (lastNe >= 0 && dayArr[baseOff + lastNe] === -1.0) lastNe--;
 if (lastNe < 0) return;
 var validLen = lastNe + 1, baseTs = dayEpoch + SB.a, preLen = preArr ? preArr.length : 0;
-var c, i, r, ci, p, prevP, pi, absPrev, pk, col, row, nc, ns, s, c1, c2, cc, fs, lv, q, fl, loopEnd, xArr, fArr, idx;
+var c, i, r, ci, p, prevP, pi, absPrev, pk, col, row, nc, ns, s, c1, c2, cc, fs, lv, fl, loopEnd, xArr, fArr, idx;
 var rowColor = new Int8Array(maxC), rowStreak = new Int16Array(maxC), rowCol = new Int32Array(maxC);
 var xG = new Int32Array((lvMax + 2) * maxC), xR = new Int32Array((lvMax + 2) * maxC);
 var fG = new Float64Array((lvMax + 2) * maxC), fR = new Float64Array((lvMax + 2) * maxC);
@@ -1415,24 +1410,18 @@ if (cv > mmM[ix]) { mmM[ix] = cv; mmH[ix] = 0; }
 }
 }
 }
-function canBeat(cur, mr, hv, sc, loss) {
+function canBeat(cur, mr, hv) {
 if (!cur) return true;
 var cmr = mrOf(cur);
 if (mr !== cmr) return mr < cmr;
 var chv = hvOf(cur);
 if (hv !== chv) return hv > chv;
-var cp = scoreOf(cur);
-if (sc !== cp) return sc > cp;
-var cc1 = +cur.c1 || 0;
-if (c1 !== cc1) return c1 > cc1;
-var cl = c2Of(cur);
-if (loss !== cl) return loss < cl;
 return true;
 }
-function cons(type, pct, loss, sc, mr, hv) {
+function cons(type, pct, sc, mr, hv) {
 if (pct < minPct) return;
 var k = type + "|" + cc, tb = pt[k], pb = hold.v, o;
-if (!canBeat(tb, mr, hv, sc, loss) && !canBeat(pb, mr, hv, sc, loss)) return;
+if (!canBeat(tb, mr, hv) && !canBeat(pb, mr, hv)) return;
 o = { pair: pair, c: c, r: r, s1: lv, s2: lv + 1, c1: c1, c2: c2, pct: pct, sc: sc, maxRed: mr, hVal: hv, col: cc, type: type, sess: sess, fs: fs };
 if (!tb || rankHold(o, tb) < 0) pt[k] = o;
 if (!pb || rankPair(o, pb) < 0) hold.v = o;
@@ -1503,8 +1492,8 @@ var revMr = (ci === 0 ? gRevMax : rRevMax)[idx];
 var revHv = revMr === 0 ? c1 : (ci === 0 ? gRevRec : rRevRec)[idx];
 var momMr = (ci === 0 ? gMomMax : rMomMax)[idx];
 var momHv = momMr === 0 ? c1 : (ci === 0 ? gMomRec : rMomRec)[idx];
-if (sigDir !== "MOM") cons("REV", revPct, c2, revSc, revMr, revHv);
-if (sigDir !== "REV") cons("MOM", momPct, c1 > c2 ? c1 - c2 : 0, momSc, momMr, momHv);
+if (sigDir !== "MOM") cons("REV", revPct, revSc, revMr, revHv);
+if (sigDir !== "REV") cons("MOM", momPct, momSc, momMr, momHv);
 }
 }
 }
@@ -1643,12 +1632,7 @@ if (am !== bm) return am - bm;
 var ah = (a && a.hVal !== null && a.hVal !== undefined && a.hVal !== "" && typeof a.hVal !== "boolean" && isFinite(Number(a.hVal))) ? Number(a.hVal) : -1e9;
 var bh = (b && b.hVal !== null && b.hVal !== undefined && b.hVal !== "" && typeof b.hVal !== "boolean" && isFinite(Number(b.hVal))) ? Number(b.hVal) : -1e9;
 if (ah !== bh) return bh - ah;
-var pa = (a && typeof a.sc === "number" && isFinite(a.sc)) ? a.sc : (+(a && a.pct) || 0);
-var pb = (b && typeof b.sc === "number" && isFinite(b.sc)) ? b.sc : (+(b && b.pct) || 0);
-if (pa !== pb) return pb - pa;
-var fa = (a && (a.first || a.fs)) ? (a.first || a.fs) : Number.MAX_SAFE_INTEGER;
-var fb = (b && (b.first || b.fs)) ? (b.first || b.fs) : Number.MAX_SAFE_INTEGER;
-return ((+(b && b.c1) || 0) - (+(a && a.c1) || 0)) || (_lsPbLoss(a) - _lsPbLoss(b)) || (fa - fb) || ((+(a && a.c) || 0) - (+(b && b.c) || 0)) || ((+(a && a.r) || 0) - (+(b && b.r) || 0)) || String((a && a.pair) || "").localeCompare(String((b && b.pair) || "")) || String((a && a.type) || "").localeCompare(String((b && b.type) || "")) || String((a && a.col) || "").localeCompare(String((b && b.col) || ""));
+return String((a && a.pair) || "").localeCompare(String((b && b.pair) || "")) || String((a && a.type) || "").localeCompare(String((b && b.type) || "")) || String((a && a.col) || "").localeCompare(String((b && b.col) || "")) || ((+(a && a.c) || 0) - (+(b && b.c) || 0)) || ((+(a && a.r) || 0) - (+(b && b.r) || 0));
 }
 function _lsPbRank(a, b) {
 return _lsRiskRank(a, b);
@@ -4565,7 +4549,7 @@ if (o) o.style.display = "none";
 <script id="fft-board-js">
 (function () {
   "use strict";
-  var ov = null, list = null, rows = null, info = null, sortBtn = null, timer = 0, waiting = false, byRank = false, blink = false, last = null;
+  var ov = null, list = null, rows = null, info = null, timer = 0, waiting = false, blink = false, last = null;
   var css = "#fbOv{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483646;display:none;flex-direction:column;background:var(--k,#000432);color:#F1F5F9;font-family:'Roboto Mono',monospace;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);}" +
     "#fbOv.open{display:flex;}" +
     "#fbOv .fbHead{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:4px 6px;background:#0B112B;}" +
@@ -4575,8 +4559,6 @@ if (o) o.style.display = "none";
     "#fbOv .fbX{border-color:#FF4D5E;background:rgba(255,77,94,.25);}" +
     "#fbOv .fbList{flex:1 1 0;min-height:0;overflow-y:auto;}" +
     "#fbOv .fbFoot{flex:0 0 auto;font-size:8px;color:#94A3B8;padding:2px 6px 4px;line-height:1.4;}" +
-    "#fbRows tr[data-dim]>td{opacity:.42;}" +
-    "#fbRows tr.fbGap>td{height:5px;padding:0;border:none;background:transparent!important;box-shadow:none!important;}" +
     "#fbRows tr.highlight-gem>td.fbMr{text-align:center!important;padding:0 3px 0 2px!important;white-space:nowrap!important;overflow:visible!important;}" +
     "#fbRows .fbMrWrap{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:1px;vertical-align:middle;}" +
     "#fbRows .fbMrTag{display:inline-block;padding:0 4px;border-radius:3px;font-size:8.5px;font-weight:700;line-height:11px;letter-spacing:0;background:rgba(0,4,50,.82);border:1px solid rgba(255,255,255,.35);color:#FFFFFF;vertical-align:middle;}" +
@@ -4659,22 +4641,14 @@ if (o) o.style.display = "none";
     document.head.appendChild(st);
     ov = document.createElement("div");
     ov.id = "fbOv";
-    ov.innerHTML = '<div class="fbHead"><div class="fbTitle">ALL SIGNALS (4 PER PAIR)<small></small></div>' +
-      '<button type="button" class="fbBtn fbSort">BY PAIR</button>' +
+    ov.innerHTML = '<div class="fbHead"><div class="fbTitle">ALL SIGNALS (LEAST R \u2191 MOST H \u2193)<small></small></div>' +
       '<button type="button" class="fbBtn fbX" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>' +
       '<div class="fbList"><table><tbody id="fbRows"></tbody></table></div>' +
-      '<div class="fbFoot">STAR = best of pair, LOCK = active king, outlined = king, faded = off/low-payout, R# = max red, H# = recoveries at R#.</div>';
+      '<div class="fbFoot">Sorted strictly by least R (max red) & most H (recoveries). Row #1 is always locked for trade.</div>';
     document.body.appendChild(ov);
     list = ov.querySelector(".fbList");
     rows = ov.querySelector("#fbRows");
     info = ov.querySelector(".fbTitle small");
-    sortBtn = ov.querySelector(".fbSort");
-    sortBtn.addEventListener("click", function () {
-      byRank = !byRank;
-      sortBtn.textContent = byRank ? "BY RANK" : "BY PAIR";
-      if (last) draw(last);
-      list.scrollTop = 0;
-    });
     ov.querySelector(".fbX").addEventListener("click", close);
     ov.addEventListener("click", function (ev) { ev.stopPropagation(); });
   }
@@ -4705,46 +4679,27 @@ if (o) o.style.display = "none";
     var hTxt = hVal === null ? "H-" : ("H" + hVal);
     var mrTitle = maxRed === null
       ? "Max consecutive losses unavailable"
-      : ("Max red: R" + maxRed + " | Recoveries at R" + maxRed + ": " + (hVal === null ? "N/A" : hVal) + " | State: " + (c.state || "OK"));
+      : ("Max red: R" + maxRed + " | Recoveries at R" + maxRed + ": " + (hVal === null ? "N/A" : hVal));
     var mrTd = '<td class="fbMr" title="' + mrTitle + '"><span class="fbMrWrap"><span class="fbMrTag' + mrCls + '">' + mrTxt + '</span><span class="fbHBadge' + hCls + '">' + hTxt + '</span></span></td>';
     h = h.replace(/<\/tr>\s*$/i, mrTd + "</tr>");
-    var dim = (c.state === "OK" || c.state === "LOCK") ? "" : ' data-dim="1"';
-    var extra = (ev ? ' data-wpe="' + ev + '" data-wph="' + (blink ? "1" : "0") + '"' : "") + dim;
+    var extra = ev ? ' data-wpe="' + ev + '" data-wph="' + (blink ? "1" : "0") + '"' : "";
     return h.replace(' data-k="', extra + ' data-fb="');
-  }
-  function isKingCell(k, c) {
-    return !!k && k.pair === c.pair && k.type === c.type && k.col === c.col && +k.c === +c.c && +k.r === +c.r && +k.s1 === +c.s1;
   }
   function draw(j) {
     last = j;
     if (j.scanning || !j.cells.length) { info.textContent = "Server is scanning..."; rows.textContent = ""; return; }
     var now = Date.now() / 1000, lag = (Date.now() - (window._rxAt || Date.now())) / 1000;
-    var k = j.king || null;
-    var cells = j.cells.slice();
-    var live = function (c) { return c.state === "LOCK" ? 0 : (c.state === "OK" ? 1 : 2); };
-    if (byRank) {
-      cells.sort(function (a, b) { return (live(a) - live(b)) || _lsRiskRank(a, b); });
-    } else {
-      var pOrd = {};
-      (j.pairs || []).forEach(function (p, idx) { pOrd[p] = idx; });
-      cells.sort(function (a, b) {
-        var pa = pOrd[a.pair] !== undefined ? pOrd[a.pair] : 9999;
-        var pb = pOrd[b.pair] !== undefined ? pOrd[b.pair] : 9999;
-        return (pa - pb) || _lsRiskRank(a, b);
-      });
-    }
-    var html = "", prev = "", kingText = "No signal locked";
-    cells.forEach(function (c) {
-      var shown = isKingCell(k, c);
-      if (!byRank && prev && prev !== c.pair) html += '<tr class="blankRow fbGap"><td colspan="8"></td></tr>';
-      prev = c.pair;
+    var cells = j.cells.slice().sort(_lsRiskRank);
+    var html = "", kingText = "No signal locked";
+    cells.forEach(function (c, idx) {
+      var shown = idx === 0;
       var maxRed = typeof c.maxRed === "number" ? c.maxRed : null;
       var hVal = typeof c.hVal === "number" ? c.hVal : null;
       html += rowHtml(c, shown, now, lag, maxRed, hVal);
       if (shown) {
         var rLbl = maxRed === null ? "R-" : ("R" + maxRed);
         var hLbl = hVal === null ? "H-" : ("H" + hVal);
-        kingText = "KING LOCK: " + getPairDisplayName(c.pair) + " " + c.type + "-" + c.col + " " + c.bet + " | " + rLbl + "/" + hLbl + " | " + c.pct + "% (" + c.c1 + "/" + c.c2 + ")";
+        kingText = "LOCKED #1: " + getPairDisplayName(c.pair) + " " + c.type + "-" + c.col + " " + c.bet + " | " + rLbl + "/" + hLbl + " | " + c.pct + "% (" + c.c1 + "/" + c.c2 + ")";
       }
     });
     var top = list.scrollTop;

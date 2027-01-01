@@ -132,38 +132,16 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
   const virtOpen = p => vpend.some(v => v.pair === p);
   const inFlight = () => busy.size > 0 || vpend.length > 0 || today().some(t => t.status === "OPEN" && Date.now() / 1000 < t.exp + inFlightExpSec());
         const open = p => today().some(t => t.sym === p && t.status === "OPEN" && Date.now() / 1000 < t.exp + 30);
-  const allowedPairs = () => {
-    const cp = cfg().pairs;
-    if (Array.isArray(cp) && cp.length) {
-      const ok = cp.filter(p => pairs.includes(p));
-      if (ok.length) return ok;
-    }
-    return pairs;
-  };
-  const lowPay = x => { const q = pays.get(x.pair); return !!q && Date.now() - q.at < lowPayWinMs() && q.type === (ctx._isBuyDir(x) ? "CALL" : "PUT") && q.pct !== null && q.pct < minPay(); };
-  const isCooled = x => {
-    if (!x || !x.pair) return false;
-    const until = cooled.get(x.pair + "|" + (ctx._isBuyDir(x) ? "CALL" : "PUT")) || 0;
-    return until > Date.now();
-  };
-  const payBlocked = x => lowPay(x) || isCooled(x);
   const rOf = x => (x && x.maxRed !== null && x.maxRed !== undefined && x.maxRed !== "" && typeof x.maxRed !== "boolean" && Number.isFinite(Number(x.maxRed))) ? Number(x.maxRed) : 1e9;
   const hOf = x => (x && x.hVal !== null && x.hVal !== undefined && x.hVal !== "" && typeof x.hVal !== "boolean" && Number.isFinite(Number(x.hVal))) ? Number(x.hVal) : -1e9;
-  const scOf = x => (x && typeof x.sc === "number" && Number.isFinite(x.sc)) ? x.sc : (Number(x && x.pct) || 0);
-  const lossOf = x => x && x.type === "MOM" ? Math.max(0, (Number(x.c1) || 0) - (Number(x.c2) || 0)) : (Number(x && x.c2) || 0);
-  const firstOf = x => (x && (x.first || x.fs)) ? (x.first || x.fs) : Number.MAX_SAFE_INTEGER;
   const rankByRisk = (a, b) =>
     (rOf(a) - rOf(b)) ||
     (hOf(b) - hOf(a)) ||
-    (scOf(b) - scOf(a)) ||
-    ((Number(b && b.c1) || 0) - (Number(a && a.c1) || 0)) ||
-    (lossOf(a) - lossOf(b)) ||
-    (firstOf(a) - firstOf(b)) ||
-    ((Number(a && a.c) || 0) - (Number(b && b.c) || 0)) ||
-    ((Number(a && a.r) || 0) - (Number(b && b.r) || 0)) ||
     String((a && a.pair) || "").localeCompare(String((b && b.pair) || "")) ||
     String((a && a.type) || "").localeCompare(String((b && b.type) || "")) ||
-    String((a && a.col) || "").localeCompare(String((b && b.col) || ""));
+    String((a && a.col) || "").localeCompare(String((b && b.col) || "")) ||
+    ((Number(a && a.c) || 0) - (Number(b && b.c) || 0)) ||
+    ((Number(a && a.r) || 0) - (Number(b && b.r) || 0));
   const heldSlots = () => topLock ? [topLock] : [];
   const kindOf = x => x.type + (x.col === "G" ? "-GREEN" : "-RED");
   const freshFire = (pl, day, now) => !!pl && pl.kind === "FIRED" && now - (day + pl.idx) <= maxAgeSec();
@@ -265,11 +243,10 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
       x.hVal = st.hVal;
     }
   }
-  // Lock the #1 eligible top-ranked signal from allowedPairs, honoring pinCap during active streaks and coolSec/lowPay filters.
+  // HARDCODE RULE: Always sort by least R (maxRed ASC) & most H (hVal DESC) and lock ONLY the #1 top signal; drop every other lock/filter logic.
   function lockSlots(day, now, sess, d, opt) {
     var pool = (res && res.dayEpoch === day && Array.isArray(res.cand)) ? res.cand : [];
-    var allowSet = new Set(allowedPairs());
-    var i, x, st, allowPool, eligible, best, same, freshPin;
+    var i, x, st, ranked, best, same;
     if (d) {
       for (i = 0; i < pool.length; i++) {
         x = pool[i];
@@ -280,26 +257,10 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
         }
       }
     }
-    if (topLock && keepPinned(topLock) && allowSet.has(topLock.pair) && !payBlocked(topLock) && (sess === undefined || topLock.sess === sess)) {
-      freshPin = pool.find(function (item) { return sameSig(item, topLock); });
-      if (freshPin) {
-        topLock = Object.assign({}, freshPin, {
-          first: topLock.first || freshPin.first || freshPin.fs || now,
-          since: topLock.since || now,
-          sess: sess !== undefined ? sess : freshPin.sess,
-          locked: true,
-          permLock: true
-        });
-      }
-      slots.clear();
-      slots.set(kindOf(topLock), topLock);
-      return;
-    }
-    allowPool = pool
-      .filter(function (item) { return item && item.pair && Number(item.c) > 0 && allowSet.has(item.pair); })
+    ranked = pool
+      .filter(function (item) { return item && item.pair && Number(item.c) > 0 && pairs.includes(item.pair); })
       .sort(rankByRisk);
-    eligible = allowPool.filter(function (item) { return !payBlocked(item); });
-    best = eligible.length ? eligible[0] : (allowPool.length ? allowPool[0] : null);
+    best = ranked.length ? ranked[0] : null;
     if (best) {
       same = sameSig(best, topLock);
       topLock = Object.assign({}, best, {
@@ -534,10 +495,7 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
           if (!warned.has(wk)) { warned.add(wk); if (warned.size > 500) warned.delete(warned.values().next().value); log("QUOTE_ERR", wk); }
           emitEv("QUOTE_ERR", "P0", "QUOTE", `Quote failed for ${x.pair} ${type}: ${m.error && m.error.message ? m.error.message : "no proposal"}`, { pair: x.pair, type, dur, amt, error: m.error && m.error.message ? m.error.message : "no proposal" }, { dedupeKey: "qerr|" + x.pair, dedupeMs: 30000 });
         } else if (rec.pct < minPay()) {
-          if (coolSec() > 0) cooled.set(x.pair + "|" + type, Date.now() + coolSec() * 1000);
           emitEv("QUOTE_LOW_PAYOUT", "P1", "QUOTE", `Low payout on ${x.pair} ${type}: ${rec.pct}% < min ${minPay()}%`, { pair: x.pair, type, pct: rec.pct, minPay: minPay() }, { dedupeKey: "lowpay|" + x.pair + "|" + type, dedupeMs: 30000 });
-        } else {
-          cooled.delete(x.pair + "|" + type);
         }
       });
       if (!asked) return;
@@ -715,9 +673,8 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
     },
     board: () => {
       var d = data(), now = Math.floor(Date.now() / 1000);
-      if (!res || res.dayEpoch !== d.day || !Array.isArray(res.cand)) return { ok: true, scanning: true, pairs, allowedPairs: allowedPairs(), cells: [] };
-      var allowList = allowedPairs(), allowSet = new Set(allowList);
-      var cells = [], pi, ti, ci, p, type, col, x, pl, fired, fut, bet, rk, cell, eligible, top, st;
+      if (!res || res.dayEpoch !== d.day || !Array.isArray(res.cand)) return { ok: true, scanning: true, pairs, cells: [] };
+      var cells = [], pi, ti, ci, p, type, col, x, pl, fired, fut, bet, rk, cell, eligible, top;
       var types = ["REV", "MOM"], cols = ["G", "R"];
       for (pi = 0; pi < pairs.length; pi++) {
         p = pairs[pi];
@@ -737,8 +694,7 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
               x.maxRed = rk.maxRed;
               x.hVal = rk.hVal;
             }
-            st = (topLock && sameSig(x, topLock)) ? "LOCK" : (!allowSet.has(p) ? "OFF" : (payBlocked(x) ? "LOWPAY" : "OK"));
-            cell = { pair: p, type: type, col: col, bet: bet, c: x.c, r: x.r, s1: x.s1, s2: x.s2, c1: x.c1, c2: x.c2, pct: x.pct, sc: x.sc, sess: x.sess, first: x.first || x.fs, state: st,
+            cell = { pair: p, type: type, col: col, bet: bet, c: x.c, r: x.r, s1: x.s1, s2: x.s2, c1: x.c1, c2: x.c2, pct: x.pct, sc: x.sc, sess: x.sess, first: x.first || x.fs, state: "OK",
               maxRed: typeof x.maxRed === "number" ? x.maxRed : null,
               hVal: typeof x.hVal === "number" ? x.hVal : null,
               eta: fired ? 0 : (fut ? Math.max(0, d.day + pl.idx - now) : null) };
@@ -750,9 +706,9 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
         if (eligible[0]) eligible[0].cell.best = true;
       }
       cells.sort(rankByRisk);
-      top = topLock || cells.find(function (c0) { return c0.state === "OK"; }) || null;
-      if (!topLock && top) top.state = "LOCK";
-      return { ok: true, scanning: false, pairs, allowedPairs: allowList, cells, king: top ? { pair: top.pair, type: top.type, col: top.col, c: top.c, r: top.r, s1: top.s1, maxRed: typeof top.maxRed === "number" ? top.maxRed : null, hVal: typeof top.hVal === "number" ? top.hVal : null } : null };
+      if (cells[0]) cells[0].state = "LOCK";
+      top = topLock || cells[0] || null;
+      return { ok: true, scanning: false, pairs, cells, king: top ? { pair: top.pair, type: top.type, col: top.col, c: top.c, r: top.r, s1: top.s1, maxRed: typeof top.maxRed === "number" ? top.maxRed : null, hVal: typeof top.hVal === "number" ? top.hVal : null } : null };
     },
     view: () => {
       const all = heldSlots(), tp = all[0] || null;
