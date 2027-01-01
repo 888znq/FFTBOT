@@ -10,7 +10,7 @@
 <title>FFT — WALLSPECTRUM LOCAL</title>
 <style id="appCss">
 /* Graphite theme (public/index.html). Red, green and amber status colours are unchanged. Hard-coded colours in the chart drawing code and in unreviewed parts of this file may still need recolouring. */
-:root{color-scheme:dark;--bw:1.5px;--k:#000432;--surf:#000432;--surf2:#000432;--elev:#000432;--blue:#22C55E;--up:#FFFFFF;--sig-up:#22C55E;--sig-dn:#FF3B4E;--warn:#FACC15;--bar-fill:#000432;--ac:#FFFFFF;--text:#FFFFFF;--ln:rgba(160,166,175,.16);--edge:rgba(160,166,175,.28);--pf-bg:var(--k);--pf-text:var(--text);--chart-bg:#000432;--chart-bar:#000432;--chart-text:var(--text);--chart-mute:#FFFFFF;--chart-line:#A855F7;}
+:root{color-scheme:dark;--bw:1.5px;--k:#000432;--surf:#000432;--surf2:#000432;--elev:#000432;--blue:#22C55E;--up:#FFFFFF;--sig-up:#22C55E;--sig-dn:#FF3B4E;--warn:#FACC15;--bar-fill:#000432;--ac:#FFFFFF;--text:#FFFFFF;--ln:rgba(160,166,175,.16);--edge:rgba(160,166,175,.28);--pf-bg:var(--k);--pf-text:var(--text);--chart-bg:#212121;--chart-bar:#212121;--chart-text:var(--text);--chart-mute:#FFFFFF;--chart-line:#A855F7;}
 html #tradePill{background-color:var(--surf2);color:var(--text);border-color:var(--edge);}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;border-width:var(--bw)!important;animation:none!important;transition:none!important;}
 html,body{height:100%;height:100dvh;background:var(--k);color:var(--pf-text);font-family:'Roboto Mono',monospace;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-font-smoothing:antialiased;}
@@ -590,6 +590,15 @@ tr.blankRow > td,
   box-shadow: none !important;
 }
 
+/* Chart surfaces: charcoal (overrides the structural lock above) */
+#canvas-viewport,
+#tcWrap,
+#tcCanvas,
+#atLive .atlRow {
+  background: var(--chart-bg) !important;
+  background-color: rgb(33,33,33) !important;
+}
+
 #atHist,
 #atMg {
   background: rgba(0,4,50,.88) !important;
@@ -855,7 +864,7 @@ svg [fill]:not([fill="none"]) { fill: currentColor; }
 </style>
 <script id="fft-5color-canvas-lock">
 (function () {
-  var BG = "#000432", WHT = "#FFFFFF", GRN = "#22C55E", RED = "#FF3B4E", YEL = "#FACC15";
+    var BG = "#212121", WHT = "#FFFFFF", GRN = "#22C55E", RED = "#FF3B4E", YEL = "#FACC15";
   var fillCache = Object.create(null), strokeCache = Object.create(null);
 
   function rgbToHsl(r, g, b) {
@@ -912,8 +921,8 @@ svg [fill]:not([fill="none"]) { fill: currentColor; }
     }
 
     var out;
-    if (!isStroke && lum < 0.13) {
-      out = emit(BG, "0,4,50", a);
+        if (!isStroke && lum < 0.13) {
+      out = emit(BG, "33,33,33", a);
     } else if (sat < 0.22 || l > 0.92) {
       out = emit(WHT, "255,255,255", a);
     } else if (h >= 85 && h <= 165) {
@@ -2224,6 +2233,7 @@ tcDraw();
 }, true);
 var PRO = { follow: true, fit: false, span: 180, left: 0, yZ: 1, vel: 0, at: 0, view: null, yr: null, yk: "", sm: {}, dir: {}, hover: null, ses: "", g: null, ptr: {}, bLive: null, bSes: null, bs: "", pc: {}, plc: {}, plcN: 0 };
 var PC = (function(){var cs=getComputedStyle(document.documentElement),gv=function(k,fb){var v=(cs.getPropertyValue(k)||"").trim();return v||fb;};return {bg:gv("--chart-bg",gv("--surf","#16181B")),bar:gv("--chart-bar",gv("--k","#0E0F11")),text:gv("--chart-text",gv("--text","#E6E8EB")),mute:gv("--chart-mute","#8B97A8"),grid:gv("--ln","rgba(160,166,175,.16)"),axis:gv("--edge","rgba(160,166,175,.28)"),line:gv("--chart-line","#C026D3"),up:gv("--sig-up","#2EBD85"),dn:gv("--sig-dn","#F6616E"),gold:gv("--warn","#E5A84B"),ink:gv("--k","#0E0F11"),panel:gv("--surf2","#1D2024"),btn:gv("--elev","#2A2E33"),border:gv("--edge","rgba(160,166,175,.28)")};})();
+PC.ink = PC.panel = PC.btn = PC.bg;
 function proSet(kind) {
 PRO.follow = true; PRO.fit = kind === "session"; PRO.span = 180; PRO.yZ = 1; PRO.vel = 0; PRO.yr = null; PRO.view = null; PRO.hover = null;
 }
@@ -2569,8 +2579,8 @@ chip2("S" + _ssSel + "  " + tcFmt(sA) + " - " + tcFmt(Math.min(86400, SB.b - 1))
 var bs = (PRO.follow ? "L" : "H") + (PRO.fit ? "F" : "");
 if (PRO.bs !== bs && PRO.bLive && PRO.bSes) {
 PRO.bs = bs;
-PRO.bLive.style.background = PRO.follow ? "#000432" : "#FACC15"; PRO.bLive.style.color = PRO.follow ? "#22C55E" : "#000432"; PRO.bLive.style.borderColor = PRO.follow ? "#22C55E" : "#FACC15";
-PRO.bSes.style.background = PRO.fit ? "#FFFFFF" : "#000432"; PRO.bSes.style.color = PRO.fit ? "#000432" : "#FFFFFF"; PRO.bSes.style.borderColor = "#FFFFFF";
+PRO.bLive.style.background = PRO.follow ? "#212121" : "#FACC15"; PRO.bLive.style.color = PRO.follow ? "#22C55E" : "#212121"; PRO.bLive.style.borderColor = PRO.follow ? "#22C55E" : "#FACC15";
+PRO.bSes.style.background = PRO.fit ? "#FFFFFF" : "#212121"; PRO.bSes.style.color = PRO.fit ? "#212121" : "#FFFFFF"; PRO.bSes.style.borderColor = "#FFFFFF";
 }
 var hv = PRO.hover;
 if (hv && !PRO.g && hv.x >= x0 && hv.x <= x1 && hv.y >= y0 && hv.y <= y1) {
