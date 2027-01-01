@@ -4961,62 +4961,25 @@ if (o) o.style.display = "none";
   function draw(j) {
     last = j;
     if (j.scanning || !j.cells.length) { info.textContent = "Server is scanning..."; rows.textContent = ""; return; }
-    var k = j.king, now = Date.now() / 1000, lag = (Date.now() - (window._rxAt || Date.now())) / 1000;
-    var nowEpoch = Math.floor(now), nowSec = nowEpoch % 86400, dayStart = nowEpoch - nowSec;
-    var cells = j.cells.slice(), html = "", prev = "", kingText = "No signal locked";
-    var samplePairs = [], pSeen = {}, drawBufs = {};
-    for (var s = 0; s < cells.length && samplePairs.length < 6; s++) {
-      var sp = cells[s].pair;
-      if (sp && !pSeen[sp]) { pSeen[sp] = 1; samplePairs.push(sp); }
+        var now = Date.now() / 1000, lag = (Date.now() - (window._rxAt || Date.now())) / 1000;
+      var html = "", kingText = "No signal locked";
+      // Order and lock both come from the server, so the page always matches what the trader uses.
+      j.cells.forEach(function (c) {
+        var shown = c.state === "LOCK";
+        var maxRed = typeof c.maxRed === "number" ? c.maxRed : null;
+        var hVal = typeof c.hVal === "number" ? c.hVal : null;
+        html += rowHtml(c, shown, now, lag, maxRed, hVal);
+        if (shown) {
+          var rLbl = maxRed === null ? "R-" : ("R" + maxRed);
+          var hLbl = hVal === null ? "H-" : ("H" + hVal);
+          kingText = "KING LOCK: " + getPairDisplayName(c.pair) + " " + c.type + "-" + c.col + " " + c.bet + " | " + rLbl + "/" + hLbl + " | " + c.pct + "% (" + c.c1 + "/" + c.c2 + ")";
+        }
+      });
+      var top = list.scrollTop;
+      rows.innerHTML = html;
+      list.scrollTop = top;
+      info.textContent = kingText;
     }
-    if (Array.isArray(window._drvPairs)) {
-      for (var d = 0; d < window._drvPairs.length && samplePairs.length < 6; d++) {
-        var dp = window._drvPairs[d];
-        if (dp && !pSeen[dp]) { pSeen[dp] = 1; samplePairs.push(dp); }
-                        }
-    }
-        var mrVal = function (x) { return (typeof x.maxRed === "number" && isFinite(x.maxRed)) ? x.maxRed : 1e9; };
-    var hvVal = function (x) { return (typeof x.hVal === "number" && isFinite(x.hVal)) ? x.hVal : -1; };
-    var items = cells.map(function (c, i) {
-      var stats = { maxRed: null, hVal: null };
-      try { stats = calcMaxRed(c, nowSec, dayStart, samplePairs, drawBufs) || stats; } catch (e) {}
-      return { c: c, maxRed: stats.maxRed, hVal: stats.hVal, i: i };
-    });
-        var offVal = function (x) { return x.c.state === "OFF" ? 1 : 0; };
-    items.sort(function (a, b) {
-      return (offVal(a) - offVal(b)) || (mrVal(a) - mrVal(b)) || (hvVal(b) - hvVal(a)) || ((+a.c.c || 0) - (+b.c.c || 0)) || ((+a.c.r || 0) - (+b.c.r || 0)) || String(a.c.pair || "").localeCompare(String(b.c.pair || "")) || String(a.c.type || "").localeCompare(String(b.c.type || "")) || String(a.c.col || "").localeCompare(String(b.c.col || "")) || (a.i - b.i);
-    });
-    var topItem = items.length ? items[0] : null;
-    var activeKing = topItem ? topItem.c : null;
-    if (topItem && topItem.c && topItem.c.pair && +topItem.c.c > 0) {
-      var prevFb = window._fbTopLock;
-      window._fbTopLock = Object.assign({}, topItem.c, { maxRed: topItem.maxRed, hVal: topItem.hVal, locked: true, permLock: true });
-      window._fbTopLockAt = Date.now();
-      if (typeof _lsPush === "function" && window.srvState && window.srvState.scan && (!prevFb || (typeof _samePermSig === "function" && !_samePermSig(prevFb, window._fbTopLock)))) {
-        _lsPush(window.srvState);
-        if (typeof _dropClosedSigs === "function") _dropClosedSigs(window.srvState);
-        if (typeof renderTables === "function") renderTables();
-        if (window.tcRedraw) window.tcRedraw();
-      }
-    }
-    items.forEach(function (item) {
-      var c = item.c;
-      var shown = !!activeKing && activeKing === c;
-      var renderCell = shown
-        ? (c.state === "LOCK" ? c : Object.assign({}, c, { state: "LOCK" }))
-        : (c.state === "LOCK" ? Object.assign({}, c, { state: "OK" }) : c);
-      html += rowHtml(renderCell, shown, now, lag, item.maxRed, item.hVal);
-      if (shown) {
-        var rLbl = item.maxRed === null ? "R-" : ("R" + item.maxRed);
-        var hLbl = item.hVal === null ? "H-" : ("H" + item.hVal);
-        kingText = "KING LOCK: " + getPairDisplayName(c.pair) + " " + c.type + "-" + c.col + " " + c.bet + " | " + rLbl + "/" + hLbl + " | " + c.pct + "% (" + c.c1 + "/" + c.c2 + ")";
-      }
-    });
-    var top = list.scrollTop;
-    rows.innerHTML = html;
-    list.scrollTop = top;
-    info.textContent = kingText;
-  }
   function poll() {
     if (waiting) return;
     waiting = true;

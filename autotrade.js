@@ -698,7 +698,7 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
                                 eligible.sort((a, b) => rankByRisk(a.x, b.x));
         if (eligible[0]) eligible[0].cell.best = true;
       }
-      cells.sort((a, b) => ((a.state === "OFF" ? 1 : 0) - (b.state === "OFF" ? 1 : 0)) || rankByRisk(a, b));
+            cells.sort(rankByRisk);
       const top = held[0];
       return { ok: true, scanning: false, pairs, cells, king: top ? { pair: top.pair, type: top.type, col: top.col, c: top.c, r: top.r, s1: top.s1, maxRed: typeof top.maxRed === "number" ? top.maxRed : null, hVal: typeof top.hVal === "number" ? top.hVal : null } : null };
     },
