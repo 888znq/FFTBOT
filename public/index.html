@@ -504,11 +504,11 @@ body,
   --sig-dn: #FF3B4E !important;
     --warn: #FACC15 !important;
   --tb-gold: #FACC15 !important;
-  --chart-bg: #000432 !important;
-  --chart-bar: #000432 !important;
-  --chart-text: #FFFFFF !important;
-  --chart-mute: #FFFFFF !important;
-  --chart-line: #FFFFFF !important;
+  --chart-bg: #F1F5F9 !important;
+  --chart-bar: #F1F5F9 !important;
+  --chart-text: #0F172A !important;
+  --chart-mute: #475569 !important;
+  --chart-line: #0F172A !important;
   --ln: rgba(255,255,255,.22) !important;
   --edge: rgba(255,255,255,.42) !important;
   --tb-ln: rgba(255,255,255,.22) !important;
@@ -594,17 +594,17 @@ tr.blankRow > td,
   box-shadow: none !important;
 }
 
-/* Chart surfaces: dark navy (#000432) */
+/* Chart surfaces: light */
 #canvas-viewport,
 #tcWrap,
 #tcCanvas {
-  --chart-bg: #000432 !important;
-  --chart-bar: #000432 !important;
-  --chart-text: #FFFFFF !important;
-  --chart-mute: #FFFFFF !important;
-  --chart-line: #FFFFFF !important;
+  --chart-bg: #F1F5F9 !important;
+  --chart-bar: #F1F5F9 !important;
+  --chart-text: #0F172A !important;
+  --chart-mute: #475569 !important;
+  --chart-line: #0F172A !important;
   background: var(--chart-bg) !important;
-  background-color: #000432 !important;
+  background-color: var(--chart-bg) !important;
 }
 
 #atHist,
@@ -2316,7 +2316,9 @@ tcDraw();
 var PRO = { follow: true, fit: false, span: 180, left: 0, yZ: 1, vel: 0, at: 0, view: null, yr: null, yk: "", sm: {}, dir: {}, hover: null, ses: "", g: null, ptr: {}, bLive: null, bSes: null, bs: "", pc: {}, plc: {}, plcN: 0 };
 var PC = (function(){var cs=getComputedStyle(document.documentElement),gv=function(k,fb){var v=(cs.getPropertyValue(k)||"").trim();return v||fb;};return {bg:gv("--chart-bg",gv("--surf","#000432")),bar:gv("--chart-bar",gv("--k","#000432")),text:gv("--chart-text",gv("--text","#FFFFFF")),mute:gv("--chart-mute","#FFFFFF"),grid:gv("--ln","rgba(255,255,255,.22)"),axis:gv("--edge","rgba(255,255,255,.42)"),line:gv("--chart-line","#FFFFFF"),up:gv("--sig-up","#2EBD85"),dn:gv("--sig-dn","#F6616E"),gold:gv("--warn","#E5A84B"),ink:gv("--k","#000432"),panel:gv("--surf2","#000432"),btn:gv("--elev","#000432"),border:gv("--edge","rgba(255,255,255,.42)")};})();
 PC.panel = PC.btn = PC.bg;
-PC.ink = "#000432";
+PC.ink = "#FFFFFF";
+PC.up = "#15803D"; PC.dn = "#B91C1C"; PC.gold = "#B45309";
+PC.grid = "rgba(15,23,42,.14)"; PC.axis = "rgba(15,23,42,.42)";
 PC.border = PC.axis;
 function proSet(kind) {
 PRO.follow = true; PRO.fit = kind === "session"; PRO.span = 180; PRO.yZ = 1; PRO.vel = 0; PRO.yr = null; PRO.view = null; PRO.hover = null;
@@ -2453,7 +2455,7 @@ lr = pc.lr;
 sm = PRO.sm[p];
 sm = ap[lr];
 PRO.sm[p] = sm;
-sr = { p: p, ap: ap, lr: lr, sm: sm, dir: PRO.dir[p] || 1, base: pc.base, pts: pc.pts, head: lr <= tR && lr >= tL - 2, hx: null, hy: 0, ev: null, name: getPairDisplayName(p), col: focus ? PC.line : "hsl(" + Math.round((Math.max(0, all.indexOf(p)) * 137.508 + 212) % 360) + ",76%,64%)" };
+sr = { p: p, ap: ap, lr: lr, sm: sm, dir: PRO.dir[p] || 1, base: pc.base, pts: pc.pts, head: lr <= tR && lr >= tL - 2, hx: null, hy: 0, ev: null, name: getPairDisplayName(p), col: focus ? PC.line : "hsl(" + Math.round((Math.max(0, all.indexOf(p)) * 137.508 + 212) % 360) + ",76%,30%)" };
 if (pc.bMn < mn) mn = pc.bMn;
 if (pc.bMx > mx) mx = pc.bMx;
 if (sr.head) { q = sv(sr, sm); sr.ev = q; if (q < mn) mn = q; if (q > mx) mx = q; }
@@ -2511,7 +2513,7 @@ if (q > sr.hx) { sr.hx = q; XY.push(q, sr.hy); }
 if (XY.length < 4) continue;
 if (focus) {
 ag = ctx.createLinearGradient(0, y0, 0, y1);
-ag.addColorStop(0, "rgba(255,255,255,.16)"); ag.addColorStop(0.55, "rgba(255,255,255,.04)"); ag.addColorStop(1, "rgba(255,255,255,0)");
+ag.addColorStop(0, "rgba(15,23,42,.14)"); ag.addColorStop(0.55, "rgba(15,23,42,.04)"); ag.addColorStop(1, "rgba(15,23,42,0)");
 ctx.beginPath(); ctx.moveTo(XY[0], y1);
 for (k = 0; k < XY.length; k += 2) ctx.lineTo(XY[k], XY[k + 1]);
 ctx.lineTo(XY[XY.length - 2], y1); ctx.closePath(); ctx.fillStyle = ag; ctx.fill();
@@ -2635,7 +2637,7 @@ for (k = 0; k < xl.length; k++) if (xl[k].x > 26 && xl[k].x < x1 - 14) ctx.fillT
 q = xOf(nowF);
 if (q >= x0 && q <= x1) {
 proLine(ctx, q, y0, q, y1, PC.line, [1, 5], 0.6);
-proChip(ctx, Math.max(34, q), y1 + 11, tcFmt(nowS, true), "#000432", "#FFFFFF");
+proChip(ctx, Math.max(34, q), y1 + 11, tcFmt(nowS, true), "#FFFFFF", "#000432");
 }
 ctx.save(); ctx.globalAlpha = 0.92; ctx.fillStyle = PC.bar; ctx.fillRect(0, 0, W, y0 - 4); ctx.restore();
 var title = focus ? getPairDisplayName(fcP) : (narrow ? "ALL" : "ALL MARKETS"), hx = 10;
@@ -2648,7 +2650,7 @@ bj = Math.min(sA, ser[0].lr);
 while (bj < ser[0].lr && ser[0].ap[bj] === -1) bj++;
 q = (ser[0].ap[ser[0].lr] - ser[0].ap[bj]) / ser[0].ap[bj] * 100;
 if (!narrow) proChip(ctx, hx, 15, (q >= 0 ? "▲ +" : "▼ ") + q.toFixed(2) + "% SESSION", PC.ink, q >= 0 ? PC.up : PC.dn, "left");
-} else proChip(ctx, hx, 15, ser.length + " LINES", "#000432", "#FFFFFF", "left");
+} else proChip(ctx, hx, 15, ser.length + " LINES", "#FFFFFF", "#000432", "left");
 var cx2 = 8, chip2 = function (t, fg, bg, bd) {
 ctx.font = "700 10px " + MONO;
 if (cx2 + ctx.measureText(t).width + 12 > W - 4) return;
@@ -2664,15 +2666,15 @@ var bs = (PRO.follow ? "L" : "H") + (PRO.fit ? "F" : "");
 if (PRO.bs !== bs && PRO.bLive && PRO.bSes) {
 PRO.bs = bs;
 PRO.bLive.style.background = PRO.follow ? "#000432" : "#FACC15"; PRO.bLive.style.color = PRO.follow ? "#22C55E" : "#000432"; PRO.bLive.style.borderColor = PRO.follow ? "#22C55E" : "#FACC15";
-PRO.bSes.style.background = PRO.fit ? "#FFFFFF" : "#000432"; PRO.bSes.style.color = PRO.fit ? "#000432" : "#FFFFFF"; PRO.bSes.style.borderColor = PRO.fit ? "#FFFFFF" : "rgba(255,255,255,.42)";
+PRO.bSes.style.background = PRO.fit ? "#000432" : "#FFFFFF"; PRO.bSes.style.color = PRO.fit ? "#FFFFFF" : "#000432"; PRO.bSes.style.borderColor = "#000432";
 }
 var hv = PRO.hover;
 if (hv && !PRO.g && hv.x >= x0 && hv.x <= x1 && hv.y >= y0 && hv.y <= y1) {
-proLine(ctx, hv.x, y0, hv.x, y1, "rgba(255,255,255,.45)", [3, 3], 0.65);
-proLine(ctx, x0, hv.y, x1, hv.y, "rgba(255,255,255,.45)", [3, 3], 0.65);
+proLine(ctx, hv.x, y0, hv.x, y1, "rgba(15,23,42,.55)", [3, 3], 0.65);
+proLine(ctx, x0, hv.y, x1, hv.y, "rgba(15,23,42,.55)", [3, 3], 0.65);
 q = tL + (hv.x - x0) / pps;
-proChip(ctx, Math.max(34, hv.x), y1 + 11, tcFmt(Math.max(0, q), true), "#000432", "#FFFFFF");
-if (focus) proChip(ctx, x1 + 3, hv.y, (lo + (1 - (hv.y - y0) / (y1 - y0)) * (hi - lo)).toFixed(_pxDec(fcP)), "#000432", "#FFFFFF", "left");
+proChip(ctx, Math.max(34, hv.x), y1 + 11, tcFmt(Math.max(0, q), true), "#FFFFFF", "#000432");
+if (focus) proChip(ctx, x1 + 3, hv.y, (lo + (1 - (hv.y - y0) / (y1 - y0)) * (hi - lo)).toFixed(_pxDec(fcP)), "#FFFFFF", "#000432", "left");
 else {
 var near = null, nd = 14, hi2 = Math.min(end, Math.max(i0, Math.round(q)));
 for (i = 0; i < ser.length; i++) {
