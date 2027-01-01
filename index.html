@@ -4549,12 +4549,13 @@ if (o) o.style.display = "none";
 <script id="fft-board-js">
 (function () {
   "use strict";
-  var ov = null, list = null, rows = null, info = null, timer = 0, waiting = false, blink = false, last = null;
+  var ov = null, list = null, rows = null, info = null, cntEl = null, timer = 0, waiting = false, blink = false, last = null;
   var css = "#fbOv{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483646;display:none;flex-direction:column;background:var(--k,#000432);color:#F1F5F9;font-family:'Roboto Mono',monospace;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);}" +
     "#fbOv.open{display:flex;}" +
     "#fbOv .fbHead{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:4px 6px;background:#0B112B;}" +
     "#fbOv .fbTitle{flex:1;min-width:0;font-size:11px;font-weight:700;line-height:1.35;}" +
     "#fbOv .fbTitle small{display:block;font-size:9px;color:#FFD166;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}" +
+    "#fbOv .fbCnt{display:inline-block;margin-left:5px;padding:0 5px;border-radius:999px;background:rgba(255,209,102,.18);border:1px solid rgba(255,209,102,.55);color:#FFD166;font-size:9px;font-weight:700;vertical-align:middle;}" +
     "#fbOv .fbBtn{flex:0 0 auto;display:flex;align-items:center;justify-content:center;height:30px;min-width:36px;padding:0 8px;border:1px solid rgba(255,255,255,.3);border-radius:6px;background:#121C44;color:#FFF;font:700 9px 'Roboto Mono',monospace;cursor:pointer;}" +
     "#fbOv .fbX{border-color:#FF4D5E;background:rgba(255,77,94,.25);}" +
     "#fbOv .fbList{flex:1 1 0;min-height:0;overflow-y:auto;}" +
@@ -4641,7 +4642,7 @@ if (o) o.style.display = "none";
     document.head.appendChild(st);
     ov = document.createElement("div");
     ov.id = "fbOv";
-    ov.innerHTML = '<div class="fbHead"><div class="fbTitle">ALL SIGNALS (LEAST R \u2191 MOST H \u2193)<small></small></div>' +
+    ov.innerHTML = '<div class="fbHead"><div class="fbTitle">ALL SIGNALS <span class="fbCnt" id="fbCnt">0</span> (LEAST R \u2191 MOST H \u2193)<small></small></div>' +
       '<button type="button" class="fbBtn fbX" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>' +
       '<div class="fbList"><table><tbody id="fbRows"></tbody></table></div>' +
       '<div class="fbFoot">Sorted strictly by least R (max red) & most H (recoveries). Row #1 is always locked for trade.</div>';
@@ -4649,6 +4650,7 @@ if (o) o.style.display = "none";
     list = ov.querySelector(".fbList");
     rows = ov.querySelector("#fbRows");
     info = ov.querySelector(".fbTitle small");
+    cntEl = ov.querySelector("#fbCnt");
     ov.querySelector(".fbX").addEventListener("click", close);
     ov.addEventListener("click", function (ev) { ev.stopPropagation(); });
   }
@@ -4687,7 +4689,9 @@ if (o) o.style.display = "none";
   }
   function draw(j) {
     last = j;
-    if (j.scanning || !j.cells.length) { info.textContent = "Server is scanning..."; rows.textContent = ""; return; }
+    var sigCount = (j && typeof j.signalCount === "number" && isFinite(j.signalCount)) ? j.signalCount : (j && Array.isArray(j.cells) ? j.cells.length : 0);
+    if (cntEl) cntEl.textContent = String(sigCount);
+    if (!j || j.scanning || !Array.isArray(j.cells) || !j.cells.length) { info.textContent = "Server is scanning..."; rows.textContent = ""; return; }
     var now = Date.now() / 1000, lag = (Date.now() - (window._rxAt || Date.now())) / 1000;
     var cells = j.cells.slice().sort(_lsRiskRank);
     var html = "", kingText = "No signal locked";

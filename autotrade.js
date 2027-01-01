@@ -276,6 +276,23 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
     slots.clear();
     if (topLock) slots.set(kindOf(topLock), topLock);
   }
+  let _viewBaseRef = null;
+  function boardSignalCount(d) {
+    if (!d || !res || res.dayEpoch !== d.day || !Array.isArray(res.cand)) return 0;
+    const types = ["REV", "MOM"], cols = ["G", "R"];
+    let count = 0;
+    for (let pi = 0; pi < pairs.length; pi++) {
+      const p = pairs[pi];
+      for (let ti = 0; ti < types.length; ti++) {
+        const type = types[ti];
+        for (let ci = 0; ci < cols.length; ci++) {
+          const col = cols[ci];
+          if (res.cand.some(v => v && v.pair === p && v.type === type && v.col === col)) count++;
+        }
+      }
+    }
+    return count;
+  }
   const sessionMin = () => { const m = Number(cfg().ssMin); return Number.isFinite(m) && m > 0 && m <= 1440 ? m : 1440; };
   function daySessions() {
     const d0 = day0(), now = Math.floor(Date.now() / 1000), ssMin = sessionMin(), span = ssMin * 60;
@@ -673,7 +690,7 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
     },
     board: () => {
       var d = data(), now = Math.floor(Date.now() / 1000);
-      if (!res || res.dayEpoch !== d.day || !Array.isArray(res.cand)) return { ok: true, scanning: true, pairs, cells: [] };
+      if (!res || res.dayEpoch !== d.day || !Array.isArray(res.cand)) return { ok: true, scanning: true, pairs, cells: [], signalCount: 0 };
       var cells = [], pi, ti, ci, p, type, col, x, pl, fired, fut, bet, rk, cell, eligible, top;
       var types = ["REV", "MOM"], cols = ["G", "R"];
       for (pi = 0; pi < pairs.length; pi++) {
@@ -708,9 +725,14 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
       cells.sort(rankByRisk);
       if (cells[0]) cells[0].state = "LOCK";
       top = topLock || cells[0] || null;
-      return { ok: true, scanning: false, pairs, cells, king: top ? { pair: top.pair, type: top.type, col: top.col, c: top.c, r: top.r, s1: top.s1, maxRed: typeof top.maxRed === "number" ? top.maxRed : null, hVal: typeof top.hVal === "number" ? top.hVal : null } : null };
+      return { ok: true, scanning: false, pairs, cells, signalCount: cells.length, king: top ? { pair: top.pair, type: top.type, col: top.col, c: top.c, r: top.r, s1: top.s1, maxRed: typeof top.maxRed === "number" ? top.maxRed : null, hVal: typeof top.hVal === "number" ? top.hVal : null } : null };
     },
     view: () => {
+      const out = _viewBaseRef();
+      if (out && out.runtime) out.runtime.signalCount = boardSignalCount(data());
+      return out;
+    },
+    _viewBase: _viewBaseRef = () => {
       const all = heldSlots(), tp = all[0] || null;
       const toSig = s => ({ pair: s.pair, c: s.c, r: s.r, s1: s.s1, s2: s.s2, c1: s.c1, c2: s.c2, pct: s.pct, sc: s.sc, maxRed: typeof s.maxRed === "number" ? s.maxRed : null, hVal: typeof s.hVal === "number" ? s.hVal : null, col: s.col, type: s.type, sess: s.sess, first: s.first, since: s.since, locked: true, permLock: !!s.permLock });
       const pay = Object.fromEntries([...pays].map(([p, q]) => [p, { type: q.type, pct: q.pct, low: q.pct !== null && q.pct < minPay() }]));
