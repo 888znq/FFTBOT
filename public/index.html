@@ -594,12 +594,17 @@ tr.blankRow > td,
   box-shadow: none !important;
 }
 
-/* Chart surfaces: light cyan (overrides the structural lock above) */
+/* Chart surfaces: dark navy (#000432) */
 #canvas-viewport,
 #tcWrap,
 #tcCanvas {
+  --chart-bg: #000432 !important;
+  --chart-bar: #000432 !important;
+  --chart-text: #FFFFFF !important;
+  --chart-mute: #FFFFFF !important;
+  --chart-line: #FFFFFF !important;
   background: var(--chart-bg) !important;
-  background-color: #CFFAFE !important;
+  background-color: #000432 !important;
 }
 
 #atHist,
@@ -867,7 +872,35 @@ svg [fill]:not([fill="none"]) { fill: currentColor; }
 </style>
 <script id="fft-5color-canvas-lock">
 (function () {
-    var BG = "#CFFAFE", INK = "#000432", WHT = "#FFFFFF", GRN = "#22C55E", RED = "#FF3B4E", YEL = "#FACC15";
+  var BG = "#000432", INK = "#FFFFFF", WHT = "#FFFFFF", GRN = "#22C55E", RED = "#FF3B4E", YEL = "#FACC15";
+  var proto = window.CanvasRenderingContext2D && window.CanvasRenderingContext2D.prototype;
+  if (proto) {
+    var fsD = Object.getOwnPropertyDescriptor(proto, "fillStyle");
+    var ssD = Object.getOwnPropertyDescriptor(proto, "strokeStyle");
+    var mapCol = function (v, isStroke) {
+      if (typeof v !== "string") return v;
+      var s = v.trim();
+      if (/^#cffafe$/i.test(s) || /^rgba?\(\s*207\s*,\s*250\s*,\s*254/i.test(s)) return isStroke ? WHT : BG;
+      return v;
+    };
+    if (fsD && fsD.set && fsD.configurable) {
+      Object.defineProperty(proto, "fillStyle", {
+        configurable: true,
+        enumerable: fsD.enumerable,
+        get: fsD.get,
+        set: function (v) { return fsD.set.call(this, mapCol(v, false)); }
+      });
+    }
+    if (ssD && ssD.set && ssD.configurable) {
+      Object.defineProperty(proto, "strokeStyle", {
+        configurable: true,
+        enumerable: ssD.enumerable,
+        get: ssD.get,
+        set: function (v) { return ssD.set.call(this, mapCol(v, true)); }
+      });
+    }
+  }
+  return;
   var fillCache = Object.create(null), strokeCache = Object.create(null);
 
   function rgbToHsl(r, g, b) {
@@ -2428,7 +2461,7 @@ if (q > sr.hx) { sr.hx = q; XY.push(q, sr.hy); }
 if (XY.length < 4) continue;
 if (focus) {
 ag = ctx.createLinearGradient(0, y0, 0, y1);
-ag.addColorStop(0, "rgba(192,38,211,.24)"); ag.addColorStop(0.55, "rgba(192,38,211,.07)"); ag.addColorStop(1, "rgba(192,38,211,0)");
+ag.addColorStop(0, "rgba(255,255,255,.16)"); ag.addColorStop(0.55, "rgba(255,255,255,.04)"); ag.addColorStop(1, "rgba(255,255,255,0)");
 ctx.beginPath(); ctx.moveTo(XY[0], y1);
 for (k = 0; k < XY.length; k += 2) ctx.lineTo(XY[k], XY[k + 1]);
 ctx.lineTo(XY[XY.length - 2], y1); ctx.closePath(); ctx.fillStyle = ag; ctx.fill();
@@ -2580,16 +2613,16 @@ chip2("S" + _ssSel + "  " + tcFmt(sA) + " - " + tcFmt(Math.min(86400, SB.b - 1))
 var bs = (PRO.follow ? "L" : "H") + (PRO.fit ? "F" : "");
 if (PRO.bs !== bs && PRO.bLive && PRO.bSes) {
 PRO.bs = bs;
-PRO.bLive.style.background = PRO.follow ? "#CFFAFE" : "#FACC15"; PRO.bLive.style.color = PRO.follow ? "#15803D" : "#000432"; PRO.bLive.style.borderColor = PRO.follow ? "#22C55E" : "#FACC15";
-PRO.bSes.style.background = PRO.fit ? "#000432" : "#CFFAFE"; PRO.bSes.style.color = PRO.fit ? "#CFFAFE" : "#000432"; PRO.bSes.style.borderColor = "#000432";
+PRO.bLive.style.background = PRO.follow ? "#000432" : "#FACC15"; PRO.bLive.style.color = PRO.follow ? "#22C55E" : "#000432"; PRO.bLive.style.borderColor = PRO.follow ? "#22C55E" : "#FACC15";
+PRO.bSes.style.background = PRO.fit ? "#FFFFFF" : "#000432"; PRO.bSes.style.color = PRO.fit ? "#000432" : "#FFFFFF"; PRO.bSes.style.borderColor = PRO.fit ? "#FFFFFF" : "rgba(255,255,255,.42)";
 }
 var hv = PRO.hover;
 if (hv && !PRO.g && hv.x >= x0 && hv.x <= x1 && hv.y >= y0 && hv.y <= y1) {
-proLine(ctx, hv.x, y0, hv.x, y1, "rgba(46,26,86,.5)", [3, 3], 0.65);
-proLine(ctx, x0, hv.y, x1, hv.y, "rgba(46,26,86,.5)", [3, 3], 0.65);
+proLine(ctx, hv.x, y0, hv.x, y1, "rgba(255,255,255,.45)", [3, 3], 0.65);
+proLine(ctx, x0, hv.y, x1, hv.y, "rgba(255,255,255,.45)", [3, 3], 0.65);
 q = tL + (hv.x - x0) / pps;
-proChip(ctx, Math.max(34, hv.x), y1 + 11, tcFmt(Math.max(0, q), true), "#0B111A", "#E2E8F0");
-if (focus) proChip(ctx, x1 + 3, hv.y, (lo + (1 - (hv.y - y0) / (y1 - y0)) * (hi - lo)).toFixed(_pxDec(fcP)), "#0B111A", "#E2E8F0", "left");
+proChip(ctx, Math.max(34, hv.x), y1 + 11, tcFmt(Math.max(0, q), true), "#000432", "#FFFFFF");
+if (focus) proChip(ctx, x1 + 3, hv.y, (lo + (1 - (hv.y - y0) / (y1 - y0)) * (hi - lo)).toFixed(_pxDec(fcP)), "#000432", "#FFFFFF", "left");
 else {
 var near = null, nd = 14, hi2 = Math.min(end, Math.max(i0, Math.round(q)));
 for (i = 0; i < ser.length; i++) {
