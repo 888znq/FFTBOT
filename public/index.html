@@ -4488,6 +4488,7 @@ if (o) o.style.display = "none";
 (function () {
   "use strict";
   var ov = null, list = null, rows = null, info = null, sortBtn = null, timer = 0, waiting = false, byRank = false, blink = false, last = null;
+  var tickStore = null, mrCache = {}, mrCacheDay = -1;
   var css = "#fbOv{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483646;display:none;flex-direction:column;background:var(--k,#000432);color:#F1F5F9;font-family:'Roboto Mono',monospace;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);}" +
     "#fbOv.open{display:flex;}" +
     "#fbOv .fbHead{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:4px 6px;background:#0B112B;}" +
@@ -4499,30 +4500,370 @@ if (o) o.style.display = "none";
     "#fbOv .fbFoot{flex:0 0 auto;font-size:8px;color:#94A3B8;padding:2px 6px 4px;line-height:1.4;}" +
     "#fbRows tr[data-dim]>td{opacity:.45;}" +
     "#fbRows tr.fbGap>td{height:5px;padding:0;border:none;background:transparent!important;box-shadow:none!important;}" +
-    "@media(max-width:420px){#fbRows small{font-size:8px!important;}#fbRows b.ageT{font-size:10px!important;padding-right:2px!important;}#fbRows tr.highlight-gem>td:first-child{padding-left:6px!important;}#fbRows td:first-child span{font-size:9px!important;}}";
+    "#fbRows tr.highlight-gem>td.fbMr{text-align:right!important;padding:0 5px 0 2px!important;white-space:nowrap!important;overflow:visible!important;}" +
+    "#fbRows .fbMrTag{display:inline-block;padding:0 4px;border-radius:3px;font-size:8.5px;font-weight:700;line-height:11px;letter-spacing:0;background:rgba(0,4,50,.82);border:1px solid rgba(255,255,255,.35);color:#FFFFFF;vertical-align:middle;}" +
+    "#fbRows .fbMrTag.mr0,#fbRows .fbMrTag.mr1{color:#22C55E;border-color:#22C55E;}" +
+    "#fbRows .fbMrTag.mr2{color:#FACC15;border-color:#FACC15;}" +
+    "#fbRows .fbMrTag.mr3{color:#FF3B4E;border-color:#FF3B4E;}" +
+    "#fbRows .fbMrTag.mrNa{color:#94A3B8;border-color:rgba(148,163,184,.4);}" +
+    "@media(max-width:420px){#fbRows small{font-size:8px!important;}#fbRows b.ageT{font-size:10px!important;padding-right:2px!important;}#fbRows tr.highlight-gem>td:first-child{padding-left:6px!important;}#fbRows td:first-child span{font-size:9px!important;}#fbRows tr.highlight-gem>td.fbMr{padding:0 3px 0 1px!important;}#fbRows .fbMrTag{font-size:7.5px!important;padding:0 3px!important;line-height:10px!important;}}";
 
-  // Re-use the signal table's own style rules so these rows look the same.
+  // Re-use the signal table's own style rules so these rows look the same,
+  // reserving space for the rightmost max-red column before the table border.
   function tableStyles() {
-    var out = "";
-    function walk(rules) {
+    var colW = {}, lastColFromLastChild = 0;
+    function recordColWidth(sel, body) {
+      var wm = body.match(/width\s*:\s*([0-9.]+)%/i);
+      if (!wm) return;
+      var w = parseFloat(wm[1]);
+      if (!isFinite(w) || w <= 0) return;
+      var parts = sel.split(",");
+      for (var i = 0; i < parts.length; i++) {
+        var p = parts[i];
+        if (!/\btd\b/i.test(p)) continue;
+        var nm = p.match(/td:nth-child\((\d+)\)/i);
+        if (nm) colW[Number(nm[1])] = w;
+        else if (/td:first-child/i.test(p)) colW[1] = w;
+        else if (/td:last-child/i.test(p)) { colW[7] = w; lastColFromLastChild = w; }
+      }
+    }
+    function walk(rules, inMedia) {
       var s = "";
       for (var i = 0; i < rules.length; i++) {
         var r = rules[i];
         if (r.selectorText) {
           var keep = r.selectorText.split(",").filter(function (p) { return /#peaksTableBodyRev|#wall-finder-pane (table|tbody)/.test(p); });
-          if (keep.length) s += keep.join(",").split("#peaksTableBodyRev").join("#fbRows").split("#wall-finder-pane").join("#fbOv") + r.cssText.slice(r.cssText.indexOf("{"));
+          if (keep.length) {
+            var sel = keep.join(",").split("#peaksTableBodyRev").join("#fbRows").split("#wall-finder-pane").join("#fbOv");
+            var body = r.cssText.slice(r.cssText.indexOf("{"));
+            if (!inMedia) recordColWidth(sel, body);
+            s += sel + body;
+          }
         } else if (r.media && r.cssRules) {
-          var inner = walk(r.cssRules);
+          var inner = walk(r.cssRules, true);
           if (inner) s += "@media " + r.media.mediaText + "{" + inner + "}";
         }
       }
       return s;
     }
+    var out = "";
     for (var i = 0; i < document.styleSheets.length; i++) {
-      try { out += walk(document.styleSheets[i].cssRules); } catch (e) {}
+      try { out += walk(document.styleSheets[i].cssRules, false); } catch (e) {}
     }
-    return out;
+    var sum = 0;
+    for (var cIdx = 1; cIdx <= 7; cIdx++) { if (colW[cIdx]) sum += colW[cIdx]; }
+    var mrW = "36px", extra = "";
+    if (sum > 90) {
+      var scale = 90 / sum;
+      out = out.replace(/([^{}@]+)\{([^}]*)\}/g, function (m, sel, body) {
+        if (!/#fbRows[\s\S]*td:(?:nth-child\([1-7]\)|first-child|last-child)/i.test(sel)) return m;
+        var nb = body.replace(/width\s*:\s*([0-9.]+)%/gi, function (_, n) {
+          return "width:" + (parseFloat(n) * scale).toFixed(2) + "%";
+        });
+        return sel + "{" + nb + "}";
+      });
+      if (lastColFromLastChild > 0) extra += "#fbRows tr.highlight-gem>td:nth-child(7){width:" + (lastColFromLastChild * scale).toFixed(2) + "%!important;}";
+      mrW = "10%";
+    } else if (sum > 0) {
+      if (lastColFromLastChild > 0) extra += "#fbRows tr.highlight-gem>td:nth-child(7){width:" + lastColFromLastChild.toFixed(2) + "%!important;}";
+      mrW = Math.max(8, 100 - sum).toFixed(2) + "%";
+    }
+    return out + extra + "#fbRows tr.highlight-gem>td.fbMr{width:" + mrW + "!important;}";
   }
+
+  function isDayArr(a) {
+    return !!a && (Array.isArray(a) || (ArrayBuffer.isView(a) && !(a instanceof DataView))) && a.length >= 86400 && a.length <= 200000;
+  }
+  function isNumArr(a) {
+    return !!a && (Array.isArray(a) || (ArrayBuffer.isView(a) && !(a instanceof DataView)));
+  }
+  function fillFromList(list, dayStart) {
+    if (!Array.isArray(list) || !list.length) return null;
+    var sample = list[list.length - 1] || list[0];
+    if (!sample || typeof sample !== "object") return null;
+    var isTup = Array.isArray(sample);
+    var tk = "", pk = "";
+    if (!isTup) {
+      var tKeys = ["t", "ts", "time", "epoch", "sec", "s", "x"];
+      var pKeys = ["p", "px", "price", "quote", "val", "v", "y", "c", "close"];
+      for (var i = 0; i < tKeys.length; i++) { if (typeof sample[tKeys[i]] === "number") { tk = tKeys[i]; break; } }
+      for (var j = 0; j < pKeys.length; j++) { if (typeof sample[pKeys[j]] === "number") { pk = pKeys[j]; break; } }
+      if (!tk || !pk) return null;
+    } else if (sample.length < 2 || typeof sample[0] !== "number" || typeof sample[1] !== "number") {
+      return null;
+    }
+    var today = new Float64Array(86400), prev = new Float64Array(86400), n = 0, hasPrev = false;
+    for (var k = 0; k < list.length; k++) {
+      var item = list[k];
+      if (!item) continue;
+      var t = isTup ? item[0] : item[tk], p = isTup ? item[1] : item[pk];
+      if (!(p > 0) || !isFinite(p) || !isFinite(t)) continue;
+      if (t > 1e11) t = Math.floor(t / 1000);
+      if (t >= 1e9) {
+        var rel = Math.floor(t) - dayStart;
+        if (rel >= 0 && rel < 86400) { today[rel] = p; n++; }
+        else if (rel >= -3600 && rel < 0) { prev[86400 + rel] = p; hasPrev = true; }
+      } else if (t >= 0 && t < 86400) {
+        today[t | 0] = p; n++;
+      }
+    }
+    return n > 0 ? { today: today, prev: hasPrev ? prev : null, offset: 0 } : null;
+  }
+  function fillFromParallel(obj, dayStart) {
+    var tKeys = ["t", "ts", "time", "times", "epoch", "epochs", "sec", "secs"];
+    var pKeys = ["p", "px", "price", "prices", "quote", "quotes", "val", "vals", "v"];
+    var ta = null, pa = null;
+    for (var i = 0; i < tKeys.length; i++) { if (isNumArr(obj[tKeys[i]]) && obj[tKeys[i]].length > 0) { ta = obj[tKeys[i]]; break; } }
+    for (var j = 0; j < pKeys.length; j++) { if (isNumArr(obj[pKeys[j]]) && obj[pKeys[j]].length > 0) { pa = obj[pKeys[j]]; break; } }
+    if (!ta || !pa || ta.length !== pa.length) return null;
+    var today = new Float64Array(86400), prev = new Float64Array(86400), n = 0, hasPrev = false;
+    for (var k = 0; k < ta.length; k++) {
+      var t = ta[k], p = pa[k];
+      if (!(p > 0) || !isFinite(p) || !isFinite(t)) continue;
+      if (t > 1e11) t = Math.floor(t / 1000);
+      if (t >= 1e9) {
+        var rel = Math.floor(t) - dayStart;
+        if (rel >= 0 && rel < 86400) { today[rel] = p; n++; }
+        else if (rel >= -3600 && rel < 0) { prev[86400 + rel] = p; hasPrev = true; }
+      } else if (t >= 0 && t < 86400) {
+        today[t | 0] = p; n++;
+      }
+    }
+    return n > 0 ? { today: today, prev: hasPrev ? prev : null, offset: 0 } : null;
+  }
+  function extractPairBuf(entry, prevEntry, dayStart) {
+    if (!entry) return null;
+    if (isDayArr(entry)) {
+      return { today: entry, prev: isDayArr(prevEntry) ? prevEntry : null, offset: entry.length - 86400 };
+    }
+    if (isNumArr(entry) && entry.length >= 10 && entry.length < 86400 && entry.length % 2 === 0 && typeof entry[0] === "number" && entry[0] > 1e9 && entry[1] > 0) {
+      var today = new Float64Array(86400), prev = new Float64Array(86400), n = 0, hasPrev = false;
+      for (var q = 0; q < entry.length; q += 2) {
+        var t = entry[q], p = entry[q + 1];
+        if (!(p > 0) || !isFinite(p)) continue;
+        if (t > 1e11) t = Math.floor(t / 1000);
+        var rel = Math.floor(t) - dayStart;
+        if (rel >= 0 && rel < 86400) { today[rel] = p; n++; }
+        else if (rel >= -3600 && rel < 0) { prev[86400 + rel] = p; hasPrev = true; }
+      }
+      return n > 0 ? { today: today, prev: hasPrev ? prev : null, offset: 0 } : null;
+    }
+    if (Array.isArray(entry)) return fillFromList(entry, dayStart);
+    if (typeof entry === "object") {
+      var keys = Object.keys(entry), tArr = null, pArr = null;
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i], v = entry[k];
+        if (isDayArr(v)) {
+          if (/prev|yest|prior|old|pre/i.test(k)) pArr = v;
+          else if (!tArr) tArr = v;
+        }
+      }
+      if (tArr) return { today: tArr, prev: pArr || (isDayArr(prevEntry) ? prevEntry : null), offset: tArr.length - 86400 };
+      var par = fillFromParallel(entry, dayStart);
+      if (par) return par;
+      var subKeys = ["ticks", "data", "list", "arr", "buf", "hist", "history", "pts", "points", "rows", "today", "day", "cur"];
+      for (var s = 0; s < subKeys.length; s++) {
+        var sv = entry[subKeys[s]];
+        if (Array.isArray(sv) && sv.length > 0) {
+          var fl = fillFromList(sv, dayStart);
+          if (fl) return fl;
+        }
+      }
+    }
+    return null;
+  }
+  function isPairTickContainer(obj, samplePairs, dayStart) {
+    if (!obj || typeof obj !== "object" || Array.isArray(obj) || obj === window || obj === document || obj.nodeType) return false;
+    var isMap = (typeof Map !== "undefined" && obj instanceof Map);
+    var hits = 0, firstVal = null;
+    for (var i = 0; i < samplePairs.length; i++) {
+      var p = samplePairs[i];
+      var has = isMap ? obj.has(p) : Object.prototype.hasOwnProperty.call(obj, p);
+      if (has) {
+        hits++;
+        if (firstVal === null) firstVal = isMap ? obj.get(p) : obj[p];
+      }
+    }
+    if (hits < Math.min(2, samplePairs.length)) return false;
+    return !!extractPairBuf(firstVal, null, dayStart);
+  }
+  function findTickStore(samplePairs, dayStart) {
+    if (!samplePairs.length) return null;
+    var found = [], seen = [];
+    function checkObj(name, obj) {
+      if (!obj || typeof obj !== "object" || seen.indexOf(obj) >= 0) return;
+      seen.push(obj);
+      if (isPairTickContainer(obj, samplePairs, dayStart)) found.push({ name: name, obj: obj });
+    }
+    var skip = { window: 1, self: 1, top: 1, parent: 1, frames: 1, document: 1, location: 1, history: 1, navigator: 1, screen: 1, localStorage: 1, sessionStorage: 1, indexedDB: 1, performance: 1, caches: 1, crypto: 1, visualViewport: 1, _drvPairs: 1, _lsLastOpt: 1, _lsLastScan: 1, _srvRuntime: 1, _wpTmrMap: 1 };
+    var wKeys = Object.keys(window);
+    for (var i = 0; i < wKeys.length; i++) {
+      var k = wKeys[i];
+      if (skip[k] || /^(?:on|webkit|moz)/i.test(k)) continue;
+      var v = null;
+      try { v = window[k]; } catch (e) { continue; }
+      if (!v || typeof v !== "object" || Array.isArray(v) || v.nodeType) continue;
+      checkObj(k, v);
+      if (found.length < 2 && !(typeof Map !== "undefined" && v instanceof Map)) {
+        try {
+          var sk = Object.keys(v);
+          if (sk.length > 0 && sk.length <= 40) {
+            for (var j = 0; j < sk.length; j++) checkObj(k + "." + sk[j], v[sk[j]]);
+          }
+        } catch (e2) {}
+      }
+    }
+    if (!found.length && typeof _champPlan === "function") {
+      var kw = { var: 1, let: 1, const: 1, function: 1, return: 1, if: 1, else: 1, for: 1, while: 1, do: 1, switch: 1, case: 1, break: 1, continue: 1, true: 1, false: 1, null: 1, undefined: 1, new: 1, typeof: 1, instanceof: 1, try: 1, catch: 1, finally: 1, throw: 1, Math: 1, Date: 1, Number: 1, String: 1, Object: 1, Array: 1, JSON: 1, window: 1, document: 1 };
+      var checkedIds = {}, helperFns = [];
+      function scanFnSrc(src, collectHelpers) {
+        var ids = src.match(/\b[A-Za-z_$][A-Za-z0-9_$]{1,}\b/g) || [];
+        for (var m = 0; m < ids.length; m++) {
+          var id = ids[m];
+          if (kw[id] || checkedIds[id]) continue;
+          checkedIds[id] = 1;
+          try {
+            var val = (0, eval)(id);
+            if (val && typeof val === "object") checkObj(id, val);
+            else if (collectHelpers && typeof val === "function") {
+              var fs = Function.prototype.toString.call(val);
+              if (fs.indexOf("[native code]") < 0) helperFns.push(fs);
+            }
+          } catch (e3) {}
+        }
+      }
+      try {
+        scanFnSrc(Function.prototype.toString.call(_champPlan), true);
+        if (!found.length) {
+          for (var h = 0; h < helperFns.length; h++) scanFnSrc(helperFns[h], false);
+        }
+      } catch (e4) {}
+    }
+    if (!found.length) return null;
+    var main = found[0].obj, prev = null;
+    if (found.length > 1) {
+      for (var f = 0; f < found.length; f++) {
+        if (/prev|yest|prior|old|pre/i.test(found[f].name)) prev = found[f].obj;
+        else main = found[f].obj;
+      }
+    }
+    return { main: main, prev: prev };
+  }
+  function getStoreEntry(container, pair) {
+    if (!container) return null;
+    return (typeof Map !== "undefined" && container instanceof Map) ? container.get(pair) : container[pair];
+  }
+  function pxAt(buf, sec, maxBack) {
+    var lim = maxBack >= 0 ? maxBack : 6;
+    for (var d = 0; d <= lim; d++) {
+      var s = sec - d, v = 0;
+      if (s >= 0) {
+        var idx = s + buf.offset;
+        if (idx >= 0 && idx < buf.today.length) v = buf.today[idx];
+      } else if (buf.offset > 0 && s + buf.offset >= 0) {
+        v = buf.today[s + buf.offset];
+      } else if (buf.prev) {
+        var pi = 86400 + s;
+        if (pi >= 0 && pi < buf.prev.length) v = buf.prev[pi];
+      }
+      if (v > 0 && isFinite(v)) return v;
+    }
+    return -1;
+  }
+  function runSim(buf, C, R, targetCol, isRev, s1, nowSec, sessStart, preRollSec, phantomGreen, lookback, resetAtSess) {
+    var warm = resetAtSess ? 0 : Math.min(preRollSec, C * (s1 + 4));
+    var startSec = Math.max(-preRollSec, sessStart - warm);
+    var k0 = Math.floor((startSec - R) / C);
+    var t0 = R + k0 * C;
+    while (t0 < startSec) t0 += C;
+    var prevP = pxAt(buf, t0, Math.min(C, lookback));
+    var runLen = 0, curRed = 0, maxRed = 0, fires = 0, losses = 0, valid = 0;
+    var crossedSess = (t0 >= sessStart);
+    for (var t = t0; t + C <= nowSec; t += C) {
+      var t1 = t + C;
+      if (resetAtSess && !crossedSess && t >= sessStart) {
+        runLen = 0;
+        crossedSess = true;
+      }
+      var curP = pxAt(buf, t1, C - 1);
+      if (curP <= 0) {
+        runLen = 0;
+        prevP = -1;
+        continue;
+      }
+      var col = 0;
+      if (prevP <= 0) {
+        if (phantomGreen) col = 1;
+        else { runLen = 0; prevP = curP; continue; }
+      } else {
+        col = curP >= prevP ? 1 : -1;
+      }
+      prevP = curP;
+      valid++;
+      var inSess = resetAtSess ? (t >= sessStart) : (t1 > sessStart);
+      if (inSess && runLen === s1) {
+        fires++;
+        var win = isRev ? (col !== targetCol) : (col === targetCol);
+        if (win) curRed = 0;
+        else {
+          losses++;
+          curRed++;
+          if (curRed > maxRed) maxRed = curRed;
+        }
+      }
+      if (col === targetCol) runLen++;
+      else runLen = 0;
+    }
+    return { maxRed: maxRed, fires: fires, losses: losses, valid: valid };
+  }
+  function calcMaxRed(c, nowSec, dayStart, samplePairs, drawBufs) {
+    if (typeof c.maxRed === "number" && isFinite(c.maxRed)) return c.maxRed;
+    var c1 = Number(c.c1) || 0, c2 = Number(c.c2) || 0, pct = Number(c.pct);
+    if (c1 <= 0) return 0;
+    var pW = Math.round((c2 / c1) * 100);
+    var pL = Math.round(((c1 - c2) / c1) * 100);
+    var exactLosses = Math.abs(pL - pct) < Math.abs(pW - pct) ? c2
+      : (Math.abs(pW - pct) < Math.abs(pL - pct) ? (c1 - c2) : Math.round(c1 * (100 - pct) / 100));
+    if (exactLosses <= 0) return 0;
+    if (exactLosses === 1) return 1;
+    if (exactLosses >= c1) return c1;
+    if (dayStart !== mrCacheDay) { mrCache = {}; mrCacheDay = dayStart; }
+    var ck = c.pair + "|" + c.type + "|" + c.col + "|" + c.c + "|" + c.r + "|" + c.s1 + "|" + c1 + "|" + c2 + "|" + c.sess;
+    if (mrCache[ck] !== undefined) return mrCache[ck];
+    var buf = drawBufs[c.pair];
+    if (buf === undefined) {
+      if (!tickStore) tickStore = findTickStore(samplePairs, dayStart);
+      buf = tickStore ? extractPairBuf(getStoreEntry(tickStore.main, c.pair), getStoreEntry(tickStore.prev, c.pair), dayStart) : null;
+      drawBufs[c.pair] = buf;
+    }
+    if (!buf) return null;
+    var srvS = (window.srvState && window.srvState.settings) ? window.srvState.settings : {};
+    var ssMin = Number((window._lsLastScan && window._lsLastScan.ssMin) || (window.srvState && window.srvState.scan && window.srvState.scan.ssMin) || srvS.ssMin || 1440);
+    if (!isFinite(ssMin) || ssMin <= 0) ssMin = 1440;
+    var ssSec = Math.round(ssMin * 60);
+    var sessStart = Math.floor(nowSec / ssSec) * ssSec;
+    var preRollSec = Number((window._lsLastOpt && window._lsLastOpt.preRollSec !== undefined) ? window._lsLastOpt.preRollSec : srvS.preRollSec);
+    if (!isFinite(preRollSec) || preRollSec < 0) preRollSec = 900;
+    var lookback = Number(srvS.pxLookback);
+    if (!isFinite(lookback) || lookback < 1) lookback = 6;
+    var phantomGreen = (window._phantomGreen !== undefined) ? !!window._phantomGreen : (srvS.phantomGreen !== false);
+    var C = Number(c.c) | 0, R = Number(c.r) | 0, s1 = Number(c.s1) || 1;
+    if (C <= 0) return null;
+    var colStr = String(c.col || "").toUpperCase();
+    var targetCol = (colStr === "G" || colStr === "GREEN" || colStr === "UP" || c.col === 1 || c.col === true) ? 1 : -1;
+    var isRev = String(c.type || "").toUpperCase().indexOf("REV") === 0;
+    var a = runSim(buf, C, R, targetCol, isRev, s1, nowSec, sessStart, preRollSec, phantomGreen, lookback, true);
+    var b = runSim(buf, C, R, targetCol, isRev, s1, nowSec, sessStart, preRollSec, phantomGreen, lookback, false);
+    var errA = Math.abs(a.fires - c1) * 10 + Math.abs(a.losses - exactLosses);
+    var errB = Math.abs(b.fires - c1) * 10 + Math.abs(b.losses - exactLosses);
+    var pick = errB < errA ? b : a;
+    if (pick.valid > 0 && pick.fires > 0) {
+      mrCache[ck] = pick.maxRed;
+      return pick.maxRed;
+    }
+    return null;
+  }
+
   function build() {
     if (ov) return;
     var st = document.createElement("style");
@@ -4534,7 +4875,7 @@ if (o) o.style.display = "none";
       '<button type="button" class="fbBtn fbSort">BY PAIR</button>' +
       '<button type="button" class="fbBtn fbX" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>' +
       '<div class="fbList"><table><tbody id="fbRows"></tbody></table></div>' +
-      '<div class="fbFoot">STAR = best of pair, LOCK = locked, outlined = shown signal, faded = cannot be picked now.</div>';
+      '<div class="fbFoot">STAR = best of pair, LOCK = locked, outlined = shown signal, faded = cannot be picked now, R# = max consecutive losses (max red).</div>';
     document.body.appendChild(ov);
     list = ov.querySelector(".fbList");
     rows = ov.querySelector("#fbRows");
@@ -4555,7 +4896,7 @@ if (o) o.style.display = "none";
     if (main) { list.style.fontFamily = getComputedStyle(main).fontFamily; list.style.fontSize = getComputedStyle(main).fontSize; }
   }
   // One row, built by the same function that draws the signal table.
-  function rowHtml(c, shown, now, lag) {
+  function rowHtml(c, shown, now, lag, maxRed) {
     var d = { pair: c.pair, type: c.type, col: c.col, c: c.c, r: c.r, s1: c.s1, s2: c.s2, c1: c.c1, c2: c.c2, pct: c.pct, sc: c.sc, sess: c.sess, locked: c.state === "LOCK", age: c.first ? Math.max(0, now - c.first - lag) : 0 };
     var keepMap = window._wpTmrMap;
     window._wpTmrMap = {};
@@ -4571,6 +4912,11 @@ if (o) o.style.display = "none";
       else if (pl.missed) ev = "MISS";
       else if (pl.kind === "FUT" && rem <= 10) ev = "WARN";
     }
+    var mrCls = maxRed === null ? " mrNa" : (maxRed === 0 ? " mr0" : (maxRed === 1 ? " mr1" : (maxRed === 2 ? " mr2" : " mr3")));
+    var mrTxt = maxRed === null ? "R-" : ("R" + maxRed);
+    var mrTitle = maxRed === null ? "Max consecutive losses unavailable" : ("Max consecutive losses (max red): " + maxRed);
+    var mrTd = '<td class="fbMr" title="' + mrTitle + '"><span class="fbMrTag' + mrCls + '">' + mrTxt + '</span></td>';
+    h = h.replace(/<\/tr>\s*$/i, mrTd + "</tr>");
     var extra = (ev ? ' data-wpe="' + ev + '" data-wph="' + (blink ? "1" : "0") + '"' : "") + (c.state === "OK" || c.state === "LOCK" ? "" : ' data-dim="1"');
     return h.replace(' data-k="', extra + ' data-fb="');
   }
@@ -4578,16 +4924,30 @@ if (o) o.style.display = "none";
     last = j;
     if (j.scanning || !j.cells.length) { info.textContent = "Server is scanning..."; rows.textContent = ""; return; }
     var k = j.king, now = Date.now() / 1000, lag = (Date.now() - (window._rxAt || Date.now())) / 1000;
+    var nowEpoch = Math.floor(now), nowSec = nowEpoch % 86400, dayStart = nowEpoch - nowSec;
     var cells = j.cells.slice(), html = "", prev = "", kingText = "No signal locked";
+    var samplePairs = [], pSeen = {}, drawBufs = {};
+    for (var s = 0; s < cells.length && samplePairs.length < 6; s++) {
+      var sp = cells[s].pair;
+      if (sp && !pSeen[sp]) { pSeen[sp] = 1; samplePairs.push(sp); }
+    }
+    if (Array.isArray(window._drvPairs)) {
+      for (var d = 0; d < window._drvPairs.length && samplePairs.length < 6; d++) {
+        var dp = window._drvPairs[d];
+        if (dp && !pSeen[dp]) { pSeen[dp] = 1; samplePairs.push(dp); }
+      }
+    }
     if (byRank) {
       var live = function (c) { return c.state === "OK" || c.state === "LOCK" ? 0 : 1; };
       cells.sort(function (a, b) { return (live(a) - live(b)) || _lsPbRank(a, b); });
     }
     cells.forEach(function (c) {
       var shown = !!k && k.pair === c.pair && k.type === c.type && k.col === c.col;
-      if (!byRank && prev && prev !== c.pair) html += '<tr class="blankRow fbGap"><td colspan="7"></td></tr>';
+      if (!byRank && prev && prev !== c.pair) html += '<tr class="blankRow fbGap"><td colspan="8"></td></tr>';
       prev = c.pair;
-      html += rowHtml(c, shown, now, lag);
+      var maxRed = null;
+      try { maxRed = calcMaxRed(c, nowSec, dayStart, samplePairs, drawBufs); } catch (e) {}
+      html += rowHtml(c, shown, now, lag, maxRed);
       if (shown) kingText = "SHOWN: " + getPairDisplayName(c.pair) + " " + c.type + "-" + c.col + " " + c.bet + " | " + c.pct + "% (" + c.c1 + "/" + c.c2 + ")";
     });
     var top = list.scrollTop;
