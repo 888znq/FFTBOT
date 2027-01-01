@@ -18,7 +18,7 @@ body{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;height:100vh
 </style>
 <body><div id=pg></div><div id=lg></div>
 <script>
-let prev = null, lr = 0, br = 0, np = 29;
+let prev = null, lr = 0, br = 0, np = 23;
 const f = n => Number(n).toLocaleString();
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const dur = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm ' + (s % 60) + 's'; };

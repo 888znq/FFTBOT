@@ -1,4 +1,4 @@
-// Scan logic copied unchanged from the UI. Patch together with public/index.html.
+// Scan logic synced 100% with public/index.html & index.html.
 function _lsWorkerMain() {
 var PRE = 900, LV = 1, bestSince = {}, rsig = "", lsess = -1;
 function ssBounds(ssMin, sess) {
@@ -7,7 +7,9 @@ if (sess < 1 || sess > n) return { a: 0, b: 86401, n: n };
 return { a: (sess - 1) * ss, b: sess === n ? 86401 : sess * ss + 1, n: n };
 }
 function pctOf(x) { return +(x && x.pct) || 0; }
-function scoreOf(x) { return (x && typeof x.sc === "number") ? x.sc : pctOf(x); }
+function scoreOf(x) { return (x && typeof x.sc === "number" && isFinite(x.sc)) ? x.sc : pctOf(x); }
+function mrOf(x) { return (x && x.maxRed !== null && x.maxRed !== undefined && x.maxRed !== "" && typeof x.maxRed !== "boolean" && isFinite(Number(x.maxRed))) ? Number(x.maxRed) : 1e9; }
+function hvOf(x) { return (x && x.hVal !== null && x.hVal !== undefined && x.hVal !== "" && typeof x.hVal !== "boolean" && isFinite(Number(x.hVal))) ? Number(x.hVal) : -1e9; }
 function c2Of(x) { return x.type === "MOM" ? Math.max(0, (+x.c1 || 0) - (+x.c2 || 0)) : (+x.c2 || 0); }
 function firstOf(x) { return (x && (x.first || x.fs)) ? (x.first || x.fs) : Number.MAX_SAFE_INTEGER; }
 function skey(x) { return x.pair + "|" + x.c + "|" + x.r + "|" + x.s1 + "|" + x.col + "|" + x.type + "|S" + (x.sess || 0); }
@@ -17,14 +19,14 @@ var p = w / n, z = 1.645, z2 = z * z;
 return Math.round(((p + z2 / (2 * n) - z * Math.sqrt((p * (1 - p) + z2 / (4 * n)) / n)) / (1 + z2 / n)) * 10000) / 100;
 }
 function rankLim(a, b) {
-return ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (scoreOf(b) - scoreOf(a)) || (firstOf(a) - firstOf(b)) || ((+a.c || 0) - (+b.c || 0)) || ((+a.r || 0) - (+b.r || 0)) || String(a.pair || "").localeCompare(String(b.pair || "")) || String(a.type || "").localeCompare(String(b.type || "")) || String(a.col || "").localeCompare(String(b.col || ""));
+return (mrOf(a) - mrOf(b)) || (hvOf(b) - hvOf(a)) || (scoreOf(b) - scoreOf(a)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (firstOf(a) - firstOf(b)) || ((+a.c || 0) - (+b.c || 0)) || ((+a.r || 0) - (+b.r || 0)) || String(a.pair || "").localeCompare(String(b.pair || "")) || String(a.type || "").localeCompare(String(b.type || "")) || String(a.col || "").localeCompare(String(b.col || ""));
 }
 function rankHold(a, b) {
-return ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (scoreOf(b) - scoreOf(a)) || (firstOf(a) - firstOf(b)) || rankLim(a, b);
+return rankLim(a, b);
 }
 function sinceOf(x) { var h = bestSince[skey(x)]; return h === undefined ? Number.MAX_SAFE_INTEGER : h; }
 function rankPair(a, b) {
-return ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (scoreOf(b) - scoreOf(a)) || (sinceOf(a) - sinceOf(b)) || rankLim(a, b);
+return (mrOf(a) - mrOf(b)) || (hvOf(b) - hvOf(a)) || (scoreOf(b) - scoreOf(a)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (sinceOf(a) - sinceOf(b)) || rankLim(a, b);
 }
 function scanPair(pair, dayArr, dayOff, preArr, dayEpoch, minC, maxC, ssMin, sess, r0Only, pt, hold, opt) {
 opt = opt || {};
@@ -42,24 +44,57 @@ var copyLen = Math.min(SB.b, dayEnd) - SB.a, baseOff = SB.a - dayOff, lastNe = c
 while (lastNe >= 0 && dayArr[baseOff + lastNe] === -1.0) lastNe--;
 if (lastNe < 0) return;
 var validLen = lastNe + 1, baseTs = dayEpoch + SB.a, preLen = preArr ? preArr.length : 0;
-var c, i, r, ci, p, prevP, pi, absPrev, pk, col, row, nc, ns, s, c1, c2, cc, fs, lv, q, fl, loopEnd, xArr, fArr;
+var c, i, r, ci, p, prevP, pi, absPrev, pk, col, row, nc, ns, s, c1, c2, cc, fs, lv, q, fl, loopEnd, xArr, fArr, idx;
 var rowColor = new Int8Array(maxC), rowStreak = new Int16Array(maxC), rowCol = new Int32Array(maxC);
 var xG = new Int32Array((lvMax + 2) * maxC), xR = new Int32Array((lvMax + 2) * maxC);
 var fG = new Float64Array((lvMax + 2) * maxC), fR = new Float64Array((lvMax + 2) * maxC);
-function canBeat(cur, sc, loss) {
+var rkSize = (lvMax + 1) * maxC;
+var gRevCur = new Int32Array(rkSize), gRevMax = new Int32Array(rkSize), gRevRec = new Int32Array(rkSize);
+var gMomCur = new Int32Array(rkSize), gMomMax = new Int32Array(rkSize), gMomRec = new Int32Array(rkSize);
+var rRevCur = new Int32Array(rkSize), rRevMax = new Int32Array(rkSize), rRevRec = new Int32Array(rkSize);
+var rMomCur = new Int32Array(rkSize), rMomMax = new Int32Array(rkSize), rMomRec = new Int32Array(rkSize);
+function recordRun(rc, sl, rw) {
+var xA = rc === 1 ? xG : xR;
+var rvC = rc === 1 ? gRevCur : rRevCur, rvM = rc === 1 ? gRevMax : rRevMax, rvH = rc === 1 ? gRevRec : rRevRec;
+var mmC = rc === 1 ? gMomCur : rMomCur, mmM = rc === 1 ? gMomMax : rMomMax, mmH = rc === 1 ? gMomRec : rMomRec;
+var qEnd = sl < lvMax + 1 ? sl : lvMax + 1, qi, ix, cv;
+for (qi = 1; qi <= qEnd; qi++) {
+ix = qi * maxC + rw;
+xA[ix]++;
+if (qi <= lvMax) {
+if (sl >= qi + 1) {
+cv = rvC[ix] + 1; rvC[ix] = cv;
+if (cv > rvM[ix]) { rvM[ix] = cv; rvH[ix] = 0; }
+cv = mmC[ix];
+if (cv > 0) { if (cv === mmM[ix]) mmH[ix]++; mmC[ix] = 0; }
+} else {
+cv = rvC[ix];
+if (cv > 0) { if (cv === rvM[ix]) rvH[ix]++; rvC[ix] = 0; }
+cv = mmC[ix] + 1; mmC[ix] = cv;
+if (cv > mmM[ix]) { mmM[ix] = cv; mmH[ix] = 0; }
+}
+}
+}
+}
+function canBeat(cur, mr, hv, sc, loss) {
 if (!cur) return true;
+var cmr = mrOf(cur);
+if (mr !== cmr) return mr < cmr;
+var chv = hvOf(cur);
+if (hv !== chv) return hv > chv;
+var cp = scoreOf(cur);
+if (sc !== cp) return sc > cp;
 var cc1 = +cur.c1 || 0;
 if (c1 !== cc1) return c1 > cc1;
-var cl = cur.type === "MOM" ? Math.max(0, cc1 - (+cur.c2 || 0)) : (+cur.c2 || 0);
+var cl = c2Of(cur);
 if (loss !== cl) return loss < cl;
-var cp = scoreOf(cur);
-return sc >= cp;
+return true;
 }
-function cons(type, pct, loss, sc) {
+function cons(type, pct, loss, sc, mr, hv) {
 if (pct < minPct) return;
 var k = type + "|" + cc, tb = pt[k], pb = hold.v, o;
-if (!canBeat(tb, sc, loss) && !canBeat(pb, sc, loss)) return;
-o = { pair: pair, c: c, r: r, s1: lv, s2: lv + 1, c1: c1, c2: c2, pct: pct, sc: sc, col: cc, type: type, sess: sess, fs: fs };
+if (!canBeat(tb, mr, hv, sc, loss) && !canBeat(pb, mr, hv, sc, loss)) return;
+o = { pair: pair, c: c, r: r, s1: lv, s2: lv + 1, c1: c1, c2: c2, pct: pct, sc: sc, maxRed: mr, hVal: hv, col: cc, type: type, sess: sess, fs: fs };
 if (!tb || rankHold(o, tb) < 0) pt[k] = o;
 if (!pb || rankPair(o, pb) < 0) hold.v = o;
 }
@@ -67,6 +102,10 @@ for (c = minC; c <= maxC; c++) {
 if (oddSkip && (c % 2) && /^(R_|RDB)/.test(pair)) continue;
 rowColor.fill(0, 0, c); rowStreak.fill(0, 0, c); rowCol.fill(-2, 0, c);
 xG.fill(0); xR.fill(0); fG.fill(0); fR.fill(0);
+gRevCur.fill(0); gRevMax.fill(0); gRevRec.fill(0);
+gMomCur.fill(0); gMomMax.fill(0); gMomRec.fill(0);
+rRevCur.fill(0); rRevMax.fill(0); rRevRec.fill(0);
+rMomCur.fill(0); rMomMax.fill(0); rMomRec.fill(0);
 row = baseTs % c; col = Math.floor(baseTs / c);
 loopEnd = validLen + c;
 if (loopEnd > len) loopEnd = len;
@@ -90,10 +129,7 @@ else if (p > prevP) { nc = 1; ns = (rowCol[row] === col - 1 && rowColor[row] ===
 else if (p < prevP) { nc = 2; ns = (rowCol[row] === col - 1 && rowColor[row] === 2 && rowStreak[row] > 0) ? rowStreak[row] + 1 : 1; }
 else { nc = rowColor[row]; ns = 0; fl = true; }
 if ((ns === 1 || fl) && rowStreak[row] > 0 && rowColor[row] !== 0 && rowCol[row] === col - 1) {
-s = rowStreak[row];
-for (q = 1; q <= lvMax + 1 && q <= s; q++) {
-if (rowColor[row] === 1) xG[q * maxC + row]++; else xR[q * maxC + row]++;
-}
+recordRun(rowColor[row], rowStreak[row], row);
 }
 if (ns >= 1 && ns <= lvMax + 1 && nc !== 0) {
 if (nc === 1) { if (fG[ns * maxC + row] === 0) fG[ns * maxC + row] = baseTs + i; }
@@ -105,9 +141,7 @@ if (++row === c) { row = 0; col++; }
 for (row = 0; row < c; row++) {
 s = rowStreak[row];
 if (s < 1 || rowColor[row] === 0) continue;
-for (q = 1; q <= lvMax + 1 && q <= s; q++) {
-if (rowColor[row] === 1) xG[q * maxC + row]++; else xR[q * maxC + row]++;
-}
+recordRun(rowColor[row], s, row);
 }
 for (r = 0; r < c; r++) {
 if (r0Only && r !== 0) continue;
@@ -116,17 +150,22 @@ cc = ci === 0 ? "G" : "R";
 xArr = ci === 0 ? xG : xR;
 fArr = ci === 0 ? fG : fR;
 for (lv = 1; lv <= lvMax; lv++) {
-c1 = xArr[lv * maxC + r];
+idx = lv * maxC + r;
+c1 = xArr[idx];
 if (c1 < 1) break;
 if (c1 < minC1) continue;
 c2 = xArr[(lv + 1) * maxC + r];
-fs = fArr[lv * maxC + r] || 0;
+fs = fArr[idx] || 0;
 var revPct = 100 - Math.round((c2 / c1) * 100);
 var momPct = Math.round((c2 / c1) * 100);
 var revSc = useWilson ? wilsonLB(Math.max(0, c1 - c2), c1) : revPct;
 var momSc = useWilson ? wilsonLB(c2, c1) : momPct;
-if (sigDir !== "MOM") cons("REV", revPct, c2, revSc);
-if (sigDir !== "REV") cons("MOM", momPct, c1 > c2 ? c1 - c2 : 0, momSc);
+var revMr = (ci === 0 ? gRevMax : rRevMax)[idx];
+var revHv = revMr === 0 ? c1 : (ci === 0 ? gRevRec : rRevRec)[idx];
+var momMr = (ci === 0 ? gMomMax : rMomMax)[idx];
+var momHv = momMr === 0 ? c1 : (ci === 0 ? gMomRec : rMomRec)[idx];
+if (sigDir !== "MOM") cons("REV", revPct, c2, revSc, revMr, revHv);
+if (sigDir !== "REV") cons("MOM", momPct, c1 > c2 ? c1 - c2 : 0, momSc, momMr, momHv);
 }
 }
 }
@@ -172,10 +211,13 @@ function _champPlan(sig) {
 var pd = allPairData[sig.pair]; if (!pd || !pd.prices.length) return null;
 var SB = _ssBounds(sig.sess), prices = pd.prices, len = prices.length, c = sig.c, nowSec = Math.floor(Date.now() / 1000) - currentStartTsUtc;
 var lim = Math.min(nowSec - 1, len - 1, SB.b - 1, 86399); if (lim < 0) return null;
+var preLim = (typeof _preRollSec !== "undefined" && isFinite(+_preRollSec)) ? Math.max(0, Math.min(900, Math.round(+_preRollSec))) : 900;
 var rr = _ssRow(sig.r, c, sig.sess), colCode = sig.col === "G" ? 1 : 2, color = 0, streak = 0, lastI = -1;
 for (var i = rr; i <= lim; i += c) {
-var p = prices[i], q = i >= c ? prices[i - c] : _preRef(sig.pair, i - c), nc, ns;
-if (q === -1) nc = ns = (p === -1 || i - SB.a < c || (typeof _phantomGreen !== "undefined" && !_phantomGreen)) ? 0 : 1;
+var p = prices[i], rel = i - SB.a, q = -1, nc, ns;
+if (rel >= c) q = prices[i - c];
+else if (c - rel <= preLim) q = i >= c ? prices[i - c] : _preRef(sig.pair, i - c);
+if (q === -1) nc = ns = (p === -1 || rel < c || (typeof _phantomGreen !== "undefined" && !_phantomGreen)) ? 0 : 1;
 else if (p === -1) nc = ns = 0;
 else if (p > q) { nc = 1; ns = (color === 1 && streak > 0) ? streak + 1 : 1; }
 else if (p < q) { nc = 2; ns = (color === 2 && streak > 0) ? streak + 1 : 1; }
@@ -214,9 +256,20 @@ function _isBuyDir(x) {
 return !!x && ((x.type === "REV" && x.col === "R") || (x.type === "MOM" && x.col === "G"));
 }
 function _lsPbLoss(x) { return x.type === "MOM" ? Math.max(0, (+x.c1 || 0) - (+x.c2 || 0)) : (+x.c2 || 0); }
+function _lsRiskRank(a, b) {
+var am = (a && a.maxRed !== null && a.maxRed !== undefined && a.maxRed !== "" && typeof a.maxRed !== "boolean" && isFinite(Number(a.maxRed))) ? Number(a.maxRed) : 1e9;
+var bm = (b && b.maxRed !== null && b.maxRed !== undefined && b.maxRed !== "" && typeof b.maxRed !== "boolean" && isFinite(Number(b.maxRed))) ? Number(b.maxRed) : 1e9;
+if (am !== bm) return am - bm;
+var ah = (a && a.hVal !== null && a.hVal !== undefined && a.hVal !== "" && typeof a.hVal !== "boolean" && isFinite(Number(a.hVal))) ? Number(a.hVal) : -1e9;
+var bh = (b && b.hVal !== null && b.hVal !== undefined && b.hVal !== "" && typeof b.hVal !== "boolean" && isFinite(Number(b.hVal))) ? Number(b.hVal) : -1e9;
+if (ah !== bh) return bh - ah;
+var pa = (a && typeof a.sc === "number" && isFinite(a.sc)) ? a.sc : (+(a && a.pct) || 0);
+var pb = (b && typeof b.sc === "number" && isFinite(b.sc)) ? b.sc : (+(b && b.pct) || 0);
+if (pa !== pb) return pb - pa;
+var fa = (a && (a.first || a.fs)) ? (a.first || a.fs) : Number.MAX_SAFE_INTEGER;
+var fb = (b && (b.first || b.fs)) ? (b.first || b.fs) : Number.MAX_SAFE_INTEGER;
+return ((+(b && b.c1) || 0) - (+(a && a.c1) || 0)) || (_lsPbLoss(a) - _lsPbLoss(b)) || (fa - fb) || ((+(a && a.c) || 0) - (+(b && b.c) || 0)) || ((+(a && a.r) || 0) - (+(b && b.r) || 0)) || String((a && a.pair) || "").localeCompare(String((b && b.pair) || "")) || String((a && a.type) || "").localeCompare(String((b && b.type) || "")) || String((a && a.col) || "").localeCompare(String((b && b.col) || ""));
+}
 function _lsPbRank(a, b) {
-var sa = (a.since === undefined || a.since === null) ? Number.MAX_SAFE_INTEGER : +a.since;
-var sb = (b.since === undefined || b.since === null) ? Number.MAX_SAFE_INTEGER : +b.since;
-var pa = typeof a.sc === "number" ? a.sc : (+a.pct || 0), pb = typeof b.sc === "number" ? b.sc : (+b.pct || 0);
-return ((+b.c1 || 0) - (+a.c1 || 0)) || (_lsPbLoss(a) - _lsPbLoss(b)) || (pb - pa) || (sa - sb) || String(a.pair || "").localeCompare(String(b.pair || ""));
+return _lsRiskRank(a, b);
 }

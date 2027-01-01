@@ -48,7 +48,7 @@ function botDefaults() {
   const take = (src, k) => { if (src[k] !== undefined && src[k] !== null) d[k] = src[k]; };
   ["minC", "maxC", "scanInt", "ssMin", "r0Only", "scanLv", "minC1", "minPct", "sigDir", "rankMode", "phantomGreen", "oddCycleSkip", "preRollSec"].forEach(k => take(BS, k));
     ["autoTrade", "stake", "pairs", "mgMult", "mgWait", "mgSteps", "mgPayout", "pinCap", "maxAge", "earlySec", "coolSec", "lowPayWin", "quoteCache", "minDur", "inFlightExp", "virtGrace", "pxLookback", "priceSlip", "dailyTp", "dailySl"].forEach(k => take(BT, k));
-  d.autoTrade = true;   // AUTO button is hidden in the UI, so Auto Trade is always on by default
+  if (d.autoTrade === undefined) d.autoTrade = true;
   return d;
 }
 
@@ -345,7 +345,7 @@ function createSettings(ctx) {
       if (ver < 13) delete stored.mgSteps;   // max-loss cap is now 6 (3 waited + 3 real bets)
             if (ver < 12) delete stored.stake;   // trade amount default moved to 0.35
       if (ver < 15) { delete stored.pairs; delete stored.minPct; delete stored.rankMode; }   // lock 1HZ25V, 53% min win rate, highest raw pct first
-      stored.autoTrade = true;   // AUTO button is hidden, so a previously saved OFF must not stick
+      if (stored.autoTrade === undefined) stored.autoTrade = true;
       await applyStored(stored, fromFb ? "firebase" : "file");
       loadedAny = true;
     }

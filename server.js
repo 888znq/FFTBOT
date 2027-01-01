@@ -49,6 +49,7 @@ const trader = require("./autotrade").create({
       day: store.activeDayEpoch,
       dayTicks: store.dayTicks,
       preTicks: store.preTicks,
+      bfSeq: backfill.seq,
       ready: ALL_PAIRS.filter(p => !store.bfPending[p] && store.filled[p] > 0)
     };
   }

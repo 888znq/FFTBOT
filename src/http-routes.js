@@ -78,7 +78,7 @@ function createRequestHandler({ store, marketHours, backfill, liveFeed, settings
       return await settings.apply(patch, { source: "control" });
     }
     if (action === "reset_settings") return await settings.reset({ source: "control" });
-    if (action === "rescan") return { ok: true };
+    if (action === "rescan") { if (trader && typeof trader.rescan === "function") trader.rescan(); return { ok: true }; }
     if (action === "emit_test_event") {
       const ev = eventBus ? eventBus.emit("SYSTEM_TEST", "P1", "SYSTEM", String(body.note || "Forced SSE verification event"), { source: "control" }) : null;
       return { ok: true, event: ev };

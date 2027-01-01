@@ -7,11 +7,13 @@
   var pingTimer = null;
 
   function wsUrl() {
-    var proto = location.protocol === "https:" ? "wss:" : "ws:";
+    var base = window.FFTBOT_API || "";
+    var proto = base ? (base.indexOf("https:") === 0 ? "wss:" : "ws:") : (location.protocol === "https:" ? "wss:" : "ws:");
+    var host = base ? base.replace(/^https?:\/\//i, "").replace(/\/.*$/, "") : location.host;
     var token = "";
     try { token = localStorage.getItem("wsBridgeToken") || ""; } catch (e) {}
     var qs = "?role=ui" + (token ? "&token=" + encodeURIComponent(token) : "");
-    return proto + "//" + location.host + "/ws-bridge" + qs;
+    return proto + "//" + host + "/ws-bridge" + qs;
   }
 
   function showToast(text, color) {
