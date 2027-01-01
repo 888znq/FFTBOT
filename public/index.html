@@ -1327,11 +1327,11 @@ function rankLim(a, b) {
 return ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (scoreOf(b) - scoreOf(a)) || (firstOf(a) - firstOf(b)) || ((+a.c || 0) - (+b.c || 0)) || ((+a.r || 0) - (+b.r || 0)) || String(a.pair || "").localeCompare(String(b.pair || "")) || String(a.type || "").localeCompare(String(b.type || "")) || String(a.col || "").localeCompare(String(b.col || ""));
 }
 function rankHold(a, b) {
-return ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (scoreOf(b) - scoreOf(a)) || (firstOf(a) - firstOf(b)) || rankLim(a, b);
+return ((+a.r || 0) - (+b.r || 0)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (scoreOf(b) - scoreOf(a)) || (firstOf(a) - firstOf(b)) || rankLim(a, b);
 }
 function sinceOf(x) { var h = bestSince[skey(x)]; return h === undefined ? Number.MAX_SAFE_INTEGER : h; }
 function rankPair(a, b) {
-return ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (scoreOf(b) - scoreOf(a)) || (sinceOf(a) - sinceOf(b)) || rankLim(a, b);
+return ((+a.r || 0) - (+b.r || 0)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (scoreOf(b) - scoreOf(a)) || (sinceOf(a) - sinceOf(b)) || rankLim(a, b);
 }
 function scanPair(pair, dayArr, dayOff, preArr, dayEpoch, minC, maxC, ssMin, sess, r0Only, pt, hold, opt) {
 opt = opt || {};
@@ -1355,6 +1355,8 @@ var xG = new Int32Array((lvMax + 2) * maxC), xR = new Int32Array((lvMax + 2) * m
 var fG = new Float64Array((lvMax + 2) * maxC), fR = new Float64Array((lvMax + 2) * maxC);
 function canBeat(cur, sc, loss) {
 if (!cur) return true;
+var ar = +r || 0, cr = +cur.r || 0;
+if (ar !== cr) return ar < cr;
 var cc1 = +cur.c1 || 0;
 if (c1 !== cc1) return c1 > cc1;
 var cl = cur.type === "MOM" ? Math.max(0, cc1 - (+cur.c2 || 0)) : (+cur.c2 || 0);
