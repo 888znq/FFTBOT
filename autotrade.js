@@ -131,10 +131,10 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
   };
   const virtOpen = p => vpend.some(v => v.pair === p);
   const inFlight = () => busy.size > 0 || vpend.length > 0 || today().some(t => t.status === "OPEN" && Date.now() / 1000 < t.exp + inFlightExpSec());
-    const open = p => today().some(t => t.sym === p && t.status === "OPEN" && Date.now() / 1000 < t.exp + 30);
+        const open = p => today().some(t => t.sym === p && t.status === "OPEN" && Date.now() / 1000 < t.exp + 30);
     const lowPay = x => { const q = pays.get(x.pair); return !!q && Date.now() - q.at < lowPayWinMs() && q.type === (ctx._isBuyDir(x) ? "CALL" : "PUT") && q.pct !== null && q.pct < minPay(); };
-  const rOf = x => (x && x.r !== null && x.r !== undefined && Number.isFinite(Number(x.r))) ? Number(x.r) : 1e9;
-  const hOf = x => (x && x.hVal !== null && x.hVal !== undefined && x.hVal !== "" && Number.isFinite(Number(x.hVal))) ? Number(x.hVal) : -1e9;
+  const rOf = x => (x && x.maxRed !== null && x.maxRed !== undefined && x.maxRed !== "" && typeof x.maxRed !== "boolean" && Number.isFinite(Number(x.maxRed))) ? Number(x.maxRed) : 1e9;
+  const hOf = x => (x && x.hVal !== null && x.hVal !== undefined && x.hVal !== "" && typeof x.hVal !== "boolean" && Number.isFinite(Number(x.hVal))) ? Number(x.hVal) : -1e9;
   const rankByRisk = (a, b) => (rOf(a) - rOf(b)) || (hOf(b) - hOf(a)) || String((a && a.pair) || "").localeCompare(String((b && b.pair) || "")) || String((a && a.type) || "").localeCompare(String((b && b.type) || "")) || String((a && a.col) || "").localeCompare(String((b && b.col) || ""));
   const heldSlots = () => [...slots.values()].sort(rankByRisk);
   const kindOf = x => x.type + (x.col === "G" ? "-GREEN" : "-RED");
