@@ -1339,14 +1339,19 @@ return { ok: false };
 // ── VERBATIM: public/js/worker-scanner.js ──
 // Web Worker pool scanner (_lsWorkerMain), chunk merge, ranking, and 1s scan loop.
 function _lsWorkerMain() {
-var PRE = 900, LV = 1, bestSince = {}, rsig = "", lsess = -1;
+var PRE = 900, LV = 1, MIN_MATURE_C1 = 10, bestSince = {}, rsig = "", lsess = -1;
 function ssBounds(ssMin, sess) {
 var w = ssMin > 0 ? ssMin : 1440, n = Math.max(1, Math.round(1440 / w)), ss = Math.round(86400 / n);
 if (sess < 1 || sess > n) return { a: 0, b: 86401, n: n };
 return { a: (sess - 1) * ss, b: sess === n ? 86401 : sess * ss + 1, n: n };
 }
+function matureOf(x) { return (+(x && x.c1) || 0) >= MIN_MATURE_C1 ? 0 : 1; }
+function pctOf(x) { return +(x && x.pct) || 0; }
+function scoreOf(x) { return (x && typeof x.sc === "number" && isFinite(x.sc)) ? x.sc : pctOf(x); }
 function mrOf(x) { return (x && x.maxRed !== null && x.maxRed !== undefined && x.maxRed !== "" && typeof x.maxRed !== "boolean" && isFinite(Number(x.maxRed))) ? Number(x.maxRed) : 1e9; }
 function hvOf(x) { return (x && x.hVal !== null && x.hVal !== undefined && x.hVal !== "" && typeof x.hVal !== "boolean" && isFinite(Number(x.hVal))) ? Number(x.hVal) : -1e9; }
+function c2Of(x) { return x && x.type === "MOM" ? Math.max(0, (+x.c1 || 0) - (+x.c2 || 0)) : (+(x && x.c2) || 0); }
+function firstOf(x) { return (x && (x.first || x.fs)) ? (x.first || x.fs) : Number.MAX_SAFE_INTEGER; }
 function skey(x) { return x.pair + "|" + x.c + "|" + x.r + "|" + x.s1 + "|" + x.col + "|" + x.type + "|S" + (x.sess || 0); }
 function wilsonLB(w, n) {
 if (n <= 0) return 0;
@@ -1354,13 +1359,14 @@ var p = w / n, z = 1.645, z2 = z * z;
 return Math.round(((p + z2 / (2 * n) - z * Math.sqrt((p * (1 - p) + z2 / (4 * n)) / n)) / (1 + z2 / n)) * 10000) / 100;
 }
 function rankLim(a, b) {
-return (mrOf(a) - mrOf(b)) || (hvOf(b) - hvOf(a)) || String(a.pair || "").localeCompare(String(b.pair || "")) || String(a.type || "").localeCompare(String(b.type || "")) || String(a.col || "").localeCompare(String(b.col || "")) || ((+a.c || 0) - (+b.c || 0)) || ((+a.r || 0) - (+b.r || 0));
+return (matureOf(a) - matureOf(b)) || (mrOf(a) - mrOf(b)) || (hvOf(b) - hvOf(a)) || (scoreOf(b) - scoreOf(a)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (firstOf(a) - firstOf(b)) || ((+a.c || 0) - (+b.c || 0)) || ((+a.r || 0) - (+b.r || 0)) || String(a.pair || "").localeCompare(String(b.pair || "")) || String(a.type || "").localeCompare(String(b.type || "")) || String(a.col || "").localeCompare(String(b.col || ""));
 }
 function rankHold(a, b) {
 return rankLim(a, b);
 }
+function sinceOf(x) { var h = bestSince[skey(x)]; return h === undefined ? Number.MAX_SAFE_INTEGER : h; }
 function rankPair(a, b) {
-return rankLim(a, b);
+return (matureOf(a) - matureOf(b)) || (mrOf(a) - mrOf(b)) || (hvOf(b) - hvOf(a)) || (scoreOf(b) - scoreOf(a)) || ((+b.c1 || 0) - (+a.c1 || 0)) || (c2Of(a) - c2Of(b)) || (sinceOf(a) - sinceOf(b)) || rankLim(a, b);
 }
 function scanPair(pair, dayArr, dayOff, preArr, dayEpoch, minC, maxC, ssMin, sess, r0Only, pt, hold, opt) {
 opt = opt || {};
@@ -1410,18 +1416,26 @@ if (cv > mmM[ix]) { mmM[ix] = cv; mmH[ix] = 0; }
 }
 }
 }
-function canBeat(cur, mr, hv) {
+function canBeat(cur, mr, hv, sc, loss) {
 if (!cur) return true;
+var mat = c1 >= MIN_MATURE_C1 ? 0 : 1, cmat = matureOf(cur);
+if (mat !== cmat) return mat < cmat;
 var cmr = mrOf(cur);
 if (mr !== cmr) return mr < cmr;
 var chv = hvOf(cur);
 if (hv !== chv) return hv > chv;
+var cp = scoreOf(cur);
+if (sc !== cp) return sc > cp;
+var cc1 = +cur.c1 || 0;
+if (c1 !== cc1) return c1 > cc1;
+var cl = c2Of(cur);
+if (loss !== cl) return loss < cl;
 return true;
 }
-function cons(type, pct, sc, mr, hv) {
+function cons(type, pct, loss, sc, mr, hv) {
 if (pct < minPct) return;
 var k = type + "|" + cc, tb = pt[k], pb = hold.v, o;
-if (!canBeat(tb, mr, hv) && !canBeat(pb, mr, hv)) return;
+if (!canBeat(tb, mr, hv, sc, loss) && !canBeat(pb, mr, hv, sc, loss)) return;
 o = { pair: pair, c: c, r: r, s1: lv, s2: lv + 1, c1: c1, c2: c2, pct: pct, sc: sc, maxRed: mr, hVal: hv, col: cc, type: type, sess: sess, fs: fs };
 if (!tb || rankHold(o, tb) < 0) pt[k] = o;
 if (!pb || rankPair(o, pb) < 0) hold.v = o;
@@ -1492,8 +1506,8 @@ var revMr = (ci === 0 ? gRevMax : rRevMax)[idx];
 var revHv = revMr === 0 ? c1 : (ci === 0 ? gRevRec : rRevRec)[idx];
 var momMr = (ci === 0 ? gMomMax : rMomMax)[idx];
 var momHv = momMr === 0 ? c1 : (ci === 0 ? gMomRec : rMomRec)[idx];
-if (sigDir !== "MOM") cons("REV", revPct, revSc, revMr, revHv);
-if (sigDir !== "REV") cons("MOM", momPct, momSc, momMr, momHv);
+if (sigDir !== "MOM") cons("REV", revPct, c2, revSc, revMr, revHv);
+if (sigDir !== "REV") cons("MOM", momPct, c1 > c2 ? c1 - c2 : 0, momSc, momMr, momHv);
 }
 }
 }
@@ -1626,13 +1640,21 @@ function _samePermSig(a, b) {
 return !!a && !!b && a.pair === b.pair && +a.c === +b.c && +a.r === +b.r && +a.s1 === +b.s1 && +a.s2 === +b.s2 && a.col === b.col && a.type === b.type;
 }
 function _lsRiskRank(a, b) {
+var amMat = (+(a && a.c1) || 0) >= 10 ? 0 : 1;
+var bmMat = (+(b && b.c1) || 0) >= 10 ? 0 : 1;
+if (amMat !== bmMat) return amMat - bmMat;
 var am = (a && a.maxRed !== null && a.maxRed !== undefined && a.maxRed !== "" && typeof a.maxRed !== "boolean" && isFinite(Number(a.maxRed))) ? Number(a.maxRed) : 1e9;
 var bm = (b && b.maxRed !== null && b.maxRed !== undefined && b.maxRed !== "" && typeof b.maxRed !== "boolean" && isFinite(Number(b.maxRed))) ? Number(b.maxRed) : 1e9;
 if (am !== bm) return am - bm;
 var ah = (a && a.hVal !== null && a.hVal !== undefined && a.hVal !== "" && typeof a.hVal !== "boolean" && isFinite(Number(a.hVal))) ? Number(a.hVal) : -1e9;
 var bh = (b && b.hVal !== null && b.hVal !== undefined && b.hVal !== "" && typeof b.hVal !== "boolean" && isFinite(Number(b.hVal))) ? Number(b.hVal) : -1e9;
 if (ah !== bh) return bh - ah;
-return String((a && a.pair) || "").localeCompare(String((b && b.pair) || "")) || String((a && a.type) || "").localeCompare(String((b && b.type) || "")) || String((a && a.col) || "").localeCompare(String((b && b.col) || "")) || ((+(a && a.c) || 0) - (+(b && b.c) || 0)) || ((+(a && a.r) || 0) - (+(b && b.r) || 0));
+var pa = (a && typeof a.sc === "number" && isFinite(a.sc)) ? a.sc : (+(a && a.pct) || 0);
+var pb = (b && typeof b.sc === "number" && isFinite(b.sc)) ? b.sc : (+(b && b.pct) || 0);
+if (pa !== pb) return pb - pa;
+var fa = (a && (a.first || a.fs)) ? (a.first || a.fs) : Number.MAX_SAFE_INTEGER;
+var fb = (b && (b.first || b.fs)) ? (b.first || b.fs) : Number.MAX_SAFE_INTEGER;
+return ((+(b && b.c1) || 0) - (+(a && a.c1) || 0)) || (_lsPbLoss(a) - _lsPbLoss(b)) || (fa - fb) || ((+(a && a.c) || 0) - (+(b && b.c) || 0)) || ((+(a && a.r) || 0) - (+(b && b.r) || 0)) || String((a && a.pair) || "").localeCompare(String((b && b.pair) || "")) || String((a && a.type) || "").localeCompare(String((b && b.type) || "")) || String((a && a.col) || "").localeCompare(String((b && b.col) || ""));
 }
 function _lsPbRank(a, b) {
 return _lsRiskRank(a, b);
@@ -4693,7 +4715,7 @@ if (o) o.style.display = "none";
     if (cntEl) cntEl.textContent = String(sigCount);
     if (!j || j.scanning || !Array.isArray(j.cells) || !j.cells.length) { info.textContent = "Server is scanning..."; rows.textContent = ""; return; }
     var now = Date.now() / 1000, lag = (Date.now() - (window._rxAt || Date.now())) / 1000;
-    var cells = j.cells.slice().sort(_lsRiskRank);
+    var cells = j.cells.slice().sort(function (a, b) { return ((a.state === "LOCK" ? 0 : 1) - (b.state === "LOCK" ? 0 : 1)) || _lsRiskRank(a, b); });
     var html = "", kingText = "No signal locked";
     cells.forEach(function (c, idx) {
       var shown = idx === 0;
