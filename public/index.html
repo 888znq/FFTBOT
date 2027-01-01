@@ -10,7 +10,7 @@
 <title>FFT — WALLSPECTRUM LOCAL</title>
 <style id="appCss">
 /* Graphite theme (public/index.html). Red, green and amber status colours are unchanged. Hard-coded colours in the chart drawing code and in unreviewed parts of this file may still need recolouring. */
-:root{color-scheme:dark;--bw:1.5px;--k:#000432;--surf:#000432;--surf2:#000432;--elev:#000432;--blue:#22C55E;--up:#FFFFFF;--sig-up:#22C55E;--sig-dn:#FF3B4E;--warn:#FACC15;--bar-fill:#000432;--ac:#FFFFFF;--text:#FFFFFF;--ln:rgba(160,166,175,.16);--edge:rgba(160,166,175,.28);--pf-bg:var(--k);--pf-text:var(--text);--chart-bg:#212121;--chart-bar:#212121;--chart-text:var(--text);--chart-mute:#FFFFFF;--chart-line:#A855F7;}
+:root{color-scheme:dark;--bw:1.5px;--k:#000432;--surf:#000432;--surf2:#000432;--elev:#000432;--blue:#22C55E;--up:#FFFFFF;--sig-up:#22C55E;--sig-dn:#FF3B4E;--warn:#FACC15;--bar-fill:#000432;--ac:#FFFFFF;--text:#FFFFFF;--ln:rgba(160,166,175,.16);--edge:rgba(160,166,175,.28);--pf-bg:var(--k);--pf-text:var(--text);--chart-bg:#CFFAFE;--chart-bar:#CFFAFE;--chart-text:#000432;--chart-mute:#000432;--chart-line:#000432;}
 html #tradePill{background-color:var(--surf2);color:var(--text);border-color:var(--edge);}
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;border-width:var(--bw)!important;animation:none!important;transition:none!important;}
 html,body{height:100%;height:100dvh;background:var(--k);color:var(--pf-text);font-family:'Roboto Mono',monospace;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-font-smoothing:antialiased;}
@@ -504,7 +504,7 @@ body,
   --sig-dn: #FF3B4E !important;
   --warn: #FACC15 !important;
   --tb-gold: #FACC15 !important;
-  --chart-mute: #FFFFFF !important;
+  --chart-mute: #000432 !important;
   --ln: rgba(255,255,255,.22) !important;
   --edge: rgba(255,255,255,.42) !important;
   --tb-ln: rgba(255,255,255,.22) !important;
@@ -590,13 +590,12 @@ tr.blankRow > td,
   box-shadow: none !important;
 }
 
-/* Chart surfaces: charcoal (overrides the structural lock above) */
+/* Chart surfaces: light cyan (overrides the structural lock above) */
 #canvas-viewport,
 #tcWrap,
-#tcCanvas,
-#atLive .atlRow {
+#tcCanvas {
   background: var(--chart-bg) !important;
-  background-color: rgb(33,33,33) !important;
+  background-color: #CFFAFE !important;
 }
 
 #atHist,
@@ -864,7 +863,7 @@ svg [fill]:not([fill="none"]) { fill: currentColor; }
 </style>
 <script id="fft-5color-canvas-lock">
 (function () {
-    var BG = "#212121", WHT = "#FFFFFF", GRN = "#22C55E", RED = "#FF3B4E", YEL = "#FACC15";
+    var BG = "#CFFAFE", INK = "#000432", WHT = "#FFFFFF", GRN = "#22C55E", RED = "#FF3B4E", YEL = "#FACC15";
   var fillCache = Object.create(null), strokeCache = Object.create(null);
 
   function rgbToHsl(r, g, b) {
@@ -905,10 +904,11 @@ svg [fill]:not([fill="none"]) { fill: currentColor; }
     if (cache[v] !== undefined) return cache[v];
     var s = v.trim().toLowerCase();
     if (!s || s === "transparent" || s === "none") return (cache[v] = v);
-    if (s === "black") return (cache[v] = isStroke ? WHT : BG);
-    if (s === "white") return (cache[v] = WHT);
+    if (s === "black") return (cache[v] = INK);
+    if (s === "white") return (cache[v] = isStroke ? INK : WHT);
+    if (s === "#cffafe" || s === "rgb(207, 250, 254)" || s === "rgb(207,250,254)") return (cache[v] = BG);
     var p = parseColor(s);
-    if (!p) return (cache[v] = WHT);
+    if (!p) return (cache[v] = INK);
 
     var h, sat, l, a, lum;
     if (p.hsl) {
@@ -921,10 +921,12 @@ svg [fill]:not([fill="none"]) { fill: currentColor; }
     }
 
     var out;
-        if (!isStroke && lum < 0.13) {
-      out = emit(BG, "33,33,33", a);
-    } else if (sat < 0.22 || l > 0.92) {
-      out = emit(WHT, "255,255,255", a);
+    if (!isStroke && h >= 170 && h <= 205 && l >= 0.80) {
+      out = emit(BG, "207,250,254", a);
+    } else if (lum < 0.25) {
+      out = emit(INK, "0,4,50", a);
+    } else if (sat < 0.22 || l > 0.90) {
+      out = (!isStroke && l > 0.85 && a >= 0.5) ? emit(WHT, "255,255,255", a) : emit(INK, "0,4,50", a);
     } else if (h >= 85 && h <= 165) {
       out = emit(GRN, "34,197,94", a);
     } else if (h >= 325 || h <= 20) {
@@ -932,8 +934,7 @@ svg [fill]:not([fill="none"]) { fill: currentColor; }
     } else if (h > 20 && h < 85) {
       out = emit(YEL, "250,204,21", a);
     } else {
-      // Collapse all blues, cyans, purples, magentas strictly to WHITE
-      out = emit(WHT, "255,255,255", a);
+      out = emit(INK, "0,4,50", a);
     }
     return (cache[v] = out);
   }
@@ -1032,7 +1033,7 @@ svg [fill]:not([fill="none"]) { fill: currentColor; }
       var b = this.__brightBox;
       if (b && isSolidBright(this.fillStyle) && tx >= b[0] && tx <= b[2] && ty >= b[1] && ty <= b[3]) {
         var prev = this.fillStyle;
-        fDesc.set.call(this, BG);
+        fDesc.set.call(this, INK);
         try { return origFillText.apply(this, arguments); }
         finally { fDesc.set.call(this, prev); }
       }
@@ -2247,7 +2248,9 @@ tcDraw();
 }, true);
 var PRO = { follow: true, fit: false, span: 180, left: 0, yZ: 1, vel: 0, at: 0, view: null, yr: null, yk: "", sm: {}, dir: {}, hover: null, ses: "", g: null, ptr: {}, bLive: null, bSes: null, bs: "", pc: {}, plc: {}, plcN: 0 };
 var PC = (function(){var cs=getComputedStyle(document.documentElement),gv=function(k,fb){var v=(cs.getPropertyValue(k)||"").trim();return v||fb;};return {bg:gv("--chart-bg",gv("--surf","#16181B")),bar:gv("--chart-bar",gv("--k","#0E0F11")),text:gv("--chart-text",gv("--text","#E6E8EB")),mute:gv("--chart-mute","#8B97A8"),grid:gv("--ln","rgba(160,166,175,.16)"),axis:gv("--edge","rgba(160,166,175,.28)"),line:gv("--chart-line","#C026D3"),up:gv("--sig-up","#2EBD85"),dn:gv("--sig-dn","#F6616E"),gold:gv("--warn","#E5A84B"),ink:gv("--k","#0E0F11"),panel:gv("--surf2","#1D2024"),btn:gv("--elev","#2A2E33"),border:gv("--edge","rgba(160,166,175,.28)")};})();
-PC.ink = PC.panel = PC.btn = PC.bg;
+PC.panel = PC.btn = PC.bg;
+PC.ink = "#000432";
+PC.border = "rgba(0,4,50,.32)";
 function proSet(kind) {
 PRO.follow = true; PRO.fit = kind === "session"; PRO.span = 180; PRO.yZ = 1; PRO.vel = 0; PRO.yr = null; PRO.view = null; PRO.hover = null;
 }
@@ -2593,8 +2596,8 @@ chip2("S" + _ssSel + "  " + tcFmt(sA) + " - " + tcFmt(Math.min(86400, SB.b - 1))
 var bs = (PRO.follow ? "L" : "H") + (PRO.fit ? "F" : "");
 if (PRO.bs !== bs && PRO.bLive && PRO.bSes) {
 PRO.bs = bs;
-PRO.bLive.style.background = PRO.follow ? "#212121" : "#FACC15"; PRO.bLive.style.color = PRO.follow ? "#22C55E" : "#212121"; PRO.bLive.style.borderColor = PRO.follow ? "#22C55E" : "#FACC15";
-PRO.bSes.style.background = PRO.fit ? "#FFFFFF" : "#212121"; PRO.bSes.style.color = PRO.fit ? "#212121" : "#FFFFFF"; PRO.bSes.style.borderColor = "#FFFFFF";
+PRO.bLive.style.background = PRO.follow ? "#CFFAFE" : "#FACC15"; PRO.bLive.style.color = PRO.follow ? "#15803D" : "#000432"; PRO.bLive.style.borderColor = PRO.follow ? "#22C55E" : "#FACC15";
+PRO.bSes.style.background = PRO.fit ? "#000432" : "#CFFAFE"; PRO.bSes.style.color = PRO.fit ? "#CFFAFE" : "#000432"; PRO.bSes.style.borderColor = "#000432";
 }
 var hv = PRO.hover;
 if (hv && !PRO.g && hv.x >= x0 && hv.x <= x1 && hv.y >= y0 && hv.y <= y1) {
