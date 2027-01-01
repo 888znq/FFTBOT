@@ -1595,21 +1595,48 @@ if (r && r.dayEpoch === currentStartTsUtc && r.rsig === _lsRsig(sc0, currentStar
 bx = (r.best || []).map(function (x) { return ageOf(x, { view: true, locked: true }); }).filter(_payOk);
 }
 var srvList = (Array.isArray(window._srvLocks) && window._srvLocks.length) ? window._srvLocks.filter(function (s) { return s && s.pair && +s.c > 0; }) : [];
-var srvCandidate = (window._srvTop && window._srvTop.pair && +window._srvTop.c > 0) ? window._srvTop : (srvList.length ? srvList.slice().sort(_lsPbRank)[0] : null);
-if (!window._permTopLock && srvCandidate) {
-window._permTopLock = Object.assign({}, srvCandidate, { locked: true, permLock: true });
-} else if (window._permTopLock) {
-var freshTop = (srvCandidate && _samePermSig(window._permTopLock, srvCandidate)) ? srvCandidate : srvList.find(function (s) { return _samePermSig(window._permTopLock, s); });
-if (freshTop) {
-window._permTopLock = Object.assign({}, window._permTopLock, { c1: freshTop.c1, c2: freshTop.c2, pct: freshTop.pct, sc: freshTop.sc, sess: freshTop.sess !== undefined ? freshTop.sess : curSess, locked: true, permLock: true });
-} else if (window._permTopLock.sess !== curSess) {
-window._permTopLock = Object.assign({}, window._permTopLock, { sess: curSess, locked: true, permLock: true });
+var srvPool = srvList.slice();
+if (window._srvTop && window._srvTop.pair && +window._srvTop.c > 0 && !srvPool.some(function (s) { return _samePermSig(s, window._srvTop); })) {
+srvPool.unshift(window._srvTop);
 }
+var srvRank = function (a, b) {
+var am = (a && typeof a.maxRed === "number" && isFinite(a.maxRed)) ? a.maxRed : 1e9;
+var bm = (b && typeof b.maxRed === "number" && isFinite(b.maxRed)) ? b.maxRed : 1e9;
+var ah = (a && typeof a.hVal === "number" && isFinite(a.hVal)) ? a.hVal : -1;
+var bh = (b && typeof b.hVal === "number" && isFinite(b.hVal)) ? b.hVal : -1;
+if (am !== bm) return am - bm;
+if (ah !== bh) return bh - ah;
+var sa = (a.since === undefined || a.since === null) ? Number.MAX_SAFE_INTEGER : +a.since;
+var sb = (b.since === undefined || b.since === null) ? Number.MAX_SAFE_INTEGER : +b.since;
+var pa = typeof a.sc === "number" ? a.sc : (+a.pct || 0), pb2 = typeof b.sc === "number" ? b.sc : (+b.pct || 0);
+return ((+b.c1 || 0) - (+a.c1 || 0)) || (_lsPbLoss(a) - _lsPbLoss(b)) || (pb2 - pa) || (sa - sb) || String(a.pair || "").localeCompare(String(b.pair || ""));
+};
+var srvCandidate = srvPool.length ? srvPool.sort(srvRank)[0] : null;
+if (srvCandidate) {
+if (window._permTopLock && _samePermSig(window._permTopLock, srvCandidate)) {
+window._permTopLock = Object.assign({}, window._permTopLock, srvCandidate, {
+first: window._permTopLock.first || srvCandidate.first || srvCandidate.fs || nowS,
+sess: srvCandidate.sess !== undefined ? srvCandidate.sess : curSess,
+locked: true,
+permLock: true
+});
+} else {
+window._permTopLock = Object.assign({}, srvCandidate, {
+first: srvCandidate.first || srvCandidate.fs || nowS,
+sess: srvCandidate.sess !== undefined ? srvCandidate.sess : curSess,
+locked: true,
+permLock: true
+});
+}
+} else if (Date.now() - (window._srvLocksAt || 0) < 5000) {
+window._permTopLock = null;
+} else if (window._permTopLock && window._permTopLock.sess !== curSess) {
+window._permTopLock = Object.assign({}, window._permTopLock, { sess: curSess, locked: true, permLock: true });
 }
 if (window._permTopLock) {
 pb = [ageOf(window._permTopLock, { locked: true, permLock: true })];
 } else if (srvList.length && Date.now() - (window._srvLocksAt || 0) < 5000) {
-pb = srvList.map(function (s) { return ageOf(s, { locked: true }); }).sort(_lsPbRank).slice(0, 4);
+pb = srvList.map(function (s) { return ageOf(s, { locked: true }); }).sort(srvRank).slice(0, 4);
 }
 Object.assign(sc0, {
 pairBest: pb,
