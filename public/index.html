@@ -4896,8 +4896,8 @@ if (o) o.style.display = "none";
     ov.innerHTML = '<div class="fbHead"><div class="fbTitle">ALL SIGNALS (4 PER PAIR)<small></small></div>' +
       '<button type="button" class="fbBtn fbSort">BY PAIR</button>' +
       '<button type="button" class="fbBtn fbX" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>' +
-      '<div class="fbList"><table><tbody id="fbRows"></tbody></table></div>' +
-      '<div class="fbFoot">STAR = best of pair, LOCK = locked, outlined = shown signal, faded = cannot be picked now, R# = max consecutive losses (max red), H# = historical recoveries at R#.</div>';
+            '<div class="fbList"><table><tbody id="fbRows"></tbody></table></div>' +
+      '<div class="fbFoot">STAR = best of pair, LOCK = auto-locked lowest-R king, outlined = active king, faded = cannot be picked now, R# = max consecutive losses (max red), H# = historical recoveries at R#.</div>';
     document.body.appendChild(ov);
     list = ov.querySelector(".fbList");
     rows = ov.querySelector("#fbRows");
@@ -4970,14 +4970,24 @@ if (o) o.style.display = "none";
       try { stats = calcMaxRed(c, nowSec, dayStart, samplePairs, drawBufs) || stats; } catch (e) {}
       return { c: c, maxRed: stats.maxRed, hVal: stats.hVal, i: i };
     });
-    items.sort(function (a, b) {
+        items.sort(function (a, b) {
       return (mrVal(a) - mrVal(b)) || (hvVal(b) - hvVal(a)) || _lsPbRank(a.c, b.c) || (a.i - b.i);
     });
+    var topAuto = null;
+    for (var ti = 0; ti < items.length; ti++) {
+      if (items[ti].c.state !== "OFF") { topAuto = items[ti].c; break; }
+    }
+    var activeKing = k || topAuto;
     items.forEach(function (item) {
       var c = item.c;
-      var shown = !!k && k.pair === c.pair && k.type === c.type && k.col === c.col;
-      html += rowHtml(c, shown, now, lag, item.maxRed, item.hVal);
-      if (shown) kingText = "SHOWN: " + getPairDisplayName(c.pair) + " " + c.type + "-" + c.col + " " + c.bet + " | " + c.pct + "% (" + c.c1 + "/" + c.c2 + ")";
+      var shown = !!activeKing && activeKing.pair === c.pair && activeKing.type === c.type && activeKing.col === c.col;
+      var renderCell = (shown && c.state !== "LOCK") ? Object.assign({}, c, { state: "LOCK" }) : c;
+      html += rowHtml(renderCell, shown, now, lag, item.maxRed, item.hVal);
+      if (shown) {
+        var rLbl = item.maxRed === null ? "R-" : ("R" + item.maxRed);
+        var hLbl = item.hVal === null ? "H-" : ("H" + item.hVal);
+        kingText = "KING LOCK: " + getPairDisplayName(c.pair) + " " + c.type + "-" + c.col + " " + c.bet + " | " + rLbl + "/" + hLbl + " | " + c.pct + "% (" + c.c1 + "/" + c.c2 + ")";
+      }
     });
     var top = list.scrollTop;
     rows.innerHTML = html;

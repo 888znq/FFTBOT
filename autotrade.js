@@ -132,8 +132,11 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
   const virtOpen = p => vpend.some(v => v.pair === p);
   const inFlight = () => busy.size > 0 || vpend.length > 0 || today().some(t => t.status === "OPEN" && Date.now() / 1000 < t.exp + inFlightExpSec());
   const open = p => today().some(t => t.sym === p && t.status === "OPEN" && Date.now() / 1000 < t.exp + 30);
-  const lowPay = x => { const q = pays.get(x.pair); return !!q && Date.now() - q.at < lowPayWinMs() && q.type === (ctx._isBuyDir(x) ? "CALL" : "PUT") && q.pct !== null && q.pct < minPay(); };
-  const heldSlots = () => [...slots.values()].sort(ctx._lsPbRank);
+    const lowPay = x => { const q = pays.get(x.pair); return !!q && Date.now() - q.at < lowPayWinMs() && q.type === (ctx._isBuyDir(x) ? "CALL" : "PUT") && q.pct !== null && q.pct < minPay(); };
+  const mrOf = x => (x && typeof x.maxRed === "number" && Number.isFinite(x.maxRed)) ? x.maxRed : 1e9;
+  const hvOf = x => (x && typeof x.hVal === "number" && Number.isFinite(x.hVal)) ? x.hVal : -1;
+  const rankByRisk = (a, b) => (mrOf(a) - mrOf(b)) || (hvOf(b) - hvOf(a)) || ctx._lsPbRank(a, b);
+  const heldSlots = () => [...slots.values()].sort(rankByRisk);
   const kindOf = x => x.type + (x.col === "G" ? "-GREEN" : "-RED");
   const freshFire = (pl, day, now) => !!pl && pl.kind === "FIRED" && now - (day + pl.idx) <= maxAgeSec();
   const isX1X2 = x => {
@@ -141,31 +144,126 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
     const lv = scanLvNow(), dir = sigDirNow();
     return Number(x.s1) >= 1 && Number(x.s1) <= lv && Number(x.s2) === Number(x.s1) + 1 && (dir === "ALL" || x.type === dir);
   };
-    const sameSig = (a, b) => !!a && !!b && a.pair === b.pair && Number(a.c) === Number(b.c) && Number(a.r) === Number(b.r) && Number(a.s1) === Number(b.s1) && Number(a.s2) === Number(b.s2) && a.col === b.col && a.type === b.type;
-  // Permanently lock the top-ranked signal row regardless of dynamic fluctuations or pair criteria.
-  function lockSlots(day, now, sess) {
+  const sameSig = (a, b) => !!a && !!b && a.pair === b.pair && Number(a.c) === Number(b.c) && Number(a.r) === Number(b.r) && Number(a.s1) === Number(b.s1) && Number(a.s2) === Number(b.s2) && a.col === b.col && a.type === b.type;
+  function calcSigRisk(sig, d, now, opt) {
+    if (!sig || !sig.pair || !d || !d.dayTicks) return { maxRed: null, hVal: null };
+    const dayFull = d.dayTicks[sig.pair];
+    if (!dayFull || !dayFull.length) return { maxRed: null, hVal: null };
+    const c = Number(sig.c) | 0, r = Number(sig.r) | 0, s1 = Number(sig.s1) || 1;
+    if (c <= 0) return { maxRed: null, hVal: null };
+    const ssMin = sessionMin();
+    const w = ssMin > 0 ? ssMin : 1440;
+    const nSess = Math.max(1, Math.round(1440 / w));
+    const ssSpan = Math.round(86400 / nSess);
+    const sess = Number(sig.sess) || ctx._lsSess(now, ssMin);
+    const sbA = (sess < 1 || sess > nSess) ? 0 : (sess - 1) * ssSpan;
+    const sbB = (sess < 1 || sess > nSess) ? 86401 : (sess === nSess ? 86401 : sess * ssSpan + 1);
+    const dayEnd = Math.min(86400, Math.max(0, now - d.day + 1), dayFull.length);
+    if (dayEnd <= sbA) return { maxRed: 0, hVal: 0 };
+    const copyLen = Math.min(sbB, dayEnd) - sbA;
+    let lastNe = copyLen - 1;
+    while (lastNe >= 0 && dayFull[sbA + lastNe] === -1.0) lastNe--;
+    if (lastNe < 0) return { maxRed: 0, hVal: 0 };
+    const validLen = lastNe + 1;
+    const len = sbB - sbA;
+    const loopEnd = Math.min(len, validLen + c);
+    const baseTs = d.day + sbA;
+    const preArr = d.preTicks ? d.preTicks[sig.pair] : null;
+    const preLen = preArr ? preArr.length : 0;
+    const pg = opt ? opt.phantomGreen !== false : phantomGreenNow();
+    const preLim = (opt && opt.preRollSec !== undefined) ? Math.max(0, Math.min(900, Math.round(+opt.preRollSec))) : preRollNow();
+    const targetCode = String(sig.col || "").toUpperCase() === "G" ? 1 : 2;
+    const isRev = String(sig.type || "").toUpperCase() === "REV";
+    const i0 = (((r - (baseTs % c)) % c) + c) % c;
+    let color = 0, streak = 0, hasPrev = false;
+    let curRed = 0, maxRed = 0, fires = 0;
+    const recByLen = Object.create(null);
+    const finishRun = (rc, rl) => {
+      if (rc !== targetCode || rl < s1) return;
+      fires++;
+      const win = isRev ? (rl < s1 + 1) : (rl >= s1 + 1);
+      if (win) {
+        if (curRed > 0) recByLen[curRed] = (recByLen[curRed] || 0) + 1;
+        curRed = 0;
+      } else {
+        curRed++;
+        if (curRed > maxRed) maxRed = curRed;
+      }
+    };
+    for (let i = i0; i < loopEnd; i += c) {
+      const p = i < validLen ? dayFull[sbA + i] : -1.0;
+      let prevP = -1.0, fl = false;
+      if (i >= c) {
+        const pi = i - c;
+        if (pi < validLen) prevP = dayFull[sbA + pi];
+      } else if (c - i <= preLim) {
+        const absPrev = sbA + i - c;
+        if (absPrev >= 0) {
+          if (absPrev < dayEnd) prevP = dayFull[absPrev];
+        } else if (preArr) {
+          const pk = 900 + absPrev;
+          if (pk >= 0 && pk < preLen) prevP = preArr[pk];
+        }
+      }
+      let nc = 0, ns = 0;
+      if (prevP === -1.0) { nc = (p === -1.0 || i < c || !pg) ? 0 : 1; ns = nc; }
+      else if (p === -1.0) { nc = 0; ns = 0; }
+      else if (p > prevP) { nc = 1; ns = (hasPrev && color === 1 && streak > 0) ? streak + 1 : 1; }
+      else if (p < prevP) { nc = 2; ns = (hasPrev && color === 2 && streak > 0) ? streak + 1 : 1; }
+      else { nc = color; ns = 0; fl = true; }
+      if ((ns === 1 || fl) && streak > 0 && color !== 0 && hasPrev) {
+        finishRun(color, streak);
+      }
+      color = nc; streak = ns; hasPrev = true;
+    }
+    if (streak >= 1 && color !== 0) finishRun(color, streak);
+    const hVal = maxRed === 0 ? fires : (recByLen[maxRed] || 0);
+    return { maxRed, hVal };
+  }
+  function enrichCandRisk(d, now, opt) {
+    if (!res || !Array.isArray(res.cand)) return;
+    for (let i = 0; i < res.cand.length; i++) {
+      const x = res.cand[i];
+      if (!x) continue;
+      const st = calcSigRisk(x, d, now, opt);
+      x.maxRed = st.maxRed;
+      x.hVal = st.hVal;
+    }
+  }
+  // Automatically select and lock the top-most sorted signal (lowest R-value, highest H-value) as the active king signal.
+  function lockSlots(day, now, sess, d, opt) {
     const pool = res && Array.isArray(res.cand) ? res.cand : [];
     const okPairs = Array.isArray(cfg().pairs) ? cfg().pairs : [];
     if (topLock && okPairs.length && !okPairs.includes(topLock.pair)) topLock = null;
+    const ranked = pool
+      .filter(x => x && x.pair && Number(x.c) > 0 && (!okPairs.length || okPairs.includes(x.pair)))
+      .sort(rankByRisk);
+    const best = ranked.length ? ranked[0] : null;
     if (topLock) {
       const fresh = pool.find(x => sameSig(x, topLock));
       if (fresh) {
         topLock = Object.assign({}, topLock, {
           c1: fresh.c1, c2: fresh.c2, pct: fresh.pct, sc: fresh.sc,
+          maxRed: fresh.maxRed, hVal: fresh.hVal,
           first: topLock.first || fresh.first || fresh.fs || now,
           sess: sess !== undefined ? sess : (fresh.sess !== undefined ? fresh.sess : topLock.sess),
           locked: true, permLock: true
         });
-      } else if (sess !== undefined && topLock.sess !== sess) {
-        topLock = Object.assign({}, topLock, { sess, locked: true, permLock: true });
+      } else {
+        if (d) {
+          const stTop = calcSigRisk(topLock, d, now, opt);
+          topLock.maxRed = stTop.maxRed;
+          topLock.hVal = stTop.hVal;
+        }
+        if (sess !== undefined && topLock.sess !== sess) {
+          topLock = Object.assign({}, topLock, { sess, locked: true, permLock: true });
+        }
       }
       const plTop = ctx._champPlan(topLock);
       if (freshFire(plTop, day, now)) topLock.until = day + plTop.idx + Number(topLock.c);
       else if (topLock.until && now >= topLock.until && !busy.has(topLock.pair) && !open(topLock.pair) && !virtOpen(topLock.pair)) delete topLock.until;
-    } else if (pool.length) {
-      const ranked = pool.filter(x => x && x.pair && Number(x.c) > 0 && (!okPairs.length || okPairs.includes(x.pair))).sort(ctx._lsPbRank);
-      if (ranked.length) {
-        const best = ranked[0];
+      const topBusy = inFlight() || (topLock.until && now < topLock.until) || busy.has(topLock.pair) || open(topLock.pair) || virtOpen(topLock.pair) || keepPinned(topLock);
+      if (best && !sameSig(best, topLock) && !topBusy) {
         const plBest = ctx._champPlan(best);
         const firedBest = freshFire(plBest, day, now);
         topLock = Object.assign({}, best, {
@@ -176,6 +274,16 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
           permLock: true
         }, firedBest ? { until: day + plBest.idx + Number(best.c) } : null);
       }
+    } else if (best) {
+      const plBest = ctx._champPlan(best);
+      const firedBest = freshFire(plBest, day, now);
+      topLock = Object.assign({}, best, {
+        first: best.first || best.fs || now,
+        since: now,
+        sess: sess !== undefined ? sess : best.sess,
+        locked: true,
+        permLock: true
+      }, firedBest ? { until: day + plBest.idx + Number(best.c) } : null);
     }
     slots.clear();
     if (topLock) slots.set(kindOf(topLock), topLock);
@@ -452,10 +560,11 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
       var reset = key !== sig;
       sig = key; res = null; nextScan = now + Math.max(5, Number(c.scanInt) || 30);
       if (reset) { topLock = null; slots.clear(); cooled.clear(); }
-      const n = Math.min(86400, now - d.day + 1);
+            const n = Math.min(86400, now - d.day + 1);
             self.onmessage({ data: { id: 1, pairs: d.ready.map(p => ({ pair: p, day: d.dayTicks[p].subarray(0, n), off: 0, pre: d.preTicks[p] })), dayEpoch: d.day, minC: Number(c.minC), maxC: Number(c.maxC), ssMin: Number(c.ssMin), sess, r0Only: !!c.r0Only, rsig, nowS: now, opt } });
+      enrichCandRisk(d, now, opt);
     }
-    lockSlots(d.day, now, sess);
+    lockSlots(d.day, now, sess, d, opt);
     if (lastSess !== -1 && sess !== lastSess) {
       const dsR = daySessions();
       emitEv("SESSION_ROLLOVER", "P1", "TRADE", `Session rolled S${lastSess} -> S${sess} (${sessionMin()}m) | Today ${fmtUsd(dsR.total)}`, { prevSess: lastSess, newSess: sess, ssMin: sessionMin(), todayPnl: dsR.total });
@@ -474,9 +583,11 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
     const curTopKey = topLock ? (topLock.pair + "|" + topLock.type + "|" + topLock.col + "|C" + topLock.c + "|R" + topLock.r + "|X" + topLock.s1) : "";
     if (curTopKey && curTopKey !== lastTopKey) {
       lastTopKey = curTopKey;
+      const topMr = (typeof topLock.maxRed === "number" && Number.isFinite(topLock.maxRed)) ? topLock.maxRed : "-";
+      const topHv = (typeof topLock.hVal === "number" && Number.isFinite(topLock.hVal)) ? topLock.hVal : "-";
       emitEv("TOP_LOCK_CHANGED", "P2", "SIGNAL",
-        `Top signal locked: ${topLock.pair} ${topLock.type}-${topLock.col} C${topLock.c} R${topLock.r} X${topLock.s1} (${topLock.pct}% ${topLock.c1}/${topLock.c2})`,
-        { pair: topLock.pair, type: topLock.type, col: topLock.col, c: topLock.c, r: topLock.r, s1: topLock.s1, c1: topLock.c1, c2: topLock.c2, pct: topLock.pct, permLock: !!topLock.permLock }
+        `Top signal locked: ${topLock.pair} ${topLock.type}-${topLock.col} C${topLock.c} R${topLock.r} X${topLock.s1} (R${topMr}/H${topHv} ${topLock.pct}% ${topLock.c1}/${topLock.c2})`,
+        { pair: topLock.pair, type: topLock.type, col: topLock.col, c: topLock.c, r: topLock.r, s1: topLock.s1, c1: topLock.c1, c2: topLock.c2, pct: topLock.pct, maxRed: topLock.maxRed, hVal: topLock.hVal, permLock: !!topLock.permLock }
       );
     }
     if (topLock && Number(topLock.c) > 0) {
@@ -586,20 +697,27 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
           else if (!fired && !fut) state = pl && (pl.kind === "FIRED" || pl.missed) ? "WAIT" : "DONE";
           else if (lowPay(x) || now < (cooled.get(p + "|" + ctx._isBuyDir(x)) || 0)) state = "PAY";
           else if (now < (locks.get(p) || 0) || busy.has(p) || open(p) || virtOpen(p)) state = "BUSY";
+                    if (typeof x.maxRed !== "number" || typeof x.hVal !== "number") {
+            const rk = calcSigRisk(x, d, now);
+            x.maxRed = rk.maxRed;
+            x.hVal = rk.hVal;
+          }
           const cell = { pair: p, type, col, bet, c: x.c, r: x.r, s1: x.s1, s2: x.s2, c1: x.c1, c2: x.c2, pct: x.pct, sc: x.sc, sess: x.sess, first: x.first || x.fs, state,
+            maxRed: typeof x.maxRed === "number" ? x.maxRed : null,
+            hVal: typeof x.hVal === "number" ? x.hVal : null,
             eta: fired ? 0 : (fut ? Math.max(0, d.day + pl.idx - now) : null) };
           cells.push(cell);
           if (state === "OK" || state === "LOCK") eligible.push({ cell, x });
         }
-                eligible.sort((a, b) => (!!(b.x && b.x.permLock) - !!(a.x && a.x.permLock)) || ctx._lsPbRank(a.x, b.x));
+                eligible.sort((a, b) => (!!(b.x && b.x.permLock) - !!(a.x && a.x.permLock)) || rankByRisk(a.x, b.x));
         if (eligible[0]) eligible[0].cell.best = true;
       }
       const top = held[0];
-      return { ok: true, scanning: false, pairs, cells, king: top ? { pair: top.pair, type: top.type, col: top.col } : null };
+      return { ok: true, scanning: false, pairs, cells, king: top ? { pair: top.pair, type: top.type, col: top.col, c: top.c, r: top.r, s1: top.s1, maxRed: typeof top.maxRed === "number" ? top.maxRed : null, hVal: typeof top.hVal === "number" ? top.hVal : null } : null };
     },
     view: () => {
       const all = heldSlots(), tp = all[0] || null;
-      const toSig = s => ({ pair: s.pair, c: s.c, r: s.r, s1: s.s1, s2: s.s2, c1: s.c1, c2: s.c2, pct: s.pct, sc: s.sc, col: s.col, type: s.type, sess: s.sess, first: s.first, since: s.since, locked: true, permLock: !!s.permLock });
+      const toSig = s => ({ pair: s.pair, c: s.c, r: s.r, s1: s.s1, s2: s.s2, c1: s.c1, c2: s.c2, pct: s.pct, sc: s.sc, maxRed: typeof s.maxRed === "number" ? s.maxRed : null, hVal: typeof s.hVal === "number" ? s.hVal : null, col: s.col, type: s.type, sess: s.sess, first: s.first, since: s.since, locked: true, permLock: !!s.permLock });
       const pay = Object.fromEntries([...pays].map(([p, q]) => [p, { type: q.type, pct: q.pct, low: q.pct !== null && q.pct < minPay() }]));
       const lad = ladder(), curStep = stepNow(), steps = stepsNow();
       const live = today().find(t => t.status === "OPEN" && Date.now() / 1000 < t.exp + 30);
