@@ -145,12 +145,18 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
     return Number(x.s1) >= 1 && Number(x.s1) <= lv && Number(x.s2) === Number(x.s1) + 1 && (dir === "ALL" || x.type === dir);
   };
   const sameSig = (a, b) => !!a && !!b && a.pair === b.pair && Number(a.c) === Number(b.c) && Number(a.r) === Number(b.r) && Number(a.s1) === Number(b.s1) && Number(a.s2) === Number(b.s2) && a.col === b.col && a.type === b.type;
-  function calcSigRisk(sig, d, now, opt) {
+    function calcSigRisk(sig, d, now, opt) {
     if (!sig || !sig.pair || !d || !d.dayTicks) return { maxRed: null, hVal: null };
     const dayFull = d.dayTicks[sig.pair];
     if (!dayFull || !dayFull.length) return { maxRed: null, hVal: null };
     const c = Number(sig.c) | 0, r = Number(sig.r) | 0, s1 = Number(sig.s1) || 1;
     if (c <= 0) return { maxRed: null, hVal: null };
+    const isRev = String(sig.type || "").toUpperCase() === "REV";
+    const c1 = Number(sig.c1) || 0, c2 = Number(sig.c2) || 0;
+    if (c1 <= 0) return { maxRed: null, hVal: null };
+    const exactLosses = isRev ? c2 : Math.max(0, c1 - c2);
+    if (exactLosses <= 0) return { maxRed: 0, hVal: c1 };
+    if (exactLosses >= c1) return { maxRed: c1, hVal: 0 };
     const ssMin = sessionMin();
     const w = ssMin > 0 ? ssMin : 1440;
     const nSess = Math.max(1, Math.round(1440 / w));
@@ -159,11 +165,11 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
     const sbA = (sess < 1 || sess > nSess) ? 0 : (sess - 1) * ssSpan;
     const sbB = (sess < 1 || sess > nSess) ? 86401 : (sess === nSess ? 86401 : sess * ssSpan + 1);
     const dayEnd = Math.min(86400, Math.max(0, now - d.day + 1), dayFull.length);
-    if (dayEnd <= sbA) return { maxRed: 0, hVal: 0 };
+    if (dayEnd <= sbA) return { maxRed: null, hVal: null };
     const copyLen = Math.min(sbB, dayEnd) - sbA;
     let lastNe = copyLen - 1;
     while (lastNe >= 0 && dayFull[sbA + lastNe] === -1.0) lastNe--;
-    if (lastNe < 0) return { maxRed: 0, hVal: 0 };
+    if (lastNe < 0) return { maxRed: null, hVal: null };
     const validLen = lastNe + 1;
     const len = sbB - sbA;
     const loopEnd = Math.min(len, validLen + c);
@@ -173,7 +179,6 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
     const pg = opt ? opt.phantomGreen !== false : phantomGreenNow();
     const preLim = (opt && opt.preRollSec !== undefined) ? Math.max(0, Math.min(900, Math.round(+opt.preRollSec))) : preRollNow();
     const targetCode = String(sig.col || "").toUpperCase() === "G" ? 1 : 2;
-    const isRev = String(sig.type || "").toUpperCase() === "REV";
     const i0 = (((r - (baseTs % c)) % c) + c) % c;
     let color = 0, streak = 0, hasPrev = false;
     let curRed = 0, maxRed = 0, fires = 0;
@@ -217,6 +222,8 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
       color = nc; streak = ns; hasPrev = true;
     }
     if (streak >= 1 && color !== 0) finishRun(color, streak);
+    if (fires <= 0) return exactLosses === 1 ? { maxRed: 1, hVal: 0 } : { maxRed: null, hVal: null };
+    if (exactLosses > 0 && maxRed < 1) maxRed = 1;
     const hVal = maxRed === 0 ? fires : (recByLen[maxRed] || 0);
     return { maxRed, hVal };
   }
@@ -688,9 +695,10 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
                     cells.push(cell);
           if (state === "OK" || state === "LOCK") eligible.push({ cell, x });
         }
-                eligible.sort((a, b) => rankByRisk(a.x, b.x));
+                                eligible.sort((a, b) => rankByRisk(a.x, b.x));
         if (eligible[0]) eligible[0].cell.best = true;
       }
+      cells.sort((a, b) => ((a.state === "OFF" ? 1 : 0) - (b.state === "OFF" ? 1 : 0)) || rankByRisk(a, b));
       const top = held[0];
       return { ok: true, scanning: false, pairs, cells, king: top ? { pair: top.pair, type: top.type, col: top.col, c: top.c, r: top.r, s1: top.s1, maxRed: typeof top.maxRed === "number" ? top.maxRed : null, hVal: typeof top.hVal === "number" ? top.hVal : null } : null };
     },

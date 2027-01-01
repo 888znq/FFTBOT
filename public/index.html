@@ -1604,16 +1604,9 @@ var srvPool = srvList.slice();
 if (window._srvTop && window._srvTop.pair && +window._srvTop.c > 0 && !srvPool.some(function (s) { return _samePermSig(s, window._srvTop); })) {
 srvPool.unshift(window._srvTop);
 }
-if (window._fbTopLock && window._fbTopLock.pair && +window._fbTopLock.c > 0 && Date.now() - (window._fbTopLockAt || 0) < 5000) {
-var fbSig = window._fbTopLock;
-var fbIdx = -1;
-for (var fi = 0; fi < srvPool.length; fi++) {
-if (_samePermSig(srvPool[fi], fbSig)) { fbIdx = fi; break; }
-}
-if (fbIdx >= 0) srvPool[fbIdx] = Object.assign({}, srvPool[fbIdx], fbSig);
-else srvPool.push(fbSig);
-}
-var srvCandidate = srvPool.length ? srvPool.sort(_lsRiskRank)[0] : null;
+var srvCandidate = (window._srvTop && window._srvTop.pair && +window._srvTop.c > 0)
+? window._srvTop
+: (srvPool.length ? srvPool.sort(_lsRiskRank)[0] : ((window._fbTopLock && window._fbTopLock.pair && +window._fbTopLock.c > 0 && Date.now() - (window._fbTopLockAt || 0) < 5000) ? window._fbTopLock : null));
 if (srvCandidate) {
 if (window._permTopLock && _samePermSig(window._permTopLock, srvCandidate)) {
 window._permTopLock = Object.assign({}, window._permTopLock, srvCandidate, {
@@ -1961,17 +1954,7 @@ return l - Math.max(0, (Date.now() - (window._rxAt || Date.now())) / 1000);
 function renderTables() {
 var sc = srvState.scan || {};
 window._wpTmrMap = {};
-var pairRows = (Array.isArray(sc.pairBest) ? sc.pairBest : []).filter(function (x) { return !!x && !!x.pair; }).sort(function (a, b) {
-if (!!a.permLock !== !!b.permLock) return a.permLock ? -1 : 1;
-var c1d = (+b.c1 || 0) - (+a.c1 || 0);
-if (c1d) return c1d;
-var c2a = a.type === "MOM" ? Math.max(0, (+a.c1 || 0) - (+a.c2 || 0)) : (+a.c2 || 0);
-var c2b = b.type === "MOM" ? Math.max(0, (+b.c1 || 0) - (+b.c2 || 0)) : (+b.c2 || 0);
-if (c2a !== c2b) return c2a - c2b;
-var pa = typeof a.sc === "number" ? a.sc : (+a.pct || 0);
-var pb = typeof b.sc === "number" ? b.sc : (+b.pct || 0);
-return pb - pa;
-}).slice(0, 4);
+var pairRows = (Array.isArray(sc.pairBest) ? sc.pairBest : []).filter(function (x) { return !!x && !!x.pair; }).sort(_lsRiskRank).slice(0, 4);
 var cs = null;
 if (_chartPick) {
 var pk = _sigKey(_chartPick);
@@ -4999,14 +4982,11 @@ if (o) o.style.display = "none";
       try { stats = calcMaxRed(c, nowSec, dayStart, samplePairs, drawBufs) || stats; } catch (e) {}
       return { c: c, maxRed: stats.maxRed, hVal: stats.hVal, i: i };
     });
+        var offVal = function (x) { return x.c.state === "OFF" ? 1 : 0; };
     items.sort(function (a, b) {
-      return (mrVal(a) - mrVal(b)) || (hvVal(b) - hvVal(a)) || ((+a.c.c || 0) - (+b.c.c || 0)) || ((+a.c.r || 0) - (+b.c.r || 0)) || String(a.c.pair || "").localeCompare(String(b.c.pair || "")) || String(a.c.type || "").localeCompare(String(b.c.type || "")) || String(a.c.col || "").localeCompare(String(b.c.col || "")) || (a.i - b.i);
+      return (offVal(a) - offVal(b)) || (mrVal(a) - mrVal(b)) || (hvVal(b) - hvVal(a)) || ((+a.c.c || 0) - (+b.c.c || 0)) || ((+a.c.r || 0) - (+b.c.r || 0)) || String(a.c.pair || "").localeCompare(String(b.c.pair || "")) || String(a.c.type || "").localeCompare(String(b.c.type || "")) || String(a.c.col || "").localeCompare(String(b.c.col || "")) || (a.i - b.i);
     });
-    var topItem = null;
-    for (var ti = 0; ti < items.length; ti++) {
-      if (items[ti].c.state !== "OFF") { topItem = items[ti]; break; }
-    }
-    if (!topItem && items.length) topItem = items[0];
+    var topItem = items.length ? items[0] : null;
     var activeKing = topItem ? topItem.c : null;
     if (topItem && topItem.c && topItem.c.pair && +topItem.c.c > 0) {
       var prevFb = window._fbTopLock;
