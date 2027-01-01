@@ -1271,7 +1271,7 @@ async function syncKeysFromFirebase() {
 
 async function verifyGhCreds(token, repo) {
   if (!token) return { ok: false, status: 0, error: 'GitHub token is empty.' };
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repo || '')) return { ok: false, status: 0, error: 'Repo must be owner/repo (for example 888znq/FFT).' };
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo || '')) return { ok: false, status: 0, error: 'Repo must be owner/repo (for example 888znq/FFTBOT).' };
   try {
     const res = await fetch(GH_API + '/repos/' + repo, {
       headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'devpatch' },
@@ -1319,7 +1319,7 @@ async function handleKeysRoute(b) {
   }
   if (action === 'save') {
     const nextTok = String(b.ghToken || '').trim() || GH_TOKEN;
-    const nextRepo = String(b.repo || '').trim() || GH_REPO || '888znq/FFT';
+    const nextRepo = String(b.repo || '').trim() || GH_REPO || '888znq/FFTBOT';
     const nextBranch = String(b.branch || '').trim() || GH_BRANCH || 'main';
     const vr = await verifyGhCreds(nextTok, nextRepo);
     if (!vr.ok) {

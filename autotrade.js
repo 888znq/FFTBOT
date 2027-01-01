@@ -145,6 +145,8 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
   // Permanently lock the top-ranked signal row regardless of dynamic fluctuations or pair criteria.
   function lockSlots(day, now, sess) {
     const pool = res && Array.isArray(res.cand) ? res.cand : [];
+    const okPairs = Array.isArray(cfg().pairs) ? cfg().pairs : [];
+    if (topLock && okPairs.length && !okPairs.includes(topLock.pair)) topLock = null;
     if (topLock) {
       const fresh = pool.find(x => sameSig(x, topLock));
       if (fresh) {
@@ -161,7 +163,7 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
       if (freshFire(plTop, day, now)) topLock.until = day + plTop.idx + Number(topLock.c);
       else if (topLock.until && now >= topLock.until && !busy.has(topLock.pair) && !open(topLock.pair) && !virtOpen(topLock.pair)) delete topLock.until;
     } else if (pool.length) {
-      const ranked = pool.filter(x => x && x.pair && Number(x.c) > 0).sort(ctx._lsPbRank);
+      const ranked = pool.filter(x => x && x.pair && Number(x.c) > 0 && (!okPairs.length || okPairs.includes(x.pair))).sort(ctx._lsPbRank);
       if (ranked.length) {
         const best = ranked[0];
         const plBest = ctx._champPlan(best);
@@ -449,7 +451,7 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
     if (d.ready.length && (key !== sig || now >= nextScan)) {
       var reset = key !== sig;
       sig = key; res = null; nextScan = now + Math.max(5, Number(c.scanInt) || 30);
-      if (reset) { slots.clear(); cooled.clear(); }
+      if (reset) { topLock = null; slots.clear(); cooled.clear(); }
       const n = Math.min(86400, now - d.day + 1);
             self.onmessage({ data: { id: 1, pairs: d.ready.map(p => ({ pair: p, day: d.dayTicks[p].subarray(0, n), off: 0, pre: d.preTicks[p] })), dayEpoch: d.day, minC: Number(c.minC), maxC: Number(c.maxC), ssMin: Number(c.ssMin), sess, r0Only: !!c.r0Only, rsig, nowS: now, opt } });
     }
