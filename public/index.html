@@ -4937,31 +4937,20 @@ if (o) o.style.display = "none";
       for (var d = 0; d < window._drvPairs.length && samplePairs.length < 6; d++) {
         var dp = window._drvPairs[d];
         if (dp && !pSeen[dp]) { pSeen[dp] = 1; samplePairs.push(dp); }
-            }
+                        }
     }
-    var live = function (c) { return c.state === "OK" || c.state === "LOCK" ? 0 : 1; };
     var mrVal = function (x) { return (typeof x.maxRed === "number" && isFinite(x.maxRed)) ? x.maxRed : 1e9; };
     var items = cells.map(function (c, i) {
       var maxRed = null;
       try { maxRed = calcMaxRed(c, nowSec, dayStart, samplePairs, drawBufs); } catch (e) {}
       return { c: c, maxRed: maxRed, i: i };
     });
-    if (byRank) {
-      items.sort(function (a, b) {
-        return (live(a.c) - live(b.c)) || (mrVal(a) - mrVal(b)) || _lsPbRank(a.c, b.c) || (a.i - b.i);
-      });
-    } else {
-      var pairIdx = {};
-      items.forEach(function (x) { if (pairIdx[x.c.pair] === undefined) pairIdx[x.c.pair] = x.i; });
-      items.sort(function (a, b) {
-        return (pairIdx[a.c.pair] - pairIdx[b.c.pair]) || (live(a.c) - live(b.c)) || (mrVal(a) - mrVal(b)) || _lsPbRank(a.c, b.c) || (a.i - b.i);
-      });
-    }
+    items.sort(function (a, b) {
+      return (mrVal(a) - mrVal(b)) || _lsPbRank(a.c, b.c) || (a.i - b.i);
+    });
     items.forEach(function (item) {
       var c = item.c;
       var shown = !!k && k.pair === c.pair && k.type === c.type && k.col === c.col;
-      if (!byRank && prev && prev !== c.pair) html += '<tr class="blankRow fbGap"><td colspan="8"></td></tr>';
-      prev = c.pair;
       html += rowHtml(c, shown, now, lag, item.maxRed);
       if (shown) kingText = "SHOWN: " + getPairDisplayName(c.pair) + " " + c.type + "-" + c.col + " " + c.bet + " | " + c.pct + "% (" + c.c1 + "/" + c.c2 + ")";
     });
