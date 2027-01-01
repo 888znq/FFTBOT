@@ -136,7 +136,7 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
   const rOf = x => (x && x.maxRed !== null && x.maxRed !== undefined && x.maxRed !== "" && typeof x.maxRed !== "boolean" && Number.isFinite(Number(x.maxRed))) ? Number(x.maxRed) : 1e9;
   const hOf = x => (x && x.hVal !== null && x.hVal !== undefined && x.hVal !== "" && typeof x.hVal !== "boolean" && Number.isFinite(Number(x.hVal))) ? Number(x.hVal) : -1e9;
   const rankByRisk = (a, b) => (rOf(a) - rOf(b)) || (hOf(b) - hOf(a)) || String((a && a.pair) || "").localeCompare(String((b && b.pair) || "")) || String((a && a.type) || "").localeCompare(String((b && b.type) || "")) || String((a && a.col) || "").localeCompare(String((b && b.col) || ""));
-  const heldSlots = () => [...slots.values()].sort(rankByRisk);
+  const heldSlots = () => topLock ? [topLock] : [];
   const kindOf = x => x.type + (x.col === "G" ? "-GREEN" : "-RED");
   const freshFire = (pl, day, now) => !!pl && pl.kind === "FIRED" && now - (day + pl.idx) <= maxAgeSec();
   const isX1X2 = x => {
@@ -237,37 +237,33 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
       x.hVal = st.hVal;
     }
   }
-    // Strictly bind and lock the absolute top-most sorted signal (lowest R-value, highest H-value) as the active king signal, overriding any residual state.
+  // HARDCODE RULE: Always lock ONLY the #1 top-ranked signal; drop every other lock/filter logic.
   function lockSlots(day, now, sess, d, opt) {
-    const pool = res && Array.isArray(res.cand) ? res.cand : [];
-    const okPairs = Array.isArray(cfg().pairs) ? cfg().pairs : [];
+    var pool = (res && res.dayEpoch === day && Array.isArray(res.cand)) ? res.cand : [];
+    var i, x, st, ranked, best, same;
     if (d) {
-      for (let i = 0; i < pool.length; i++) {
-        const x = pool[i];
+      for (i = 0; i < pool.length; i++) {
+        x = pool[i];
         if (x && (typeof x.maxRed !== "number" || typeof x.hVal !== "number")) {
-          const st = calcSigRisk(x, d, now, opt);
+          st = calcSigRisk(x, d, now, opt);
           x.maxRed = st.maxRed;
           x.hVal = st.hVal;
         }
       }
     }
-    const ranked = pool
-      .filter(x => x && x.pair && Number(x.c) > 0 && (!okPairs.length || okPairs.includes(x.pair)))
+    ranked = pool
+      .filter(function (item) { return item && item.pair && Number(item.c) > 0 && pairs.includes(item.pair); })
       .sort(rankByRisk);
-    const best = ranked.length ? ranked[0] : null;
+    best = ranked.length ? ranked[0] : null;
     if (best) {
-      const same = sameSig(best, topLock);
-      const plBest = ctx._champPlan(best);
-      const firedBest = freshFire(plBest, day, now);
-      const prevUntil = same && topLock && topLock.until && now < topLock.until ? topLock.until : 0;
-      const nextUntil = firedBest ? (day + plBest.idx + Number(best.c)) : prevUntil;
+      same = sameSig(best, topLock);
       topLock = Object.assign({}, best, {
         first: (same && topLock && topLock.first) ? topLock.first : (best.first || best.fs || now),
         since: (same && topLock && topLock.since) ? topLock.since : now,
         sess: sess !== undefined ? sess : best.sess,
         locked: true,
         permLock: true
-      }, nextUntil ? { until: nextUntil } : null);
+      });
     } else {
       topLock = null;
     }
@@ -666,40 +662,42 @@ exports.create = function ({ pairs, log, settings, data, eventBus }) {
         .sort((a, b) => a.t - b.t).map(t => Object.assign({ mg: level(t.amt) }, t));
     },
     board: () => {
-      const d = data(), now = Math.floor(Date.now() / 1000), ok = cfg().pairs;
+      var d = data(), now = Math.floor(Date.now() / 1000);
       if (!res || res.dayEpoch !== d.day || !Array.isArray(res.cand)) return { ok: true, scanning: true, pairs, cells: [] };
-      const held = heldSlots(), cells = [];
-      for (const p of pairs) {
-        const eligible = [];
-        for (const type of ["REV", "MOM"]) for (const col of ["G", "R"]) {
-          const same = v => v.pair === p && v.type === type && v.col === col;
-          const lock = held.find(same), x = lock || res.cand.find(same);
-          if (!x) continue;
-          const pl = ctx._champPlan(x), fired = freshFire(pl, d.day, now), fut = !!pl && pl.kind === "FUT";
-          const bet = ctx._isBuyDir(x) ? "RISE" : "FALL";
-          let state = "OK";
-          if (lock) state = "LOCK";
-          else if (!ok.includes(p)) state = "OFF";
-          else if (!fired && !fut) state = pl && (pl.kind === "FIRED" || pl.missed) ? "WAIT" : "DONE";
-          else if (lowPay(x) || now < (cooled.get(p + "|" + ctx._isBuyDir(x)) || 0)) state = "PAY";
-          else if (now < (locks.get(p) || 0) || busy.has(p) || open(p) || virtOpen(p)) state = "BUSY";
-                    if (typeof x.maxRed !== "number" || typeof x.hVal !== "number") {
-            const rk = calcSigRisk(x, d, now);
-            x.maxRed = rk.maxRed;
-            x.hVal = rk.hVal;
+      var cells = [], pi, ti, ci, p, type, col, x, pl, fired, fut, bet, rk, cell, eligible, top;
+      var types = ["REV", "MOM"], cols = ["G", "R"];
+      for (pi = 0; pi < pairs.length; pi++) {
+        p = pairs[pi];
+        eligible = [];
+        for (ti = 0; ti < types.length; ti++) {
+          type = types[ti];
+          for (ci = 0; ci < cols.length; ci++) {
+            col = cols[ci];
+            x = res.cand.find(function (v) { return v.pair === p && v.type === type && v.col === col; });
+            if (!x) continue;
+            pl = ctx._champPlan(x);
+            fired = freshFire(pl, d.day, now);
+            fut = !!pl && pl.kind === "FUT";
+            bet = ctx._isBuyDir(x) ? "RISE" : "FALL";
+            if (typeof x.maxRed !== "number" || typeof x.hVal !== "number") {
+              rk = calcSigRisk(x, d, now);
+              x.maxRed = rk.maxRed;
+              x.hVal = rk.hVal;
+            }
+            cell = { pair: p, type: type, col: col, bet: bet, c: x.c, r: x.r, s1: x.s1, s2: x.s2, c1: x.c1, c2: x.c2, pct: x.pct, sc: x.sc, sess: x.sess, first: x.first || x.fs, state: "OK",
+              maxRed: typeof x.maxRed === "number" ? x.maxRed : null,
+              hVal: typeof x.hVal === "number" ? x.hVal : null,
+              eta: fired ? 0 : (fut ? Math.max(0, d.day + pl.idx - now) : null) };
+            cells.push(cell);
+            eligible.push({ cell: cell, x: x });
           }
-          const cell = { pair: p, type, col, bet, c: x.c, r: x.r, s1: x.s1, s2: x.s2, c1: x.c1, c2: x.c2, pct: x.pct, sc: x.sc, sess: x.sess, first: x.first || x.fs, state,
-            maxRed: typeof x.maxRed === "number" ? x.maxRed : null,
-            hVal: typeof x.hVal === "number" ? x.hVal : null,
-            eta: fired ? 0 : (fut ? Math.max(0, d.day + pl.idx - now) : null) };
-                    cells.push(cell);
-          if (state === "OK" || state === "LOCK") eligible.push({ cell, x });
         }
-                                eligible.sort((a, b) => rankByRisk(a.x, b.x));
+        eligible.sort(function (a, b) { return rankByRisk(a.x, b.x); });
         if (eligible[0]) eligible[0].cell.best = true;
       }
-            cells.sort(rankByRisk);
-      const top = held[0];
+      cells.sort(rankByRisk);
+      if (cells[0]) cells[0].state = "LOCK";
+      top = topLock || cells[0] || null;
       return { ok: true, scanning: false, pairs, cells, king: top ? { pair: top.pair, type: top.type, col: top.col, c: top.c, r: top.r, s1: top.s1, maxRed: typeof top.maxRed === "number" ? top.maxRed : null, hVal: typeof top.hVal === "number" ? top.hVal : null } : null };
     },
     view: () => {

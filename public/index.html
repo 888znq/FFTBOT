@@ -1571,20 +1571,19 @@ function _samePermSig(a, b) {
 return !!a && !!b && a.pair === b.pair && +a.c === +b.c && +a.r === +b.r && +a.s1 === +b.s1 && +a.s2 === +b.s2 && a.col === b.col && a.type === b.type;
 }
 function _lsRiskRank(a, b) {
-var am = (a && typeof a.maxRed === "number" && isFinite(a.maxRed)) ? a.maxRed : 1e9;
-var bm = (b && typeof b.maxRed === "number" && isFinite(b.maxRed)) ? b.maxRed : 1e9;
+var am = (a && a.maxRed !== null && a.maxRed !== undefined && a.maxRed !== "" && typeof a.maxRed !== "boolean" && isFinite(Number(a.maxRed))) ? Number(a.maxRed) : 1e9;
+var bm = (b && b.maxRed !== null && b.maxRed !== undefined && b.maxRed !== "" && typeof b.maxRed !== "boolean" && isFinite(Number(b.maxRed))) ? Number(b.maxRed) : 1e9;
 if (am !== bm) return am - bm;
-var ah = (a && typeof a.hVal === "number" && isFinite(a.hVal)) ? a.hVal : -1;
-var bh = (b && typeof b.hVal === "number" && isFinite(b.hVal)) ? b.hVal : -1;
+var ah = (a && a.hVal !== null && a.hVal !== undefined && a.hVal !== "" && typeof a.hVal !== "boolean" && isFinite(Number(a.hVal))) ? Number(a.hVal) : -1e9;
+var bh = (b && b.hVal !== null && b.hVal !== undefined && b.hVal !== "" && typeof b.hVal !== "boolean" && isFinite(Number(b.hVal))) ? Number(b.hVal) : -1e9;
 if (ah !== bh) return bh - ah;
-return ((+a.c || 0) - (+b.c || 0)) || ((+a.r || 0) - (+b.r || 0)) || String((a && a.pair) || "").localeCompare(String((b && b.pair) || "")) || String((a && a.type) || "").localeCompare(String((b && b.type) || "")) || String((a && a.col) || "").localeCompare(String((b && b.col) || ""));
+return String((a && a.pair) || "").localeCompare(String((b && b.pair) || "")) || String((a && a.type) || "").localeCompare(String((b && b.type) || "")) || String((a && a.col) || "").localeCompare(String((b && b.col) || ""));
 }
 function _lsPbRank(a, b) {
 return _lsRiskRank(a, b);
 }
-function _payOk(x) {
-var q = window._pay ? window._pay[x.pair] : null;
-return !(q && q.low && q.type === (_isBuyDir(x) ? "CALL" : "PUT"));
+function _payOk() {
+return true;
 }
 function _lsPush(j) {
 if (!j || !j.scan) return;
@@ -1598,41 +1597,24 @@ else if (pl) { pkV = "NONE"; msV = !!pl.missed; }
 return Object.assign({}, x, { age: Math.max(0, nowS - (x.first || nowS)), eta: etaV, pk: pkV, boxLeft: blV, boxEnd: beV, miss: msV }, extra || {});
 };
 if (r && r.dayEpoch === currentStartTsUtc && r.rsig === _lsRsig(sc0, currentStartTsUtc)) {
-bx = (r.best || []).map(function (x) { return ageOf(x, { view: true, locked: true }); }).filter(_payOk);
+bx = (r.best || []).map(function (x) { return ageOf(x, { view: true, locked: true }); });
 }
 var srvList = (Array.isArray(window._srvLocks) && window._srvLocks.length) ? window._srvLocks.filter(function (s) { return s && s.pair && +s.c > 0; }) : [];
-var srvPool = srvList.slice();
-if (window._srvTop && window._srvTop.pair && +window._srvTop.c > 0 && !srvPool.some(function (s) { return _samePermSig(s, window._srvTop); })) {
-srvPool.unshift(window._srvTop);
-}
-var srvCandidate = (window._srvTop && window._srvTop.pair && +window._srvTop.c > 0)
+var topCandidate = (window._srvTop && window._srvTop.pair && +window._srvTop.c > 0)
 ? window._srvTop
-: (srvPool.length ? srvPool.sort(_lsRiskRank)[0] : ((window._fbTopLock && window._fbTopLock.pair && +window._fbTopLock.c > 0 && Date.now() - (window._fbTopLockAt || 0) < 5000) ? window._fbTopLock : null));
-if (srvCandidate) {
-if (window._permTopLock && _samePermSig(window._permTopLock, srvCandidate)) {
-window._permTopLock = Object.assign({}, window._permTopLock, srvCandidate, {
-first: window._permTopLock.first || srvCandidate.first || srvCandidate.fs || nowS,
-sess: srvCandidate.sess !== undefined ? srvCandidate.sess : curSess,
+: (srvList.length ? srvList.sort(_lsRiskRank)[0] : null);
+if (topCandidate) {
+window._permTopLock = Object.assign({}, topCandidate, {
+first: (window._permTopLock && _samePermSig(window._permTopLock, topCandidate) && window._permTopLock.first) ? window._permTopLock.first : (topCandidate.first || topCandidate.fs || nowS),
+sess: topCandidate.sess !== undefined ? topCandidate.sess : curSess,
 locked: true,
 permLock: true
 });
-} else {
-window._permTopLock = Object.assign({}, srvCandidate, {
-first: srvCandidate.first || srvCandidate.fs || nowS,
-sess: srvCandidate.sess !== undefined ? srvCandidate.sess : curSess,
-locked: true,
-permLock: true
-});
-}
+pb = [ageOf(window._permTopLock, { locked: true, permLock: true })];
 } else if (Date.now() - (window._srvLocksAt || 0) < 5000) {
 window._permTopLock = null;
-} else if (window._permTopLock && window._permTopLock.sess !== curSess) {
-window._permTopLock = Object.assign({}, window._permTopLock, { sess: curSess, locked: true, permLock: true });
-}
-if (window._permTopLock) {
+} else if (window._permTopLock) {
 pb = [ageOf(window._permTopLock, { locked: true, permLock: true })];
-} else if (srvList.length && Date.now() - (window._srvLocksAt || 0) < 5000) {
-pb = srvList.map(function (s) { return ageOf(s, { locked: true }); }).sort(_lsRiskRank).slice(0, 4);
 }
 Object.assign(sc0, {
 pairBest: pb,
@@ -1955,7 +1937,7 @@ return l - Math.max(0, (Date.now() - (window._rxAt || Date.now())) / 1000);
 function renderTables() {
 var sc = srvState.scan || {};
 window._wpTmrMap = {};
-var pairRows = (Array.isArray(sc.pairBest) ? sc.pairBest : []).filter(function (x) { return !!x && !!x.pair; }).sort(_lsRiskRank).slice(0, 4);
+var pairRows = (Array.isArray(sc.pairBest) ? sc.pairBest : []).filter(function (x) { return !!x && !!x.pair; }).sort(_lsRiskRank).slice(0, 1);
 var cs = null;
 if (_chartPick) {
 var pk = _sigKey(_chartPick);
@@ -2064,14 +2046,12 @@ _brkPost({ trinityOS_pair: clean });
 function _brkAuto(rows) {
 if (!Array.isArray(rows) || !rows.length) return;
 var nowS = Math.floor(Date.now() / 1000), i, x, bs, lf, id, ae, tops, nx = null, nxEta = Infinity;
-var tpl = _lpSettingVal("pairs");
-if (!Array.isArray(tpl)) tpl = [];
 if (_brkSt.until) {
 if (nowS < _brkSt.until) return;
 _brkSt.until = 0;
 _brkSt.preKey = "";
 }
-tops = (rows[0] && rows[0].permLock) ? [rows[0]] : rows.filter(function (r) { return r && r.pair && (!tpl.length || tpl.indexOf(r.pair) >= 0); }).slice(0, 4);
+tops = (rows[0] && rows[0].pair) ? [rows[0]] : [];
 for (i = 0; i < tops.length; i++) {
 x = tops[i];
 if (x.pk === "FUT") {
@@ -4934,7 +4914,7 @@ if (o) o.style.display = "none";
   }
   // One row, built by the same function that draws the signal table.
   function rowHtml(c, shown, now, lag, maxRed, hVal) {
-    var d = { pair: c.pair, type: c.type, col: c.col, c: c.c, r: c.r, s1: c.s1, s2: c.s2, c1: c.c1, c2: c.c2, pct: c.pct, sc: c.sc, sess: c.sess, locked: c.state === "LOCK", age: c.first ? Math.max(0, now - c.first - lag) : 0 };
+    var d = { pair: c.pair, type: c.type, col: c.col, c: c.c, r: c.r, s1: c.s1, s2: c.s2, c1: c.c1, c2: c.c2, pct: c.pct, sc: c.sc, sess: c.sess, locked: !!shown, age: c.first ? Math.max(0, now - c.first - lag) : 0 };
     var keepMap = window._wpTmrMap;
     window._wpTmrMap = {};
     var h = buildRowsHtml([d], shown ? d : null);
@@ -4958,7 +4938,7 @@ if (o) o.style.display = "none";
       : ("Max consecutive losses (max red): R" + maxRed + " | Historical recoveries at R" + maxRed + ": " + (hVal === null ? "N/A" : hVal));
     var mrTd = '<td class="fbMr" title="' + mrTitle + '"><span class="fbMrWrap"><span class="fbMrTag' + mrCls + '">' + mrTxt + '</span><span class="fbHBadge' + hCls + '">' + hTxt + '</span></span></td>';
     h = h.replace(/<\/tr>\s*$/i, mrTd + "</tr>");
-    var extra = (ev ? ' data-wpe="' + ev + '" data-wph="' + (blink ? "1" : "0") + '"' : "") + (c.state === "OK" || c.state === "LOCK" ? "" : ' data-dim="1"');
+    var extra = (ev ? ' data-wpe="' + ev + '" data-wph="' + (blink ? "1" : "0") + '"' : "");
     return h.replace(' data-k="', extra + ' data-fb="');
   }
   function draw(j) {
@@ -4966,9 +4946,9 @@ if (o) o.style.display = "none";
     if (j.scanning || !j.cells.length) { info.textContent = "Server is scanning..."; rows.textContent = ""; return; }
         var now = Date.now() / 1000, lag = (Date.now() - (window._rxAt || Date.now())) / 1000;
       var html = "", kingText = "No signal locked";
-      // Order and lock both come from the server, so the page always matches what the trader uses.
-      j.cells.forEach(function (c) {
-        var shown = c.state === "LOCK";
+      // Hardcode rule: the #1 top-ranked signal (index 0) is always locked as the active king.
+      j.cells.forEach(function (c, idx) {
+        var shown = idx === 0;
         var maxRed = typeof c.maxRed === "number" ? c.maxRed : null;
         var hVal = typeof c.hVal === "number" ? c.hVal : null;
         html += rowHtml(c, shown, now, lag, maxRed, hVal);
