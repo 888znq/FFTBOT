@@ -4778,8 +4778,9 @@ if (o) o.style.display = "none";
     var k0 = Math.floor((startSec - R) / C);
     var t0 = R + k0 * C;
     while (t0 < startSec) t0 += C;
-    var prevP = pxAt(buf, t0, Math.min(C, lookback));
+        var prevP = pxAt(buf, t0, Math.min(C, lookback));
     var runLen = 0, curRed = 0, maxRed = 0, fires = 0, losses = 0, valid = 0;
+    var recByLen = {};
     var crossedSess = (t0 >= sessStart);
     for (var t = t0; t + C <= nowSec; t += C) {
       var t1 = t + C;
@@ -4806,8 +4807,10 @@ if (o) o.style.display = "none";
       if (inSess && runLen === s1) {
         fires++;
         var win = isRev ? (col !== targetCol) : (col === targetCol);
-        if (win) curRed = 0;
-        else {
+        if (win) {
+          if (curRed > 0) recByLen[curRed] = (recByLen[curRed] || 0) + 1;
+          curRed = 0;
+        } else {
           losses++;
           curRed++;
           if (curRed > maxRed) maxRed = curRed;
@@ -4816,19 +4819,21 @@ if (o) o.style.display = "none";
       if (col === targetCol) runLen++;
       else runLen = 0;
     }
-    return { maxRed: maxRed, fires: fires, losses: losses, valid: valid };
+    var hVal = maxRed === 0 ? fires : (recByLen[maxRed] || 0);
+    return { maxRed: maxRed, hVal: hVal, recByLen: recByLen, fires: fires, losses: losses, valid: valid };
   }
   function calcMaxRed(c, nowSec, dayStart, samplePairs, drawBufs) {
-    if (typeof c.maxRed === "number" && isFinite(c.maxRed)) return c.maxRed;
+    var preMr = (typeof c.maxRed === "number" && isFinite(c.maxRed)) ? c.maxRed : null;
+    var preHv = (typeof c.hVal === "number" && isFinite(c.hVal)) ? c.hVal : null;
+    if (preMr !== null && preHv !== null) return { maxRed: preMr, hVal: preHv };
     var c1 = Number(c.c1) || 0, c2 = Number(c.c2) || 0, pct = Number(c.pct);
-    if (c1 <= 0) return 0;
+    if (c1 <= 0) return { maxRed: preMr !== null ? preMr : 0, hVal: preHv !== null ? preHv : 0 };
     var pW = Math.round((c2 / c1) * 100);
     var pL = Math.round(((c1 - c2) / c1) * 100);
     var exactLosses = Math.abs(pL - pct) < Math.abs(pW - pct) ? c2
       : (Math.abs(pW - pct) < Math.abs(pL - pct) ? (c1 - c2) : Math.round(c1 * (100 - pct) / 100));
-    if (exactLosses <= 0) return 0;
-    if (exactLosses === 1) return 1;
-    if (exactLosses >= c1) return c1;
+    if (exactLosses <= 0) return { maxRed: preMr !== null ? preMr : 0, hVal: preHv !== null ? preHv : c1 };
+    if (exactLosses >= c1) return { maxRed: preMr !== null ? preMr : c1, hVal: preHv !== null ? preHv : 0 };
     if (dayStart !== mrCacheDay) { mrCache = {}; mrCacheDay = dayStart; }
     var ck = c.pair + "|" + c.type + "|" + c.col + "|" + c.c + "|" + c.r + "|" + c.s1 + "|" + c1 + "|" + c2 + "|" + c.sess;
     if (mrCache[ck] !== undefined) return mrCache[ck];
@@ -4838,7 +4843,10 @@ if (o) o.style.display = "none";
       buf = tickStore ? extractPairBuf(getStoreEntry(tickStore.main, c.pair), getStoreEntry(tickStore.prev, c.pair), dayStart) : null;
       drawBufs[c.pair] = buf;
     }
-    if (!buf) return null;
+    if (!buf) {
+      if (preMr !== null) return { maxRed: preMr, hVal: preHv };
+      return exactLosses === 1 ? { maxRed: 1, hVal: null } : { maxRed: null, hVal: null };
+    }
     var srvS = (window.srvState && window.srvState.settings) ? window.srvState.settings : {};
     var ssMin = Number((window._lsLastScan && window._lsLastScan.ssMin) || (window.srvState && window.srvState.scan && window.srvState.scan.ssMin) || srvS.ssMin || 1440);
     if (!isFinite(ssMin) || ssMin <= 0) ssMin = 1440;
@@ -4850,7 +4858,7 @@ if (o) o.style.display = "none";
     if (!isFinite(lookback) || lookback < 1) lookback = 6;
     var phantomGreen = (window._phantomGreen !== undefined) ? !!window._phantomGreen : (srvS.phantomGreen !== false);
     var C = Number(c.c) | 0, R = Number(c.r) | 0, s1 = Number(c.s1) || 1;
-    if (C <= 0) return null;
+    if (C <= 0) return { maxRed: preMr, hVal: preHv };
     var colStr = String(c.col || "").toUpperCase();
     var targetCol = (colStr === "G" || colStr === "GREEN" || colStr === "UP" || c.col === 1 || c.col === true) ? 1 : -1;
     var isRev = String(c.type || "").toUpperCase().indexOf("REV") === 0;
@@ -4860,16 +4868,28 @@ if (o) o.style.display = "none";
     var errB = Math.abs(b.fires - c1) * 10 + Math.abs(b.losses - exactLosses);
     var pick = errB < errA ? b : a;
     if (pick.valid > 0 && pick.fires > 0) {
-      mrCache[ck] = pick.maxRed;
-      return pick.maxRed;
+      var finMr = preMr !== null ? preMr : (exactLosses === 1 && pick.maxRed === 0 ? 1 : pick.maxRed);
+      var finHv = preHv !== null ? preHv : (finMr === 0 ? pick.fires : (exactLosses === 1 && pick.maxRed === 0 ? null : (pick.recByLen[finMr] || 0)));
+      var res = { maxRed: finMr, hVal: finHv };
+      mrCache[ck] = res;
+      return res;
     }
-    return null;
+    if (preMr !== null) return { maxRed: preMr, hVal: preHv };
+    return exactLosses === 1 ? { maxRed: 1, hVal: null } : { maxRed: null, hVal: null };
   }
 
   function build() {
     if (ov) return;
     var st = document.createElement("style");
-    st.textContent = tableStyles() + css;
+    var hCss =
+      "#fbRows td.fbMr{overflow:visible!important;white-space:nowrap!important;padding-left:2px!important;padding-right:3px!important;text-align:center!important;}" +
+      "#fbRows .fbMrWrap{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:1px;vertical-align:middle;}" +
+      "#fbRows .fbHBadge{position:relative;top:-5px;margin-left:-2px;display:inline-flex;align-items:center;justify-content:center;min-width:14px;height:13px;padding:0 3px;border-radius:999px;font-size:9px;font-weight:800;line-height:1;letter-spacing:-0.02em;box-sizing:border-box;border:1px solid #000432!important;pointer-events:none;}" +
+      "#fbRows .fbHBadge.hHi{background:#22C55E!important;color:#000432!important;}" +
+      "#fbRows .fbHBadge.hMid{background:#FACC15!important;color:#000432!important;}" +
+      "#fbRows .fbHBadge.hZero{background:#FF3B4E!important;color:#FFFFFF!important;}" +
+      "#fbRows .fbHBadge.hNa{background:rgba(255,255,255,.18)!important;color:#FFFFFF!important;border-color:rgba(255,255,255,.35)!important;}";
+    st.textContent = tableStyles() + css + hCss;
     document.head.appendChild(st);
     ov = document.createElement("div");
     ov.id = "fbOv";
@@ -4877,7 +4897,7 @@ if (o) o.style.display = "none";
       '<button type="button" class="fbBtn fbSort">BY PAIR</button>' +
       '<button type="button" class="fbBtn fbX" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>' +
       '<div class="fbList"><table><tbody id="fbRows"></tbody></table></div>' +
-      '<div class="fbFoot">STAR = best of pair, LOCK = locked, outlined = shown signal, faded = cannot be picked now, R# = max consecutive losses (max red).</div>';
+      '<div class="fbFoot">STAR = best of pair, LOCK = locked, outlined = shown signal, faded = cannot be picked now, R# = max consecutive losses (max red), H# = historical recoveries at R#.</div>';
     document.body.appendChild(ov);
     list = ov.querySelector(".fbList");
     rows = ov.querySelector("#fbRows");
@@ -4898,7 +4918,7 @@ if (o) o.style.display = "none";
     if (main) { list.style.fontFamily = getComputedStyle(main).fontFamily; list.style.fontSize = getComputedStyle(main).fontSize; }
   }
   // One row, built by the same function that draws the signal table.
-  function rowHtml(c, shown, now, lag, maxRed) {
+  function rowHtml(c, shown, now, lag, maxRed, hVal) {
     var d = { pair: c.pair, type: c.type, col: c.col, c: c.c, r: c.r, s1: c.s1, s2: c.s2, c1: c.c1, c2: c.c2, pct: c.pct, sc: c.sc, sess: c.sess, locked: c.state === "LOCK", age: c.first ? Math.max(0, now - c.first - lag) : 0 };
     var keepMap = window._wpTmrMap;
     window._wpTmrMap = {};
@@ -4916,8 +4936,12 @@ if (o) o.style.display = "none";
     }
     var mrCls = maxRed === null ? " mrNa" : (maxRed === 0 ? " mr0" : (maxRed === 1 ? " mr1" : (maxRed === 2 ? " mr2" : " mr3")));
     var mrTxt = maxRed === null ? "R-" : ("R" + maxRed);
-    var mrTitle = maxRed === null ? "Max consecutive losses unavailable" : ("Max consecutive losses (max red): " + maxRed);
-    var mrTd = '<td class="fbMr" title="' + mrTitle + '"><span class="fbMrTag' + mrCls + '">' + mrTxt + '</span></td>';
+    var hCls = hVal === null ? " hNa" : (hVal >= 2 ? " hHi" : (hVal === 1 ? " hMid" : " hZero"));
+    var hTxt = hVal === null ? "H-" : ("H" + hVal);
+    var mrTitle = maxRed === null
+      ? "Max consecutive losses unavailable"
+      : ("Max consecutive losses (max red): R" + maxRed + " | Historical recoveries at R" + maxRed + ": " + (hVal === null ? "N/A" : hVal));
+    var mrTd = '<td class="fbMr" title="' + mrTitle + '"><span class="fbMrWrap"><span class="fbMrTag' + mrCls + '">' + mrTxt + '</span><span class="fbHBadge' + hCls + '">' + hTxt + '</span></span></td>';
     h = h.replace(/<\/tr>\s*$/i, mrTd + "</tr>");
     var extra = (ev ? ' data-wpe="' + ev + '" data-wph="' + (blink ? "1" : "0") + '"' : "") + (c.state === "OK" || c.state === "LOCK" ? "" : ' data-dim="1"');
     return h.replace(' data-k="', extra + ' data-fb="');
@@ -4940,18 +4964,19 @@ if (o) o.style.display = "none";
                         }
     }
     var mrVal = function (x) { return (typeof x.maxRed === "number" && isFinite(x.maxRed)) ? x.maxRed : 1e9; };
+    var hvVal = function (x) { return (typeof x.hVal === "number" && isFinite(x.hVal)) ? x.hVal : -1; };
     var items = cells.map(function (c, i) {
-      var maxRed = null;
-      try { maxRed = calcMaxRed(c, nowSec, dayStart, samplePairs, drawBufs); } catch (e) {}
-      return { c: c, maxRed: maxRed, i: i };
+      var stats = { maxRed: null, hVal: null };
+      try { stats = calcMaxRed(c, nowSec, dayStart, samplePairs, drawBufs) || stats; } catch (e) {}
+      return { c: c, maxRed: stats.maxRed, hVal: stats.hVal, i: i };
     });
     items.sort(function (a, b) {
-      return (mrVal(a) - mrVal(b)) || _lsPbRank(a.c, b.c) || (a.i - b.i);
+      return (mrVal(a) - mrVal(b)) || (hvVal(b) - hvVal(a)) || _lsPbRank(a.c, b.c) || (a.i - b.i);
     });
     items.forEach(function (item) {
       var c = item.c;
       var shown = !!k && k.pair === c.pair && k.type === c.type && k.col === c.col;
-      html += rowHtml(c, shown, now, lag, item.maxRed);
+      html += rowHtml(c, shown, now, lag, item.maxRed, item.hVal);
       if (shown) kingText = "SHOWN: " + getPairDisplayName(c.pair) + " " + c.type + "-" + c.col + " " + c.bet + " | " + c.pct + "% (" + c.c1 + "/" + c.c2 + ")";
     });
     var top = list.scrollTop;
