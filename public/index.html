@@ -806,9 +806,9 @@ tr.blankRow > td,
   box-shadow: inset 0 0 0 1px var(--edge) !important;
 }
 #peaksTableBodyRev tr.highlight-gem > td:nth-child(8) { width: 10% !important; text-align: center !important; border-radius: 0 3px 3px 0 !important; }
-html body tr.highlight-gem>td .sigDir:not(#_):not(#_){display:inline-block;margin-right:4px;padding:0 3px;border:1px solid var(--rc);border-radius:3px;color:var(--rc)!important;-webkit-text-fill-color:var(--rc)!important;font-size:9px!important;font-weight:800;line-height:12px!important;vertical-align:middle;}
-html body tr.highlight-gem>td .sigDir i:not(#_):not(#_){font-style:normal;color:inherit!important;font-size:inherit!important;line-height:inherit!important;}
-@media(max-width:420px){html body tr.highlight-gem>td .sigDir i:not(#_):not(#_){display:none;}}
+html body tr.highlight-gem>td:not(.fbMr):not(:nth-child(4)):not(#_):not(#_):not(#_),
+html body tr.highlight-gem>td:not(.fbMr):not(:nth-child(4)):not(#_):not(#_):not(#_) *,
+html body tr.highlight-gem:not([data-wph="1"])>td:nth-child(4):not(#_):not(#_):not(#_){color:var(--rc)!important;-webkit-text-fill-color:var(--rc)!important;}
 #peaksTableBodyRev tr.highlight-gem[data-sel="1"] > td:nth-child(1) {
   position: relative !important;
 }
@@ -2195,7 +2195,6 @@ var rowBuy = _isBuyDir(d);
 var q = window._pay ? window._pay[d.pair] : null;
 var payHtml = (q && q.pct !== null && q.type === (rowBuy ? "CALL" : "PUT")) ? ' <span style="font-size:11px;font-weight:600;opacity:.85;">' + q.pct + '%</span>' : "";
 payHtml = " \uD83D\uDD12" + payHtml;
-var dirHtml = '<span class="sigDir">' + (rowBuy ? "\u25B2" : "\u25BC") + '<i>' + (rowBuy ? " BUY" : " SELL") + '</i></span>';
 var starHtml = (d.best || d.permLock) ? " \u2605" : "";
 var mr = typeof d.maxRed === "number" ? d.maxRed : null, hv = typeof d.hVal === "number" ? d.hVal : null;
 var mrCls = mr === null ? " mrNa" : (mr === 0 ? " mr0" : (mr === 1 ? " mr1" : (mr === 2 ? " mr2" : " mr3")));
@@ -2203,7 +2202,7 @@ var hCls = hv === null ? " hNa" : (hv >= 2 ? " hHi" : (hv === 1 ? " hMid" : " hZ
 var mrTitle = mr === null ? "Max consecutive losses unavailable" : ("Max red: R" + mr + " | Recoveries at R" + mr + ": " + (hv === null ? "N/A" : hv));
 var mrTd = '<td class="fbMr" title="' + mrTitle + '"><span class="fbMrWrap"><span class="fbMrTag' + mrCls + '">' + (mr === null ? "R-" : "R" + mr) + '</span><span class="fbHBadge' + hCls + '">' + (hv === null ? "H-" : "H" + hv) + '</span></span></td>';
 return '<tr class="' + (rowBuy ? "row-green" : "row-red") + ' highlight-gem" data-k="' + k + '" data-sel="' + (isSel ? "1" : "0") + '" data-locked="' + (d.locked ? "1" : "0") + '">' +
-'<td style="width:34%;text-align:left;padding-left:8px;white-space:nowrap;"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><div style="line-height:12px;white-space:nowrap;">' + dirHtml + _esc(getPairDisplayName(d.pair)) + ' <small>' + d.type + '-' + d.col + '</small>' + starHtml + payHtml + '</div><b class="ageT" style="font-size:11px;line-height:14px;font-weight:600;padding-right:4px;white-space:nowrap;" data-age="' + (+d.age || 0) + '">' + _fmtAge(d.age) + '</b></div></td>' +
+'<td style="width:34%;text-align:left;padding-left:8px;white-space:nowrap;"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><div style="line-height:12px;white-space:nowrap;">' + _esc(getPairDisplayName(d.pair)) + ' <small>' + d.type + '-' + d.col + '</small>' + starHtml + payHtml + '</div><b class="ageT" style="font-size:11px;line-height:14px;font-weight:600;padding-right:4px;white-space:nowrap;" data-age="' + (+d.age || 0) + '">' + _fmtAge(d.age) + '</b></div></td>' +
 '<td style="width:9%;text-align:center;">C' + d.c + '</td>' +
 '<td style="width:9%;text-align:center;">R' + d.r + '</td>' +
 '<td style="width:15%;text-align:center;">X' + d.s1 + '-X' + d.s2 + '</td>' +
