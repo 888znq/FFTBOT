@@ -79,6 +79,11 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 #atDayDock #atDay .atdCard{width:100%;height:auto;max-height:104px;border-radius:8px;box-shadow:none;}
 #atDayDock #atDay .atdHead,#atDayDock #atDay .atdClose{display:none;}
 #atDayDock #atDay .atdBody{flex:1 1 auto;min-height:0;}
+#atDay .atdFoot{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;font-size:10px;line-height:1.2;}
+#atDay .atdFLeft{display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;white-space:nowrap;}
+#atDay .atdFChip{flex:0 0 auto;padding:1px 4px;border-radius:4px;background:rgba(255,255,255,.06);font-size:9.5px;white-space:nowrap;}
+#atDay .atdFTot{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85;}
+#atDay .atdFPnl{flex:0 0 auto;white-space:nowrap;font-weight:700;}
 .atpHead,.atpTotal{flex:0 0 auto;padding:6px 8px;text-align:center;background:var(--elev);border-radius:8px;}
 .atpCols{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:2px;}
 .atpCol{min-height:0;overflow-y:auto;scrollbar-width:none;background:var(--surf);border-radius:8px;}
@@ -3575,7 +3580,7 @@ rows = all.length ? blocks : '<div class="atdEmpty">NO COMPLETED TRADES TODAY</d
 var html = '<div class="atdCard">' +
 '<div class="atdHead"><span>' + headMeta + '</span><button type="button" class="atdClose" data-atd-close="1" title="Close">\u00D7</button></div>' +
 '<div class="atdBody">' + rows + '</div>' + tradeDetail() +
-'<div class="atdFoot"><span>' + streakSpan + ' \u00B7 ' + ddSpan + ' \u00B7 ' + footLeft + '</span><span style="color:' + pnlColor(total) + '">' + money(total) + ' $</span></div>' +
+'<div class="atdFoot"><span class="atdFLeft"><span class="atdFChip">' + streakSpan + '</span><span class="atdFChip">' + ddSpan + '</span><span class="atdFTot">' + footLeft + '</span></span><span class="atdFPnl" style="color:' + pnlColor(total) + '">' + money(total) + ' $</span></div>' +
 '</div>';
 var dotsV = st.dayView === "dots", fresh = !el.classList.contains("open") || el._v !== st.dayView;
 if (el._h !== html) {
