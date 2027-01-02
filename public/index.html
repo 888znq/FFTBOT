@@ -805,6 +805,23 @@ tr.blankRow > td,
   color: var(--text) !important;
   box-shadow: inset 0 0 0 1px var(--edge) !important;
 }
+#peaksTableBodyRev tr.highlight-gem[data-sel="1"] > td:nth-child(1) {
+  position: relative !important;
+}
+#peaksTableBodyRev tr.highlight-gem[data-sel="1"] > td:nth-child(1)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 3.5px 0 0 var(--rc), inset 0 1.5px 0 var(--rc), inset 0 -1.5px 0 var(--rc);
+}
+#fbOv #fbRows tr.highlight-gem[data-sel="1"] > td:nth-child(7) {
+  box-shadow: inset 1px 0 0 var(--ln), inset 0 1.5px 0 var(--rc), inset 0 -1.5px 0 var(--rc) !important;
+}
+#fbOv #fbRows tr.highlight-gem[data-sel="1"] > td.fbMr {
+  box-shadow: inset 1px 0 0 var(--ln), inset -1.5px 0 0 var(--rc), inset 0 1.5px 0 var(--rc), inset 0 -1.5px 0 var(--rc) !important;
+}
 
 /* ============ SEMANTIC GREEN / RED / YELLOW STATES ============ */
 .atDot,
