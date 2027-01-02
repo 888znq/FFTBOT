@@ -114,6 +114,11 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 #atHist{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:12px;}
 #atHist.open{display:flex;}
 #atHist .ahCard{width:min(420px,100%);max-height:80vh;display:flex;flex-direction:column;background:var(--surf,#000432);border:var(--bw,1px) solid rgba(255,255,255,.18);border-radius:6px;overflow:hidden;color:#fff;font-family:inherit;box-shadow:0 12px 32px rgba(0,0,0,.6);}
+#atHist.dock{display:flex;position:absolute;top:0;right:0;left:auto;width:20%;z-index:15;padding:0;align-items:stretch;background:var(--surf) !important;}
+#atHist.dock .ahCard{width:100%;height:100%;max-height:none;border-radius:0;box-shadow:none;}
+#atHist.dock .ahClose{display:none;}
+#atHist.dock .ahRow{grid-template-columns:52px minmax(0,1fr) auto;gap:6px;padding:6px 8px;}
+body.histDock:not(.trimUI) #canvas-viewport,body.histDock:not(.trimUI) #wall-finder-pane>.tables-split,body.histDock:not(.trimUI) #atStrip{margin-right:20%!important;width:auto!important;}
 #atHist .ahHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:var(--surf2,rgba(255,255,255,.05));border-bottom:var(--bw,1px) solid rgba(255,255,255,.12);font-size:12px;font-weight:700;letter-spacing:.4px;}
 #atHist .ahClose{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:#fff;font-size:16px;line-height:1;padding:2px 6px;cursor:pointer;opacity:.75;}
 #atHist .ahClose:hover{opacity:1;}
@@ -3741,20 +3746,29 @@ return '<div class="ahCard">' +
 '<div class="ahBody">' + (rows || '<div class="ahEmpty">NO RUNS TODAY</div>') + '</div>' +
 '<div class="ahFoot"><span>DAILY TOTAL' + (tot.count ? ' \u00B7 ' + tot.wins + 'W ' + tot.losses + 'L' : '') + '</span><span style="color:' + pnlColor(tot.total) + '">' + money(tot.total) + ' $</span></div></div>';
 }
+function histDocked() { return !document.body.classList.contains("trimUI") && (window.innerWidth || 0) >= 900; }
 function renderHist() {
-if (!st.histOpen) return;
+var dock = histDocked();
+document.body.classList.toggle("histDock", dock);
 var el = document.getElementById("atHist");
+if (!dock && !st.histOpen) { if (el) el.classList.remove("open", "dock"); return; }
 if (!el) {
 el = document.createElement("div");
 el.id = "atHist";
 el.setAttribute("role", "dialog");
-el.setAttribute("aria-modal", "true");
 el.addEventListener("click", function (ev) {
 if (ev.target === el || (ev.target && ev.target.closest && ev.target.closest("[data-ah-close]"))) closeHist();
 });
 document.body.appendChild(el);
 }
+var mc = document.getElementById("main-container");
+var want = (dock && mc) ? mc : document.body;
+if (el.parentNode !== want) { want.appendChild(el); el._h = ""; el.classList.remove("open"); }
+el.classList.toggle("dock", dock);
+var pill = dock ? document.getElementById("rangePill") : null;
+el.style.bottom = pill ? pill.offsetHeight + "px" : "";
 var html = histHtml(), first = !el.classList.contains("open");
+el.classList.add("open");
 if (el._h !== html) {
 var prev = el.querySelector(".ahBody");
 var gap = prev ? prev.scrollHeight - prev.clientHeight - prev.scrollTop : 0;
@@ -3763,7 +3777,6 @@ el.innerHTML = html;
 var next = el.querySelector(".ahBody");
 if (next) next.scrollTop = first ? next.scrollHeight : Math.max(0, next.scrollHeight - next.clientHeight - gap);
 }
-el.classList.add("open");
 }
 function openHist() {
 st.histOpen = true;
@@ -3995,7 +4008,7 @@ var strip = document.getElementById("atStrip");
 if (strip) mgStrip(strip, dots, mg, sk);
 if (st.mgOpen) mgModal(mg);
 if (st.dayOpen) renderDayModal();
-if (st.histOpen) renderHist();
+renderHist();
 }
 window._atRender = renderPanel;
 openDayModal("dots");
