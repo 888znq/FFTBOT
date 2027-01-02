@@ -3696,10 +3696,6 @@ return runs;
 function runsHtml(all, mid) {
 var runs = dayRuns(all), nowSess = sessKey(Math.floor(Date.now() / 1000));
 runs.forEach(function (u, i) { u.no = i + 1; });
-var dayTot = 0;
-runs.forEach(function (u) { dayTot = Math.round((dayTot + u.pnl) * 100) / 100; });
-var totRes = dayTot === 0 ? '<span style="color:#FACC15">00.00</span>' : '<span style="color:' + pnlColor(dayTot) + '">' + money(dayTot) + ' $</span>';
-var totRow = '<div class="atdRun atdRunTot"><span class="atdRunHd"><b>DAILY TOTAL</b></span><span style="text-align:center;color:var(--sig-dn,#FF3B4E)">' + (mid || '') + '</span><span class="atdRunRes">' + totRes + '</span></div>';
 var curRuns = runs.filter(function (u) { return u.sk === nowSess; });
 var rowsHtml = curRuns.slice(-1).map(function (u) {
 var tag, res;
@@ -3710,7 +3706,7 @@ res = '<span style="color:' + pnlColor(u.pnl) + '">' + money(u.pnl) + ' $</span>
 }
 return '<div class="atdRun" title="#' + u.no + ' S' + u.sess + ' ' + hm(u.t0) + '"><span class="atdRunDots">' + u.items.map(dotHtml).join("") + '</span><span class="atdRunRes">' + res + '</span></div>';
 }).join("");
-return '<div class="atdRuns">' + rowsHtml + '</div>' + totRow;
+return '<div class="atdRuns">' + rowsHtml + '</div>';
 }
 function histDot(r) {
 if (r.n) return '<i class="ahDot" style="background:#FACC15" title="' + skipTip(r) + '">' + (r._rn || r.n) + '</i>';
