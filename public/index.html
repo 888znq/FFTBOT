@@ -152,6 +152,8 @@ html #atHist.dock .ahCard{background:#0F1624 !important;border:0;border-left:1px
 #atHist .ahEmpty{padding:20px 12px;text-align:center;font-size:12px;opacity:.65;letter-spacing:.4px;}
 #atHist .ahNow{flex:0 0 auto;border-top:1px solid rgba(250,204,21,.55);background:rgba(250,204,21,.07);}
 body.histDock:not(.trimUI) #atDayDock{display:none!important;}
+html body #atHist:not(.dock){padding:0;}
+html body #atHist:not(.dock) .ahCard{width:100%;height:100%;max-height:none;border:0;}
 #atStrip .mgTop{display:none!important;}
 #atDay .atdPairHead{display:none!important;}
 .mgSheet{--ln:rgba(148,197,214,.11);--sig-up:#34D399;--sig-dn:#FF5C6C;width:100%;max-height:46vh;overflow-y:auto;scrollbar-width:none;border:var(--bw) solid rgba(56,189,248,.24);border-radius:12px;background:linear-gradient(180deg,#0E1823,#122231);color:#F1F7FB;font:700 12px 'Roboto Mono',monospace;font-variant-numeric:tabular-nums;box-shadow:0 4px 18px rgba(0,0,0,.4),0 0 14px rgba(56,189,248,.07);}
@@ -3874,7 +3876,7 @@ if (r.n) return '';
 var won = r.status === "WON";
 return '<i class="ahDot" style="background:var(' + (won ? '--sig-up' : '--sig-dn') + ')" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | BET ' + (+r.amt || 0).toFixed(2) + '">' + (r._rn || r.sn || mgStepOf(+r.amt)) + '</i>';
 }
-function histHtml() {
+function histHtml(compact) {
 var day0 = Math.floor(Date.now() / 86400000) * 86400;
 var seq = daySeq(), all = seq.concat(skipList()).sort(bySettle), runs = dayRuns(all).filter(function (u) { return u.real > 0; }), sk = dayStreaks(seq);
 var dd = 0, cum = 0, peak = 0, last = "";
@@ -3894,6 +3896,7 @@ return '<div class="ahRow"><span class="ahNo"><b>#' + (i + 1) + '</b><small>S' +
 });
 var lastRun = runs[runs.length - 1], nowRow = "";
 if (lastRun && lastRun.sk === sessKey(Math.floor(Date.now() / 1000))) nowRow = '<div class="ahNow">' + rows.pop() + '</div>';
+if (compact) return '<div class="ahCard" style="cursor:pointer" title="Show all breakdowns"><div class="ahBody">' + (nowRow ? '' : '<div class="ahEmpty">NO ACTIVE RUN</div>') + '</div>' + nowRow + '</div>';
 rows = rows.join("");
 var tot = getDaySessions();
 return '<div class="ahCard">' +
@@ -3906,8 +3909,8 @@ return '<div class="ahCard">' +
 }
 function histDocked() { return !document.body.classList.contains("trimUI"); }
 function renderHist() {
-var dock = histDocked();
-document.body.classList.toggle("histDock", dock);
+var dock = histDocked() && !st.histOpen;
+document.body.classList.toggle("histDock", histDocked());
 var el = document.getElementById("atHist");
 if (!dock && !st.histOpen) { if (el) el.classList.remove("open", "dock"); return; }
 if (!el) {
@@ -3915,6 +3918,7 @@ el = document.createElement("div");
 el.id = "atHist";
 el.setAttribute("role", "dialog");
 el.addEventListener("click", function (ev) {
+if (el.classList.contains("dock")) { ev.stopPropagation(); openHist(); return; }
 if (ev.target === el || (ev.target && ev.target.closest && ev.target.closest("[data-ah-close]"))) closeHist();
 });
 document.body.appendChild(el);
@@ -3925,7 +3929,7 @@ var want = (dock && mc) ? mc : document.body;
 if (el.parentNode !== want) { if (pill) want.insertBefore(el, pill); else want.appendChild(el); el._h = ""; el.classList.remove("open"); }
 el.classList.toggle("dock", dock);
 el.style.bottom = "";
-var html = histHtml(), first = !el.classList.contains("open");
+var html = histHtml(dock), first = !el.classList.contains("open");
 el.classList.add("open");
 if (el._h !== html) {
 var prev = el.querySelector(".ahBody");
@@ -3947,6 +3951,7 @@ function closeHist() {
 st.histOpen = false;
 var el = document.getElementById("atHist");
 if (el) el.classList.remove("open");
+renderHist();
 }
 document.addEventListener("keydown", function (ev) {
 if (ev.key === "Escape" && st.histOpen) closeHist();
