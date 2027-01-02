@@ -1410,9 +1410,9 @@ html body #atHist.dock:not(#_):not(#_) .ahRow{grid-template-columns:repeat(5,min
 html body #atHist.dock:not(#_):not(#_) .ahRow>span{align-self:stretch;display:flex;align-items:center;justify-content:center;align-content:center;min-width:0;}
 html body #atHist.dock:not(#_):not(#_) .ahRow>span+span{border-left:1px solid rgba(255,255,255,.24);}
 html body #atHist.dock:not(#_):not(#_) .ahRow>.ahNo{grid-column:1;}
-html body #atHist.dock:not(#_):not(#_) .ahRow>.ahDots{grid-column:2/5;}
+html body #atHist.dock:not(#_):not(#_) .ahRow>.ahDots{grid-column:2/5;justify-content:flex-start;padding-left:10px;}
 html body #atHist.dock:not(#_):not(#_) .ahRow>.ahRes{grid-column:5;}
-html body #atHist.dock:not(#_):not(#_) .ahFoot{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;padding:0!important;}
+html body #atHist.dock:not(#_):not(#_) .ahFoot{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:0!important;padding:0!important;}
 html body #atHist.dock:not(#_):not(#_) .ahFoot span:first-child{display:flex!important;grid-column:1;grid-row:1;align-items:center;justify-content:center;border-right:1px solid rgba(255,255,255,.24);}
 html body #atHist.dock:not(#_):not(#_) .ahFoot span:last-child{display:flex;grid-column:5;grid-row:1;align-items:center;justify-content:center;border-left:1px solid rgba(255,255,255,.24);}
 @media (max-width:899px){
@@ -2672,7 +2672,9 @@ if (PRO.ses) { window._tcFocusSig = null; proSet(focus ? "session" : "live"); }
 PRO.ses = sesKey;
 }
 var narrow = W < 520, x0 = 6, y0 = 8, y1 = H - 22;
-var axW = focus ? (narrow ? 68 : 80) : (narrow ? 56 : 98), x1 = W - axW, plotW = Math.max(40, x1 - x0), fr = focus ? 0.16 : 0.09;
+var axPd = allPairData[fcP], axLen = 7;
+if (focus && axPd && axPd.prices) for (var axI = axPd.prices.length - 1; axI >= 0; axI--) { if (axPd.prices[axI] > 0) { axLen = axPd.prices[axI].toFixed(_pxDec(fcP)).length; break; } }
+var axW = focus ? Math.ceil(axLen * 6.6) + 13 : (narrow ? 56 : 98), x1 = W - axW, plotW = Math.max(40, x1 - x0), fr = focus ? 0.16 : 0.09;
 var maxSpan = Math.max(180, (nowF - sLo) * 1.12);
 var fz = topSig, fzOn = !!(focus && fz && fz.pair === fcP && fz.pk === "FIRED" && fz.boxEnd !== null && fz.boxEnd !== undefined && +fz.c > 0 && fz.boxEnd - nowF > -4);
 if (fzOn) {
