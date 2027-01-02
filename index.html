@@ -120,7 +120,7 @@ html #atHist.dock .ahCard{background:#0F1624 !important;border:0;border-left:1px
 #atHist.dock .ahCard .ahAgg span{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;font-size:9px;font-weight:600;letter-spacing:1px;color:#94A3B8;text-align:center;}
 #atHist.dock .ahCard .ahAgg span+span{border-left:1px solid rgba(148,163,184,.18);}
 #atHist.dock .ahCard .ahAgg b{margin:0;font-size:16px;font-weight:700;letter-spacing:0;}
-#atHist.dock .ahCard .ahBody{background:transparent !important;scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.3) transparent;}
+#atHist.dock .ahCard .ahBody{background:transparent !important;scrollbar-width:none;}
 #atHist.dock .ahCard .ahRow{grid-template-columns:40px minmax(0,1fr) 62px;gap:8px;min-height:40px;padding:5px 10px;background:transparent !important;border-bottom:1px solid rgba(148,163,184,.1);}
 #atHist.dock .ahCard .ahRow:nth-child(even){background:rgba(148,163,184,.05) !important;}
 #atHist.dock .ahCard .ahNo b{font-size:11px;font-weight:700;color:#E2E8F0;}
@@ -129,7 +129,7 @@ html #atHist.dock .ahCard{background:#0F1624 !important;border:0;border-left:1px
 #atHist.dock .ahCard .ahDot{width:16px;height:16px;line-height:16px;font-size:9px;}
 #atHist.dock .ahCard .ahRes{font-size:12px;line-height:1.3;}
 #atHist.dock .ahCard .ahRes small{font-size:8px;letter-spacing:1px;opacity:.6;}
-#atHist.dock .ahCard .ahFoot{justify-content:center;padding:11px 10px;font-size:18px;letter-spacing:.5px;background:#141C2C;border-top:1px solid rgba(148,163,184,.22);}
+#atHist.dock .ahCard .ahFoot{justify-content:flex-end;padding:11px 10px;font-size:18px;letter-spacing:.5px;background:#141C2C;border-top:1px solid rgba(148,163,184,.22);}
 #atHist.dock{display:flex;position:absolute;top:0;right:0;left:auto;width:20%;z-index:15;padding:0;align-items:stretch;background:var(--surf) !important;}
 #atHist.dock .ahCard{width:100%;height:100%;max-height:none;border-radius:0;box-shadow:none;}
 #atHist.dock .ahClose{display:none;}
@@ -2540,18 +2540,11 @@ lo = mid - half; hi = mid + half;
 var xOf = function (t) { return x0 + (t - tL) * pps; };
 var yOf = function (v) { return y0 + (1 - (v - lo) / (hi - lo)) * (y1 - y0); };
 ctx.fillStyle = "rgba(148,163,184,.10)"; ctx.textAlign = "center"; ctx.font = "700 " + (narrow ? 28 : 52) + "px " + MONO;
-var bgS = null;
-try { bgS = window._fftDayStats && window._fftDayStats(); } catch (eBg) {}
-var bgL = [focus ? topSig.type + " " + getPairDisplayName(fcP) : "ALL MARKETS"], bgC = ["#94A3B8"], bgA = [0.16];
-if (bgS) {
-bgL.push("MAX DRAWDOWN : " + (bgS.dd > 0 ? "-" : "") + bgS.dd.toFixed(2) + " $", "MAX RED STREAK : " + bgS.red, "DAILY PROFIT & LOSS : " + (bgS.total > 0 ? "+" : "") + bgS.total.toFixed(2) + " $");
-bgC.push("#FF3B4E", "#FF3B4E", bgS.total < 0 ? "#FF3B4E" : "#22C55E");
-bgA.push(0.3, 0.3, 0.3);
-}
+var bgL = [focus ? getPairDisplayName(fcP) : "ALL MARKETS"], bgC = ["#94A3B8"], bgA = [0.16];
 ctx.save(); ctx.textBaseline = "middle"; ctx.font = "800 100px " + MONO;
 var bgW = 1, bgI;
 for (bgI = 0; bgI < bgL.length; bgI++) bgW = Math.max(bgW, ctx.measureText(bgL[bgI]).width);
-var bgF = Math.max(10, Math.floor(Math.min(100 * plotW * 0.96 / bgW, (y1 - y0) / (bgL.length * 1.2))));
+var bgF = Math.max(10, Math.floor(Math.min(narrow ? 28 : 52, 100 * plotW * 0.96 / bgW, (y1 - y0) / 1.2)));
 ctx.font = "800 " + bgF + "px " + MONO;
 for (bgI = 0; bgI < bgL.length; bgI++) {
 ctx.globalAlpha = bgA[bgI]; ctx.fillStyle = bgC[bgI];
