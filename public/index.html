@@ -4062,7 +4062,7 @@ el = document.createElement("div");
 el.id = "atHist";
 el.setAttribute("role", "dialog");
 el.addEventListener("click", function (ev) {
-if (el.classList.contains("dock")) { ev.stopPropagation(); openHist(); return; }
+if (el.classList.contains("dock")) { ev.stopPropagation(); if (ev.target && ev.target.closest && ev.target.closest(".ahAgg")) openHist(); return; }
 if (ev.target === el || (ev.target && ev.target.closest && ev.target.closest("[data-ah-close]"))) closeHist();
 });
 document.body.appendChild(el);
@@ -5017,7 +5017,7 @@ if (o) o.style.display = "none";
       for (var i = 0; i < rules.length; i++) {
         var r = rules[i];
         if (r.selectorText) {
-          var keep = r.selectorText.split(",").filter(function (p) { return /#peaksTableBodyRev|#wall-finder-pane (table|tbody)/.test(p); });
+          var keep = r.selectorText.split(/,(?![^()]*\))/).filter(function (p) { return /#peaksTableBodyRev|#wall-finder-pane (table|tbody)/.test(p); });
           if (keep.length) {
             var sel = keep.join(",").split("#peaksTableBodyRev").join("#fbRows").split("#wall-finder-pane").join("#fbOv");
             var body = r.cssText.slice(r.cssText.indexOf("{"));
