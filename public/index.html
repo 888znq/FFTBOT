@@ -3572,7 +3572,7 @@ var blocks = '<div class="atdPairHead"><b>ALL PAIRS</b><span>' + wins + 'W ' + (
 '<span>' + streakSpan + '</span>' +
 '<span>' + ddSpan + '</span>' +
 '<span>' + (ix >= 0 ? 'NEXT BET ' + (ix + 1) + (bet ? ' \u00B7 ' + bet.toFixed(2) + ' $' : '') : 'WAIT ' + sv + '/' + (+st.mg.mgWait || 0)) + '</span></div>' +
-runsHtml(all);
+runsHtml(all, money(-maxDD) + ' $ &nbsp; ' + sk.maxR + 'R');
 headMeta = 'TODAY DOTS ' + hm(d.day0) + ' - ' + hm(d.day0);
 footLeft = 'TOTAL' + (seq.length ? ' \u00B7 ' + wins + 'W ' + (seq.length - wins) + 'L' : '');
 rows = all.length ? blocks : '<div class="atdEmpty">NO COMPLETED TRADES TODAY</div>';
@@ -3580,7 +3580,7 @@ rows = all.length ? blocks : '<div class="atdEmpty">NO COMPLETED TRADES TODAY</d
 var html = '<div class="atdCard">' +
 '<div class="atdHead"><span>' + headMeta + '</span><button type="button" class="atdClose" data-atd-close="1" title="Close">\u00D7</button></div>' +
 '<div class="atdBody">' + rows + '</div>' + tradeDetail() +
-'<div class="atdFoot"><span class="atdFTot">' + footLeft + '</span><span class="atdFMid"><span>' + money(-maxDD) + ' $</span><span>' + sk.maxR + 'R</span></span><span class="atdFPnl" style="color:' + pnlColor(total) + '">' + money(total) + ' $</span></div>' +
+(st.dayView === "dots" ? '' : '<div class="atdFoot"><span class="atdFTot">' + footLeft + '</span><span class="atdFMid"><span>' + money(-maxDD) + ' $</span><span>' + sk.maxR + 'R</span></span><span class="atdFPnl" style="color:' + pnlColor(total) + '">' + money(total) + ' $</span></div>') +
 '</div>';
 var dotsV = st.dayView === "dots", fresh = !el.classList.contains("open") || el._v !== st.dayView;
 if (el._h !== html) {
@@ -3663,13 +3663,13 @@ if (!u.end) u.end = (u.sk !== nowSess) ? "SESSION" : "LIVE";
 });
 return runs;
 }
-function runsHtml(all) {
+function runsHtml(all, mid) {
 var runs = dayRuns(all), nowSess = sessKey(Math.floor(Date.now() / 1000));
 runs.forEach(function (u, i) { u.no = i + 1; });
 var dayTot = 0;
 runs.forEach(function (u) { dayTot = Math.round((dayTot + u.pnl) * 100) / 100; });
 var totRes = dayTot === 0 ? '<span style="color:#FACC15">00.00</span>' : '<span style="color:' + pnlColor(dayTot) + '">' + money(dayTot) + ' $</span>';
-var totRow = '<div class="atdRun atdRunTot"><span class="atdRunHd"><b>DAILY TOTAL</b></span><span></span><span class="atdRunRes">' + totRes + '</span></div>';
+var totRow = '<div class="atdRun atdRunTot"><span class="atdRunHd"><b>DAILY TOTAL</b></span><span style="text-align:center;color:var(--sig-dn,#FF3B4E)">' + (mid || '') + '</span><span class="atdRunRes">' + totRes + '</span></div>';
 var curRuns = runs.filter(function (u) { return u.sk === nowSess; });
 var rowsHtml = curRuns.slice(-1).map(function (u) {
 var tag, res;
