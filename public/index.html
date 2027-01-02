@@ -809,17 +809,7 @@ tr.blankRow > td,
 html body tr.highlight-gem>td:not(.fbMr):not(:nth-child(4)):not(#_):not(#_):not(#_),
 html body tr.highlight-gem>td:not(.fbMr):not(:nth-child(4)):not(#_):not(#_):not(#_) *,
 html body tr.highlight-gem:not([data-wph="1"])>td:nth-child(4):not(#_):not(#_):not(#_){color:var(--rc)!important;-webkit-text-fill-color:var(--rc)!important;}
-#peaksTableBodyRev tr.highlight-gem[data-sel="1"] > td:nth-child(1) {
-  position: relative !important;
-}
-#peaksTableBodyRev tr.highlight-gem[data-sel="1"] > td:nth-child(1)::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  box-shadow: inset 3.5px 0 0 var(--rc), inset 0 1.5px 0 var(--rc), inset 0 -1.5px 0 var(--rc);
-}
+html body tr.highlight-gem>td:first-child *:not(#_):not(#_):not(#_):not(#_){background:transparent!important;}
 #fbOv #fbRows tr.highlight-gem[data-sel="1"] > td:nth-child(7) {
   box-shadow: inset 1px 0 0 var(--ln), inset 0 1.5px 0 var(--rc), inset 0 -1.5px 0 var(--rc) !important;
 }
