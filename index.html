@@ -79,9 +79,10 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 #atDayDock #atDay .atdCard{width:100%;height:auto;max-height:104px;border-radius:8px;box-shadow:none;}
 #atDayDock #atDay .atdHead,#atDayDock #atDay .atdClose{display:none;}
 #atDayDock #atDay .atdBody{flex:1 1 auto;min-height:0;}
-#atDay .atdCard .atdTotRow,#atDayDock #atDay .atdCard .atdTotRow{position:sticky!important;bottom:0!important;z-index:2!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;background:var(--surf,#000432)!important;border-top:1px solid var(--edge,rgba(160,166,175,.28))!important;padding:4px 6px!important;font-size:clamp(8.5px,2.2vw,10px)!important;line-height:1.25!important;white-space:nowrap!important;}
-#atDay .atdCard .atdTotRow .atdTotLbl,#atDayDock #atDay .atdCard .atdTotRow .atdTotLbl,#atDay .atdCard .atdTotRow .atdPnl,#atDayDock #atDay .atdCard .atdTotRow .atdPnl{display:none!important;}
-#atDay .atdCard .atdTotMid,#atDayDock #atDay .atdCard .atdTotMid{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;color:var(--sig-dn,#FF3B4E)!important;font-weight:700!important;white-space:nowrap!important;}
+#atDay .atdCard .atdFoot,#atDayDock #atDay .atdCard .atdFoot{flex:0 0 auto!important;width:100%!important;min-width:0!important;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;padding:4px 6px!important;border-top:1px solid var(--edge,rgba(160,166,175,.28))!important;color:var(--text,#FFFFFF)!important;font-size:clamp(8.5px,2.2vw,10px)!important;line-height:1.25!important;white-space:nowrap!important;}
+#atDay .atdCard .atdFTot,#atDayDock #atDay .atdCard .atdFTot{flex:0 1 auto!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;color:var(--text,#FFFFFF)!important;font-weight:600!important;}
+#atDay .atdCard .atdFMid,#atDayDock #atDay .atdCard .atdFMid{flex:0 0 auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;color:var(--sig-dn,#FF3B4E)!important;font-weight:700!important;white-space:nowrap!important;}
+#atDay .atdCard .atdFPnl,#atDayDock #atDay .atdCard .atdFPnl{flex:0 0 auto!important;white-space:nowrap!important;font-weight:700!important;}
 .atpHead,.atpTotal{flex:0 0 auto;padding:6px 8px;text-align:center;background:var(--elev);border-radius:8px;}
 .atpCols{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:2px;}
 .atpCol{min-height:0;overflow-y:auto;scrollbar-width:none;background:var(--surf);border-radius:8px;}
@@ -3577,7 +3578,8 @@ rows = all.length ? blocks : '<div class="atdEmpty">NO COMPLETED TRADES TODAY</d
 }
 var html = '<div class="atdCard">' +
 '<div class="atdHead"><span>' + headMeta + '</span><button type="button" class="atdClose" data-atd-close="1" title="Close">\u00D7</button></div>' +
-'<div class="atdBody">' + rows + '<div class="atdRow atdTotRow"><span class="atdTotMid"><span>' + money(-maxDD) + ' $</span><span>' + sk.maxR + 'R</span></span></div></div>' + tradeDetail() +
+'<div class="atdBody">' + rows + '</div>' + tradeDetail() +
+'<div class="atdFoot"><span class="atdFTot">' + footLeft + '</span><span class="atdFMid"><span>' + money(-maxDD) + ' $</span><span>' + sk.maxR + 'R</span></span><span class="atdFPnl" style="color:' + pnlColor(total) + '">' + money(total) + ' $</span></div>' +
 '</div>';
 var dotsV = st.dayView === "dots", fresh = !el.classList.contains("open") || el._v !== st.dayView;
 if (el._h !== html) {
