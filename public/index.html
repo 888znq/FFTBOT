@@ -1430,6 +1430,9 @@ html body #atHist.dock:not(#_):not(#_) .ahRow>.ahRes,html body #atHist.dock:not(
 html body #atHist.dock:not(#_):not(#_) .ahRes>small{text-align:left;}
 html body #atHist.dock:not(#_):not(#_) .ahFoot>span:last-child::after{content:"WIN";visibility:hidden;text-align:left;font-size:calc(var(--fx-fs) - 2px);letter-spacing:1px;}
 }
+html body #atHist.dock:not(#_):not(#_) .ahRes>small{display:none!important;}
+html body #atHist.dock:not(#_):not(#_) .ahRow>.ahRes,html body #atHist.dock:not(#_):not(#_) .ahFoot>span:last-child{grid-template-columns:auto;column-gap:0;text-align:center;}
+html body #atHist.dock:not(#_):not(#_) .ahFoot>span:last-child::after{display:none;}
 @media (min-width:1100px){
 html body:not(.trimUI) #peaksTableBodyRev tr.highlight-gem>td:nth-child(1):not(#_):not(#_):not(#_){padding:0 4px 0 0!important;box-shadow:none!important;}
 html body:not(.trimUI) #peaksTableBodyRev tr.highlight-gem>td:nth-child(1)>div:not(#_):not(#_):not(#_){justify-content:flex-end!important;gap:4px!important;}
