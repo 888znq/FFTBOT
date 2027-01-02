@@ -3701,7 +3701,7 @@ var wins = 0;
 var all = seq.concat(skipList()).sort(bySettle);
 total = 0;
 var grid = all.map(function (r) {
-if (r.n) return '<i class="atdDot" style="background:#FACC15;color:#0B0E14" title="' + skipTip(r) + '">' + r.n + '</i>';
+if (r.n) return '';
 var won = r.status === "WON";
 if (won) wins++;
 total = Math.round((total + (+r.profit || 0)) * 100) / 100;
@@ -3772,7 +3772,7 @@ return (st.skips || []).filter(function (v) { return v.t >= from; });
 function bySettle(a, b) { return ((a.exp || a.t / 1000) - (b.exp || b.t / 1000)) || (a.t - b.t); }
 function skipTip(v) { return hm(v.exp || v.t / 1000) + ' ' + _esc(getPairDisplayName(v.sym)) + ' SKIPPED ' + v.n + ' | ' + (v.st === "WON" ? "WOULD WIN" : "WOULD LOSE"); }
 function dotHtml(r) {
-if (r.n) return '<i class="atdDot" style="background:#FACC15" title="' + skipTip(r) + '">' + (r._rn || r.n) + '</i>';
+if (r.n) return '';
 var won = r.status === "WON";
 return '<i class="atdDot" data-tid="' + _esc(String(r.id)) + '" style="cursor:pointer;background:var(' + (won ? '--sig-up' : '--sig-dn') + ')' + (st.dotSel === String(r.id) ? ';outline:1px solid #fff' : '') + '" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | BET ' + (+r.amt || 0).toFixed(2) + '">' + (r._rn || r.sn || mgStepOf(+r.amt)) + '</i>';
 }
@@ -3804,7 +3804,7 @@ if (!u.end) u.end = (u.sk !== nowSess) ? "SESSION" : "LIVE";
 return runs;
 }
 function runsHtml(all, mid) {
-var runs = dayRuns(all), nowSess = sessKey(Math.floor(Date.now() / 1000));
+var runs = dayRuns(all).filter(function (u) { return u.real > 0; }), nowSess = sessKey(Math.floor(Date.now() / 1000));
 runs.forEach(function (u, i) { u.no = i + 1; });
 var curRuns = runs.filter(function (u) { return u.sk === nowSess; });
 var rowsHtml = curRuns.slice(-1).map(function (u) {
@@ -3819,13 +3819,13 @@ return '<div class="atdRun" title="#' + u.no + ' S' + u.sess + ' ' + hm(u.t0) + 
 return '<div class="atdRuns">' + rowsHtml + '</div>';
 }
 function histDot(r) {
-if (r.n) return '<i class="ahDot" style="background:#FACC15" title="' + skipTip(r) + '">' + (r._rn || r.n) + '</i>';
+if (r.n) return '';
 var won = r.status === "WON";
 return '<i class="ahDot" style="background:var(' + (won ? '--sig-up' : '--sig-dn') + ')" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | BET ' + (+r.amt || 0).toFixed(2) + '">' + (r._rn || r.sn || mgStepOf(+r.amt)) + '</i>';
 }
 function histHtml() {
 var day0 = Math.floor(Date.now() / 86400000) * 86400;
-var seq = daySeq(), all = seq.concat(skipList()).sort(bySettle), runs = dayRuns(all), sk = dayStreaks(seq);
+var seq = daySeq(), all = seq.concat(skipList()).sort(bySettle), runs = dayRuns(all).filter(function (u) { return u.real > 0; }), sk = dayStreaks(seq);
 var dd = 0, cum = 0, peak = 0, last = "";
 seq.forEach(function (r) {
 var k = sessKey(Math.floor(r.t / 1000));
@@ -4108,7 +4108,7 @@ dayRuns(seq.concat(skipList()).sort(bySettle)).forEach(function (u) {
 for (var j = 0; j < u.items.length; j++) runItems.push(u.items[j]);
 });
 var dots = runItems.slice(-200).reverse().map(function (r) {
-if (r.n) return '<i class="atDot y" title="' + skipTip(r) + '">' + (r._rn || r.n) + '</i>';
+if (r.n) return '';
 return '<i class="atDot ' + (r.status === "WON" ? "g" : "r") + '" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | BET ' + (+r.amt || 0).toFixed(2) + '">' + (r._rn || r.sn || mgStepOf(+r.amt)) + '</i>';
 }).join("");
 var strip = document.getElementById("atStrip");
