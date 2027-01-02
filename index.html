@@ -2516,7 +2516,24 @@ lo = mid - half; hi = mid + half;
 var xOf = function (t) { return x0 + (t - tL) * pps; };
 var yOf = function (v) { return y0 + (1 - (v - lo) / (hi - lo)) * (y1 - y0); };
 ctx.fillStyle = "rgba(148,163,184,.10)"; ctx.textAlign = "center"; ctx.font = "700 " + (narrow ? 28 : 52) + "px " + MONO;
-ctx.fillText(focus ? topSig.type + " " + getPairDisplayName(fcP) : "ALL MARKETS", x0 + plotW / 2, (y0 + y1) / 2);
+var bgS = null;
+try { bgS = window._fftDayStats && window._fftDayStats(); } catch (eBg) {}
+var bgL = [focus ? topSig.type + " " + getPairDisplayName(fcP) : "ALL MARKETS"], bgC = ["#94A3B8"], bgA = [0.16];
+if (bgS) {
+bgL.push("MAX DRAWDOWN : " + (bgS.dd > 0 ? "-" : "") + bgS.dd.toFixed(2) + " $", "MAX RED STREAK : " + bgS.red, "DAILY PROFIT & LOSS : " + (bgS.total > 0 ? "+" : "") + bgS.total.toFixed(2) + " $");
+bgC.push("#FF3B4E", "#FF3B4E", bgS.total < 0 ? "#FF3B4E" : "#22C55E");
+bgA.push(0.3, 0.3, 0.3);
+}
+ctx.save(); ctx.textBaseline = "middle"; ctx.font = "800 100px " + MONO;
+var bgW = 1, bgI;
+for (bgI = 0; bgI < bgL.length; bgI++) bgW = Math.max(bgW, ctx.measureText(bgL[bgI]).width);
+var bgF = Math.max(10, Math.floor(Math.min(100 * plotW * 0.96 / bgW, (y1 - y0) / (bgL.length * 1.2))));
+ctx.font = "800 " + bgF + "px " + MONO;
+for (bgI = 0; bgI < bgL.length; bgI++) {
+ctx.globalAlpha = bgA[bgI]; ctx.fillStyle = bgC[bgI];
+ctx.fillText(bgL[bgI], x0 + plotW / 2, (y0 + y1) / 2 + (bgI - (bgL.length - 1) / 2) * bgF * 1.15);
+}
+ctx.restore();
 var sx = xOf(sA);
 if (sx > x0) { ctx.fillStyle = "rgba(148,163,184,.08)"; ctx.fillRect(x0, y0, Math.min(sx, x1) - x0, y1 - y0); }
 var yRaw = (hi - lo) / Math.max(2, (y1 - y0) / 52), yMag = Math.pow(10, Math.floor(Math.log10(yRaw))), yNr = yRaw / yMag;
@@ -3530,6 +3547,19 @@ if (el.parentNode !== want) want.appendChild(el);
 el.classList.toggle("dock", !!slot && want === slot);
 }
 window._atDayDock = function () { var dk = document.getElementById("atDay"); if (dk) dayDock(dk); };
+window._fftDayStats = function () {
+var c = window._fftDayCache, now = Date.now();
+if (c && now - c.at < 1000) return c;
+var seq = daySeq(), byS = {}, dd = 0, total = 0;
+for (var i = 0; i < seq.length; i++) {
+var r = seq[i], k = sessKey(r.exp || r.t / 1000), s = byS[k] || (byS[k] = { cum: 0, peak: 0 }), p = +r.profit || 0;
+s.cum = Math.round((s.cum + p) * 100) / 100;
+total = Math.round((total + p) * 100) / 100;
+if (s.cum > s.peak) s.peak = s.cum;
+dd = Math.max(dd, Math.round((s.peak - s.cum) * 100) / 100);
+}
+return (window._fftDayCache = { at: now, dd: dd, red: dayStreaks(seq).maxR, total: total });
+};
 function renderDayModal() {
 if (!st.dayOpen) return;
 var el = ensureDayModal();
