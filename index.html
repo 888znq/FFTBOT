@@ -151,6 +151,8 @@ body.histDock:not(.trimUI) #canvas-viewport,body.histDock:not(.trimUI) #wall-fin
 #atHist .ahRes small{font-size:9px;font-weight:700;letter-spacing:.3px;opacity:.85;}
 #atHist .ahFoot{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;background:var(--surf2,rgba(255,255,255,.06));border-top:var(--bw,1px) solid rgba(255,255,255,.14);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;}
 #atHist .ahEmpty{padding:20px 12px;text-align:center;font-size:12px;opacity:.65;letter-spacing:.4px;}
+#atHist .ahNow{flex:0 0 auto;border-top:1px solid rgba(250,204,21,.55);background:rgba(250,204,21,.07);}
+body.histDock:not(.trimUI) #atDayDock{display:none!important;}
 #atStrip .mgTop{display:none!important;}
 #atDay .atdPairHead{display:none!important;}
 .mgSheet{--ln:rgba(148,197,214,.11);--sig-up:#34D399;--sig-dn:#FF5C6C;width:100%;max-height:46vh;overflow-y:auto;scrollbar-width:none;border:var(--bw) solid rgba(56,189,248,.24);border-radius:12px;background:linear-gradient(180deg,#0E1823,#122231);color:#F1F7FB;font:700 12px 'Roboto Mono',monospace;font-variant-numeric:tabular-nums;box-shadow:0 4px 18px rgba(0,0,0,.4),0 0 14px rgba(56,189,248,.07);}
@@ -3752,14 +3754,17 @@ var endClr = u.end === "WIN" ? "var(--sig-up)" : (u.end === "MAX" ? "var(--sig-d
 return '<div class="ahRow"><span class="ahNo"><b>#' + (i + 1) + '</b><small>S' + u.sess + ' ' + hm(u.t0) + '</small></span>' +
 '<span class="ahDots">' + u.items.map(histDot).join("") + '</span>' +
 '<span class="ahRes">' + res + '<small style="color:' + endClr + '">' + u.end + '</small></span></div>';
-}).join("");
+});
+var lastRun = runs[runs.length - 1], nowRow = "";
+if (lastRun && lastRun.sk === sessKey(Math.floor(Date.now() / 1000))) nowRow = '<div class="ahNow">' + rows.pop() + '</div>';
+rows = rows.join("");
 var tot = getDaySessions();
 return '<div class="ahCard">' +
 '<div class="ahHead"><span>MARTINGALE RUNS \u00B7 ' + hm(day0) + ' - ' + hm(day0) + '</span><button type="button" class="ahClose" data-ah-close="1" title="Close">\u00D7</button></div>' +
 '<div class="ahAgg"><span>MAX RED <b style="color:var(--sig-dn)">' + sk.maxR + '</b></span>' +
 '<span>MAX DRAWDOWN <b style="color:var(--sig-dn)">' + dd.toFixed(2) + ' $</b></span>' +
 '<span>RUNS <b>' + runs.length + '</b></span></div>' +
-'<div class="ahBody">' + (rows || '<div class="ahEmpty">NO RUNS TODAY</div>') + '</div>' +
+'<div class="ahBody">' + (rows || (nowRow ? '' : '<div class="ahEmpty">NO RUNS TODAY</div>')) + '</div>' + nowRow +
 '<div class="ahFoot"><span>DAILY TOTAL' + (tot.count ? ' \u00B7 ' + tot.wins + 'W ' + tot.losses + 'L' : '') + '</span><span style="color:' + pnlColor(tot.total) + '">' + money(tot.total) + ' $</span></div></div>';
 }
 function histDocked() { return !document.body.classList.contains("trimUI") && (window.innerWidth || 0) >= 900; }
