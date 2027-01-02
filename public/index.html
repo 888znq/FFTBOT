@@ -1395,6 +1395,34 @@ html body #atHist.dock:not(#_):not(#_) .ahFoot{box-sizing:border-box;flex:0 0 au
 html body #atHist.dock:not(#_):not(#_) .ahFoot span:first-child{display:inline!important;}
 html body:not(.trimUI) #rangePill:not(#_):not(#_){box-sizing:border-box;height:var(--fx-rh)!important;min-height:var(--fx-rh)!important;font-size:var(--fx-fs)!important;}
 html body:not(.trimUI) #tradePill:not(#_):not(#_),html body:not(.trimUI) #tradePill>*:not(#_):not(#_),html body:not(.trimUI) #ctlBtn:not(#_):not(#_){box-sizing:border-box;height:calc(var(--fx-rh) - 2px)!important;min-height:0!important;font-size:var(--fx-fs)!important;}
+@media (min-width:1100px){
+html body:not(.trimUI) #wall-finder-pane table:not(#_):not(#_){table-layout:fixed;width:100%;}
+html body:not(.trimUI) #peaksTableBodyRev tr.highlight-gem>td:nth-child(1):not(#_):not(#_):not(#_),html body:not(.trimUI) #peaksTableBodyRev tr.highlight-gem>td:nth-child(4):not(#_):not(#_):not(#_){width:20%!important;}
+html body:not(.trimUI) #peaksTableBodyRev tr.highlight-gem>td:nth-child(2):not(#_):not(#_):not(#_),html body:not(.trimUI) #peaksTableBodyRev tr.highlight-gem>td:nth-child(3):not(#_):not(#_):not(#_),html body:not(.trimUI) #peaksTableBodyRev tr.highlight-gem>td:nth-child(5):not(#_):not(#_):not(#_),html body:not(.trimUI) #peaksTableBodyRev tr.highlight-gem>td:nth-child(6):not(#_):not(#_):not(#_),html body:not(.trimUI) #peaksTableBodyRev tr.highlight-gem>td:nth-child(8):not(#_):not(#_):not(#_){width:10%!important;}
+html body:not(.trimUI) #peaksTableBodyRev tr.highlight-gem>td:nth-child(7):not(#_):not(#_):not(#_){width:10%!important;padding:0!important;text-align:center!important;}
+}
+html body #atHist.dock:not(#_):not(#_) .ahAgg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))!important;}
+html body #atHist.dock:not(#_):not(#_) .ahAgg span{display:flex;grid-row:1;}
+html body #atHist.dock:not(#_):not(#_) .ahAgg span:nth-child(1){grid-column:1/3;}
+html body #atHist.dock:not(#_):not(#_) .ahAgg span:nth-child(3){grid-column:3;}
+html body #atHist.dock:not(#_):not(#_) .ahAgg span:nth-child(2){grid-column:4/6;}
+html body #atHist.dock:not(#_):not(#_) .ahRow{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:0!important;padding:0!important;}
+html body #atHist.dock:not(#_):not(#_) .ahRow>span{align-self:stretch;display:flex;align-items:center;justify-content:center;align-content:center;min-width:0;}
+html body #atHist.dock:not(#_):not(#_) .ahRow>span+span{border-left:1px solid rgba(255,255,255,.24);}
+html body #atHist.dock:not(#_):not(#_) .ahRow>.ahNo{grid-column:1;}
+html body #atHist.dock:not(#_):not(#_) .ahRow>.ahDots{grid-column:2/5;}
+html body #atHist.dock:not(#_):not(#_) .ahRow>.ahRes{grid-column:5;}
+html body #atHist.dock:not(#_):not(#_) .ahFoot{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;padding:0!important;}
+html body #atHist.dock:not(#_):not(#_) .ahFoot span:first-child{display:flex!important;grid-column:1;grid-row:1;align-items:center;justify-content:center;border-right:1px solid rgba(255,255,255,.24);}
+html body #atHist.dock:not(#_):not(#_) .ahFoot span:last-child{display:flex;grid-column:5;grid-row:1;align-items:center;justify-content:center;border-left:1px solid rgba(255,255,255,.24);}
+@media (max-width:899px){
+html body #atHist.dock:not(#_):not(#_) .ahFoot span:first-child{grid-column:1/4;border-right:0;}
+}
+html body:not(.trimUI) #rangePill:not(#_):not(#_){padding:0!important;gap:0!important;}
+html body:not(.trimUI) #rangePill #tradePill:not(#_):not(#_){flex:0 0 80%!important;width:80%!important;}
+html body:not(.trimUI) #rangePill #tradePill>*:not(#_):not(#_){flex:1 1 0!important;width:auto!important;min-width:0!important;}
+html body:not(.trimUI) #tradePill>.ucBtn::after{top:0;bottom:0;background:rgba(255,255,255,.24);}
+html body:not(.trimUI) #rangePill #ctlBtn:not(#_):not(#_){flex:0 0 20%!important;width:20%!important;padding:0!important;border-left:1px solid rgba(255,255,255,.24)!important;}
 </style>
 </head>
 <body>
