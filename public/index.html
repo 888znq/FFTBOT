@@ -129,11 +129,11 @@ html #atHist.dock .ahCard{background:#0F1624 !important;border:0;border-left:1px
 #atHist.dock .ahCard .ahRes{font-size:12px;line-height:1.3;}
 #atHist.dock .ahCard .ahRes small{font-size:8px;letter-spacing:1px;opacity:.6;}
 #atHist.dock .ahCard .ahFoot{justify-content:flex-end;padding:11px 10px;font-size:18px;letter-spacing:.5px;background:#141C2C;border-top:1px solid rgba(148,163,184,.22);}
-#atHist.dock{display:flex;position:absolute;top:0;right:0;left:auto;width:20%;z-index:15;padding:0;align-items:stretch;background:var(--surf) !important;}
+#atHist.dock{display:flex;position:absolute;top:0;right:0;left:auto;width:max(112px,20%);z-index:15;padding:0;align-items:stretch;background:var(--surf) !important;}
 #atHist.dock .ahCard{width:100%;height:100%;max-height:none;border-radius:0;box-shadow:none;}
 #atHist.dock .ahClose{display:none;}
 #atHist.dock .ahRow{grid-template-columns:52px minmax(0,1fr) auto;gap:6px;padding:6px 8px;}
-body.histDock:not(.trimUI) #canvas-viewport,body.histDock:not(.trimUI) #wall-finder-pane>.tables-split,body.histDock:not(.trimUI) #atStrip{margin-right:20%!important;width:auto!important;}
+body.histDock:not(.trimUI) #canvas-viewport,body.histDock:not(.trimUI) #wall-finder-pane>.tables-split,body.histDock:not(.trimUI) #atStrip{margin-right:max(112px,20%)!important;width:auto!important;}
 #atHist .ahCard{width:min(420px,100%);max-height:80vh;display:flex;flex-direction:column;background:var(--surf,#000432);border:var(--bw,1px) solid rgba(255,255,255,.18);border-radius:6px;overflow:hidden;color:#fff;font-family:inherit;box-shadow:0 12px 32px rgba(0,0,0,.6);}
 #atHist .ahHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:var(--surf2,rgba(255,255,255,.05));border-bottom:var(--bw,1px) solid rgba(255,255,255,.12);font-size:12px;font-weight:700;letter-spacing:.4px;}
 #atHist .ahClose{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:#fff;font-size:16px;line-height:1;padding:2px 6px;cursor:pointer;opacity:.75;}
@@ -733,7 +733,7 @@ tr.blankRow > td,
   box-sizing: border-box !important;
   height: 20px !important;
   line-height: 20px !important;
-  font-size: 10px !important;
+  font-size: clamp(7px, 1.8vw, 10px) !important;
   font-weight: 700 !important;
   padding: 0 2px !important;
   vertical-align: middle !important;
@@ -746,7 +746,7 @@ tr.blankRow > td,
   border: none !important;
 }
 #peaksTableBodyRev tr.highlight-gem > td:nth-child(1) {
-  width: 36% !important;
+  width: 45% !important;
   text-align: left !important;
   padding: 0 5px 0 8px !important;
   border-radius: 3px 0 0 3px !important;
@@ -760,7 +760,7 @@ tr.blankRow > td,
   gap: 4px !important;
 }
 #peaksTableBodyRev tr.highlight-gem > td:nth-child(1) * {
-  font-size: 10px !important;
+  font-size: clamp(7px, 1.8vw, 10px) !important;
   line-height: 20px !important;
 }
 #peaksTableBodyRev tr.highlight-gem > td:nth-child(1) b.ageT {
@@ -769,13 +769,13 @@ tr.blankRow > td,
   text-align: right !important;
   color: var(--tq) !important;
 }
-#peaksTableBodyRev tr.highlight-gem > td:nth-child(2) { width: 8% !important; text-align: center !important; }
+#peaksTableBodyRev tr.highlight-gem > td:nth-child(2) { width: 7% !important; text-align: center !important; }
 #peaksTableBodyRev tr.highlight-gem > td:nth-child(3) { width: 7% !important; text-align: center !important; }
-#peaksTableBodyRev tr.highlight-gem > td:nth-child(4) { width: 13% !important; text-align: center !important; }
+#peaksTableBodyRev tr.highlight-gem > td:nth-child(4) { width: 11% !important; text-align: center !important; }
 #peaksTableBodyRev tr.highlight-gem > td:nth-child(5) { width: 7% !important; text-align: center !important; }
-#peaksTableBodyRev tr.highlight-gem > td:nth-child(6) { width: 7% !important; text-align: center !important; }
+#peaksTableBodyRev tr.highlight-gem > td:nth-child(6) { width: 6% !important; text-align: center !important; }
 #peaksTableBodyRev tr.highlight-gem > td:nth-child(7) {
-  width: 12% !important;
+  width: 7% !important;
   text-align: right !important;
   padding: 0 6px 0 2px !important;
   border-radius: 0 !important;
@@ -1338,6 +1338,15 @@ html body #wall-finder-pane:not(#_):not(#_){border-top:1px solid rgba(255,255,25
 html body #atDayDock:not(#_):not(#_){margin:0!important;}
 html body #wall-finder-pane table:not(#_):not(#_){border-spacing:0!important;}
 html body #atStrip .mgSheet:not(#_):not(#_),html body #rangePill:not(#_):not(#_){margin:0!important;border-left:none!important;border-right:none!important;}
+html body tr.highlight-gem .fbMrWrap:not(#_):not(#_){gap:1px;}
+html body tr.highlight-gem .fbMrWrap>span:not(#_):not(#_){min-width:0;padding:0 1px;font-size:clamp(7px,1.8vw,9.5px);}
+html body #atHist.dock .ahCard .ahRow{grid-template-columns:clamp(36px,6vw,44px) minmax(0,1fr) clamp(38px,7vw,62px);gap:4px;padding:5px 4px;}
+html body #atHist.dock .ahCard .ahNo small{font-size:clamp(7px,1.8vw,9px);}
+html body #atHist.dock .ahCard .ahRes{font-size:clamp(8px,2.2vw,12px);}
+html body #atHist.dock .ahCard .ahDot{width:clamp(12px,3vw,16px);height:clamp(12px,3vw,16px);line-height:clamp(12px,3vw,16px);font-size:clamp(7px,1.8vw,9px);}
+html body #atHist.dock .ahCard .ahAgg span{padding:10px 1px;font-size:clamp(7px,1.6vw,9px);letter-spacing:0;}
+html body #atHist.dock .ahCard .ahAgg b{font-size:clamp(11px,3vw,16px);}
+html body #atHist.dock .ahCard .ahFoot{padding:11px 4px;font-size:clamp(12px,3.6vw,18px);}
 </style>
 </head>
 <body>
@@ -3874,7 +3883,7 @@ return '<div class="ahCard">' +
 '<div class="ahBody">' + (rows || (nowRow ? '' : '<div class="ahEmpty">NO RUNS TODAY</div>')) + '</div>' + nowRow +
 '<div class="ahFoot"><span>DAILY TOTAL' + (tot.count ? ' \u00B7 ' + tot.wins + 'W ' + tot.losses + 'L' : '') + '</span><span style="color:' + pnlColor(tot.total) + '">' + money(tot.total) + ' $</span></div></div>';
 }
-function histDocked() { return !document.body.classList.contains("trimUI") && (window.innerWidth || 0) >= 900; }
+function histDocked() { return !document.body.classList.contains("trimUI"); }
 function renderHist() {
 var dock = histDocked();
 document.body.classList.toggle("histDock", dock);
