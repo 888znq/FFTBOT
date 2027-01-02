@@ -3981,7 +3981,11 @@ all.forEach(function (r) {
 var sk = sessKey(Math.floor(r.t / 1000)), win = (r.status || r.st) === "WON";
 if (cur && cur.sk !== sk) { cur.end = "SESSION"; cur = null; }
 if (r.n && win) {
-if (cur) { cur.end = cur.real ? "WIN" : "RESET"; cur = null; }
+if (!cur) { cur = { sk: sk, sess: +sk.split("|")[1], t0: r.t / 1000, items: [], skips: 0, real: 0, pnl: 0, losses: 0, end: "" }; runs.push(cur); }
+cur.skips++;
+cur.items.push(Object.assign({}, r));
+cur.end = cur.real ? "WIN" : "RESET";
+cur = null;
 return;
 }
 if (!cur) {
@@ -4018,9 +4022,26 @@ return '<div class="atdRun" title="#' + u.no + ' S' + u.sess + ' ' + hm(u.t0) + 
 return '<div class="atdRuns">' + rowsHtml + '</div>';
 }
 function histDot(r) {
-if (r.n) return '';
+if (r.n) return '<i class="ahDot" style="background:#FACC14" title="' + skipTip(r) + '">' + r.n + '</i>';
 var won = r.status === "WON";
 return '<i class="ahDot" style="background:var(' + (won ? '--sig-up' : '--sig-dn') + ')" title="' + hm(r.exp || r.t / 1000) + ' ' + _esc(getPairDisplayName(r.sym)) + ' ' + money(r.profit) + ' | BET ' + (+r.amt || 0).toFixed(2) + '">' + (r._rn || r.sn || mgStepOf(+r.amt)) + '</i>';
+}
+function nowRunHtml(all) {
+var nowSec = Math.floor(Date.now() / 1000), runs = dayRuns(all), u = runs[runs.length - 1];
+if (u && u.sk !== sessKey(nowSec)) u = null;
+var liveTr = (st.trades || []).find(function (r) { return r.status === "OPEN" && r.exp && nowSec < r.exp + 30; });
+var liveVirt = liveTr ? null : (st.mg.virtual || []).find(function (v) { return v.end && nowSec < v.end + 30; });
+if ((liveTr || liveVirt) && u && u.end !== "LIVE") u = null;
+var dots = u ? u.items.map(histDot).join("") : "";
+if (liveTr) {
+var lv = +liveTr.live || 0;
+dots += '<i class="ahDot" style="background:' + (lv > 0 ? 'var(--sig-up)' : (lv < 0 ? 'var(--sig-dn)' : '#FACC14')) + ';opacity:.6" title="LIVE">' + ((u ? u.real : 0) + 1) + '</i>';
+} else if (liveVirt) {
+dots += '<i class="ahDot" style="background:#FACC14;opacity:.6" title="LIVE SKIP">' + (+liveVirt.step || ((u ? u.skips : 0) + 1)) + '</i>';
+}
+if (!dots) dots = '<i class="ahDot" style="background:#6B7AD6">-</i>';
+var res = u && u.real ? '<span style="color:' + pnlColor(u.pnl) + '">' + money(u.pnl) + ' $</span>' : '<span style="color:#FACC15">00.00</span>';
+return '<div class="ahNow"><div class="ahRow"><span class="ahNo"><b>NOW</b></span><span class="ahDots">' + dots + '</span><span class="ahRes">' + res + '</span></div></div>';
 }
 function histHtml(compact) {
 var day0 = Math.floor(Date.now() / 86400000) * 86400;
@@ -4043,6 +4064,7 @@ return '<div class="ahRow"><span class="ahNo"><b>#' + (i + 1) + '</b><small>S' +
 var lastRun = runs[runs.length - 1], nowRow = "";
 if (lastRun && lastRun.sk === sessKey(Math.floor(Date.now() / 1000))) nowRow = '<div class="ahNow">' + rows.pop() + '</div>';
 rows = rows.join("");
+if (compact) { rows = ""; nowRow = nowRunHtml(all); }
 var tot = getDaySessions();
 return '<div class="ahCard">' +
 '<div class="ahHead"><span>MARTINGALE RUNS \u00B7 ' + hm(day0) + ' - ' + hm(day0) + '</span><button type="button" class="ahClose" data-ah-close="1" title="Close">\u00D7</button></div>' +
@@ -4063,7 +4085,7 @@ el = document.createElement("div");
 el.id = "atHist";
 el.setAttribute("role", "dialog");
 el.addEventListener("click", function (ev) {
-if (el.classList.contains("dock")) { ev.stopPropagation(); if (ev.target && ev.target.closest && ev.target.closest(".ahAgg")) openHist(); return; }
+if (el.classList.contains("dock")) { ev.stopPropagation(); if (ev.target && ev.target.closest && ev.target.closest(".ahNow")) openHist(); return; }
 if (ev.target === el || (ev.target && ev.target.closest && ev.target.closest("[data-ah-close]"))) closeHist();
 });
 document.body.appendChild(el);
