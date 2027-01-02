@@ -79,11 +79,12 @@ tr:not(.highlight-gem):not(.blankRow)>td[colspan]{border-radius:var(--tb-r);back
 #atDayDock #atDay .atdCard{width:100%;height:auto;max-height:104px;border-radius:8px;box-shadow:none;}
 #atDayDock #atDay .atdHead,#atDayDock #atDay .atdClose{display:none;}
 #atDayDock #atDay .atdBody{flex:1 1 auto;min-height:0;}
-#atDay .atdCard .atdFoot{flex:0 0 auto;display:flex;align-items:center;justify-content:flex-start;gap:5px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:4px 6px;font-size:clamp(8px,2.2vw,10px);line-height:1.25;white-space:nowrap;}
-#atDay .atdCard .atdFoot::-webkit-scrollbar{display:none;}
-#atDay .atdCard .atdFTot{flex:0 0 auto;white-space:nowrap;opacity:.85;}
-#atDay .atdCard .atdFPnl{flex:0 0 auto;white-space:nowrap;font-weight:700;}
-#atDay .atdCard .atdFChip{flex:0 0 auto;padding:1px 4px;border-radius:3px;background:rgba(255,255,255,.06);font-size:inherit;white-space:nowrap;}
+#atDay .atdCard .atdFoot,#atDayDock #atDay .atdCard .atdFoot{flex:0 0 auto!important;width:100%!important;min-width:0!important;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;padding:4px 6px!important;color:var(--text,#FFFFFF)!important;font-size:clamp(8.5px,2.2vw,10px)!important;line-height:1.25!important;white-space:nowrap!important;}
+#atDay .atdCard .atdFoot::-webkit-scrollbar,#atDayDock #atDay .atdCard .atdFoot::-webkit-scrollbar{display:none!important;}
+#atDay .atdCard .atdFTot,#atDayDock #atDay .atdCard .atdFTot{flex:0 0 auto!important;color:var(--text,#FFFFFF)!important;font-weight:600!important;white-space:nowrap!important;}
+#atDay .atdCard .atdFPnl,#atDayDock #atDay .atdCard .atdFPnl{flex:0 0 auto!important;font-weight:700!important;white-space:nowrap!important;}
+#atDay .atdCard .atdFChips,#atDayDock #atDay .atdCard .atdFChips{flex:0 0 auto!important;display:inline-flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:5px!important;white-space:nowrap!important;}
+#atDay .atdCard .atdFChip,#atDayDock #atDay .atdCard .atdFChip{flex:0 0 auto!important;display:inline-flex!important;align-items:center!important;gap:3px!important;padding:1px 5px!important;border-radius:4px!important;border:none!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)!important;background:rgba(255,255,255,.10)!important;color:var(--text,#FFFFFF)!important;font-size:inherit!important;font-weight:600!important;white-space:nowrap!important;}
 .atpHead,.atpTotal{flex:0 0 auto;padding:6px 8px;text-align:center;background:var(--elev);border-radius:8px;}
 .atpCols{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:2px;}
 .atpCol{min-height:0;overflow-y:auto;scrollbar-width:none;background:var(--surf);border-radius:8px;}
@@ -3580,7 +3581,7 @@ rows = all.length ? blocks : '<div class="atdEmpty">NO COMPLETED TRADES TODAY</d
 var html = '<div class="atdCard">' +
 '<div class="atdHead"><span>' + headMeta + '</span><button type="button" class="atdClose" data-atd-close="1" title="Close">\u00D7</button></div>' +
 '<div class="atdBody">' + rows + '</div>' + tradeDetail() +
-'<div class="atdFoot"><span class="atdFTot">' + footLeft + '</span><span class="atdFPnl" style="color:' + pnlColor(total) + '">' + money(total) + ' $</span><span class="atdFChip">' + streakSpan + '</span><span class="atdFChip">' + ddSpan + '</span></div>' +
+'<div class="atdFoot" style="display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:6px;white-space:nowrap;color:var(--text,#FFFFFF)"><span class="atdFTot">' + footLeft + '</span><span class="atdFPnl" style="color:' + pnlColor(total) + '">' + money(total) + ' $</span><span class="atdFChips"><span class="atdFChip">' + streakSpan + '</span><span class="atdFChip">' + ddSpan + '</span></span></div>' +
 '</div>';
 var dotsV = st.dayView === "dots", fresh = !el.classList.contains("open") || el._v !== st.dayView;
 if (el._h !== html) {
