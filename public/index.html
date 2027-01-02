@@ -1306,6 +1306,19 @@ html body #atCtl .ctlPairsGrid label{border-radius:9px;}
 /* boot screen */
 html body #bootOverlay>div:first-child{font-size:13px;font-weight:800;letter-spacing:.28em;border:1.5px solid rgba(255,255,255,.4)!important;box-shadow:none!important;}
 html body #bootLogBox{border-radius:16px;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;}
+
+/* square corners everywhere, dots stay round */
+html body *:not(i):not(.atDot):not(.ctlDot):not(#_):not(#_):not(#_),
+html body *:not(i):not(.atDot):not(.ctlDot):not(#_):not(#_):not(#_)::before,
+html body *:not(i):not(.atDot):not(.ctlDot):not(#_):not(#_):not(#_)::after{border-radius:0!important;}
+
+/* edge to edge */
+html body #main-container:not(#_):not(#_),html body #wall-finder-pane:not(#_):not(#_),html body .tables-split:not(#_):not(#_){padding:0!important;gap:0!important;}
+html body #canvas-viewport:not(#_):not(#_),html body #tcWrap:not(#_):not(#_){border:none!important;box-shadow:none!important;}
+html body #wall-finder-pane:not(#_):not(#_){border-top:1px solid rgba(255,255,255,.24)!important;}
+html body #atDayDock:not(#_):not(#_){margin:0!important;}
+html body #wall-finder-pane table:not(#_):not(#_){border-spacing:0!important;}
+html body #atStrip .mgSheet:not(#_):not(#_),html body #rangePill:not(#_):not(#_){margin:0!important;border-left:none!important;border-right:none!important;}
 </style>
 </head>
 <body>
@@ -2457,7 +2470,7 @@ if (idx >= sEnd) return { kind: "NONE", idx: -1, need: 0, hist: hist };
 return { kind: "FUT", idx: idx, need: need, hist: hist };
 }
 function bxRR(ctx, x, y, w, h, r) {
-r = Math.max(0, Math.min(r, w / 2, h / 2));
+r = 0;
 ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
 function tkMark(ctx, x, y, win, k, col) {
