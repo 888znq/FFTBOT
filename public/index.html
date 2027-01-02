@@ -1423,6 +1423,11 @@ html body:not(.trimUI) #rangePill #tradePill:not(#_):not(#_){flex:0 0 80%!import
 html body:not(.trimUI) #rangePill #tradePill>*:not(#_):not(#_){flex:1 1 0!important;width:auto!important;min-width:0!important;}
 html body:not(.trimUI) #tradePill>.ucBtn::after{top:0;bottom:0;background:rgba(255,255,255,.24);}
 html body:not(.trimUI) #rangePill #ctlBtn:not(#_):not(#_){flex:0 0 20%!important;width:20%!important;padding:0!important;border-left:1px solid rgba(255,255,255,.24)!important;}
+@media (min-width:600px){
+html body #atHist.dock:not(#_):not(#_) .ahRow>.ahRes,html body #atHist.dock:not(#_):not(#_) .ahFoot>span:last-child{display:grid;grid-template-columns:9ch 4ch;column-gap:6px;justify-content:center;align-content:center;align-items:center;white-space:nowrap;letter-spacing:0;text-align:right;}
+html body #atHist.dock:not(#_):not(#_) .ahRes>small{text-align:left;}
+html body #atHist.dock:not(#_):not(#_) .ahFoot>span:last-child::after{content:"WIN";visibility:hidden;text-align:left;font-size:calc(var(--fx-fs) - 2px);letter-spacing:1px;}
+}
 @media (min-width:1100px){
 html body:not(.trimUI) #peaksTableBodyRev tr.highlight-gem>td:nth-child(1):not(#_):not(#_):not(#_){padding:0 4px 0 0!important;box-shadow:none!important;}
 html body:not(.trimUI) #peaksTableBodyRev tr.highlight-gem>td:nth-child(1)>div:not(#_):not(#_):not(#_){justify-content:flex-end!important;gap:4px!important;}
