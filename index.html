@@ -1117,8 +1117,9 @@ svg [fill]:not([fill="none"]) { fill: currentColor; }
 <style id="fft-ctl-css">
 #tradePill,body.trimUI #tradePill{flex:1 1 0!important;width:auto!important;min-width:0!important;overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
 #tradePill>*,body.trimUI #tradePill>*{flex:1 0 auto!important;width:auto!important;min-width:50px!important;padding:0 6px!important;font-size:10px!important;}
-#ctlBtn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:100%;min-height:28px;padding:0 8px;border:none;border-left:1.5px solid var(--edge);background:var(--surf2,var(--surf));color:var(--text);font:700 10px 'Roboto Mono',monospace;letter-spacing:.06em;cursor:pointer;outline:none;white-space:nowrap;}
+#ctlBtn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:100%;min-height:28px;padding:0 10px;border:none;border-left:1.5px solid #00F5D4!important;background:#0F2937!important;color:#00F5D4!important;-webkit-text-fill-color:#00F5D4!important;font:700 10px 'Roboto Mono',monospace;letter-spacing:.06em;cursor:pointer;outline:none;white-space:nowrap;}
 #ctlBtn:hover{background:var(--elev);}
+#rangePill{border-top:2px solid #00F5D4!important;}
 #ctlBtn .ctlDot{width:7px;height:7px;border-radius:50%;background:var(--warn);box-shadow:0 0 6px rgba(251,191,36,.7);flex:0 0 auto;}
 #ctlBtn.pOk .ctlDot{background:var(--sig-up);box-shadow:0 0 6px rgba(34,197,94,.8);}
 #ctlBtn.pBad .ctlDot{background:var(--sig-dn);box-shadow:0 0 6px rgba(255,77,94,.85);}
@@ -1197,7 +1198,7 @@ svg [fill]:not([fill="none"]) { fill: currentColor; }
 </div>
 <div id="atStrip"></div>
 <div id="rangePill">
-<div id="tradePill"></div><button type="button" id="ctlBtn" title="360 Engine Controllers & Server/UI Parity"><span class="ctlDot"></span>CTL</button>
+<div id="tradePill"></div><button type="button" id="ctlBtn" title="360 Engine Controllers & Server/UI Parity"><span class="ctlDot"></span>CTL · @OP</button>
 </div>
 </div>
 </div>
@@ -3537,8 +3538,18 @@ return '<div class="atdRow"><span class="atdSess"><b>S' + s.sess + '</b> ' + hm(
 }).join("") : '<div class="atdEmpty">NO COMPLETED SESSIONS</div>';
 var seq = daySeq(), sk = dayStreaks(seq);
 var streakSpan = 'MAX <span style="color:var(--sig-up)">' + sk.maxG + 'G</span> <span style="color:var(--sig-dn)">' + sk.maxR + 'R</span>';
+var maxDD = 0, ddSess = {};
+for (var di = 0; di < seq.length; di++) {
+var dr = seq[di], dk0 = sessKey(dr.exp || dr.t / 1000);
+var ds = ddSess[dk0] || (ddSess[dk0] = { cum: 0, peak: 0 });
+ds.cum = Math.round((ds.cum + (+dr.profit || 0)) * 100) / 100;
+if (ds.cum > ds.peak) ds.peak = ds.cum;
+var dd = Math.round((ds.peak - ds.cum) * 100) / 100;
+if (dd > maxDD) maxDD = dd;
+}
+var ddSpan = 'DD <span style="color:' + pnlColor(-maxDD) + '">' + money(-maxDD) + ' $</span>';
 var headMeta = 'DAILY SESSIONS (FROM ' + hm(d.day0) + ')';
-var footLeft = 'DAILY TOTAL' + (d.count ? ' \u00B7 ' + d.wins + 'W ' + d.losses + 'L' : '') + ' \u00B7 ' + streakSpan;
+var footLeft = 'DAILY TOTAL' + (d.count ? ' \u00B7 ' + d.wins + 'W ' + d.losses + 'L' : '');
 var total = d.total;
 if (st.dayView === "dots") {
 var wins = 0;
@@ -3554,16 +3565,17 @@ return '<i class="atdDot" data-tid="' + _esc(String(r.id)) + '" style="cursor:po
 var sv = +st.mg.step || 0, ix = sv - (+st.mg.mgWait || 0), bet = ix >= 0 ? (st.mg.ladder || [])[ix] : undefined;
 var blocks = '<div class="atdPairHead"><b>ALL PAIRS</b><span>' + wins + 'W ' + (seq.length - wins) + 'L</span><span style="color:' + pnlColor(total) + '">' + money(total) + ' $</span>' +
 '<span>' + streakSpan + '</span>' +
+'<span>' + ddSpan + '</span>' +
 '<span>' + (ix >= 0 ? 'NEXT BET ' + (ix + 1) + (bet ? ' \u00B7 ' + bet.toFixed(2) + ' $' : '') : 'WAIT ' + sv + '/' + (+st.mg.mgWait || 0)) + '</span></div>' +
 runsHtml(all);
 headMeta = 'TODAY DOTS ' + hm(d.day0) + ' - ' + hm(d.day0);
-footLeft = 'TOTAL' + (seq.length ? ' \u00B7 ' + wins + 'W ' + (seq.length - wins) + 'L' : '') + ' \u00B7 ' + streakSpan;
+footLeft = 'TOTAL' + (seq.length ? ' \u00B7 ' + wins + 'W ' + (seq.length - wins) + 'L' : '');
 rows = all.length ? blocks : '<div class="atdEmpty">NO COMPLETED TRADES TODAY</div>';
 }
 var html = '<div class="atdCard">' +
 '<div class="atdHead"><span>' + headMeta + '</span><button type="button" class="atdClose" data-atd-close="1" title="Close">\u00D7</button></div>' +
 '<div class="atdBody">' + rows + '</div>' + tradeDetail() +
-'<div class="atdFoot"><span>' + footLeft + '</span><span style="color:' + pnlColor(total) + '">' + money(total) + ' $</span></div>' +
+'<div class="atdFoot"><span>' + streakSpan + ' \u00B7 ' + ddSpan + ' \u00B7 ' + footLeft + '</span><span style="color:' + pnlColor(total) + '">' + money(total) + ' $</span></div>' +
 '</div>';
 var dotsV = st.dayView === "dots", fresh = !el.classList.contains("open") || el._v !== st.dayView;
 if (el._h !== html) {
