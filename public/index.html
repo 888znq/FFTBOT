@@ -810,6 +810,21 @@ html body tr.highlight-gem>td:not(.fbMr):not(:nth-child(4)):not(#_):not(#_):not(
 html body tr.highlight-gem>td:not(.fbMr):not(:nth-child(4)):not(#_):not(#_):not(#_) *,
 html body tr.highlight-gem:not([data-wph="1"])>td:nth-child(4):not(#_):not(#_):not(#_){color:var(--rc)!important;-webkit-text-fill-color:var(--rc)!important;}
 html body tr.highlight-gem>td:first-child *:not(#_):not(#_):not(#_):not(#_){background:transparent!important;}
+@media(max-width:960px){
+html body #peaksTableBodyRev{display:block!important;width:100%!important;}
+html body #peaksTableBodyRev tr:not(.highlight-gem),html body #peaksTableBodyRev tr:not(.highlight-gem)>td{display:block!important;width:100%!important;}
+html body #peaksTableBodyRev tr.highlight-gem{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.7fr)!important;width:100%!important;border-left:3px solid var(--rc)!important;border-bottom:1px solid rgba(255,255,255,.16)!important;}
+html body #peaksTableBodyRev tr.highlight-gem[data-sel="1"]{outline:1.5px solid var(--rc)!important;outline-offset:-1.5px!important;}
+html body #peaksTableBodyRev tr.highlight-gem>td:nth-child(n):not(#_):not(#_){display:block!important;width:auto!important;min-width:0!important;font-size:11px!important;text-align:center!important;padding:0 1px!important;border-radius:0!important;box-shadow:none!important;}
+html body #peaksTableBodyRev tr.highlight-gem>td:nth-child(1):not(#_):not(#_){grid-column:1/-1!important;text-align:left!important;padding:0 4px 0 5px!important;}
+html body #peaksTableBodyRev tr.highlight-gem>td:nth-child(1) *{font-size:11px!important;}
+html body #peaksTableBodyRev tr.highlight-gem .fbMrWrap>span{min-width:17px!important;padding:0 1px!important;font-size:9.5px!important;}
+html body #atHist.dock .ahCard .ahRow:not(#_){grid-template-columns:minmax(0,1fr) auto;gap:3px 4px;padding:5px;}
+html body #atHist.dock .ahCard .ahNo:not(#_){grid-column:1;grid-row:1;}
+html body #atHist.dock .ahCard .ahRes:not(#_){grid-column:2;grid-row:1;font-size:10px;}
+html body #atHist.dock .ahCard .ahDots:not(#_){grid-column:1/-1;grid-row:2;}
+html body #atHist.dock .ahCard .ahNo small:not(#_){font-size:8.5px;}
+}
 #fbOv #fbRows tr.highlight-gem[data-sel="1"] > td:nth-child(7) {
   box-shadow: inset 1px 0 0 var(--ln), inset 0 1.5px 0 var(--rc), inset 0 -1.5px 0 var(--rc) !important;
 }
