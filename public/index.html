@@ -1276,14 +1276,11 @@ html body #atStrip .mgOrd.ucErr{border-color:#FF4D5E!important;box-shadow:0 0 0 
 html body .mgLn:not(#_):not(#_):not(#_){filter:none!important;box-shadow:none!important;}
 html body .mgLn:not(#_):not(#_):not(#_)::before,html body .mgLn:not(#_):not(#_):not(#_)::after{background:transparent!important;}
 html body .mgOrd:not(#_):not(#_):not(#_),html body .mgLn:not(#_):not(#_):not(#_) *{color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;}
-/* row borders only: yellow skipped, red lost, green winning */
+/* row fonts only: yellow skipped or flat, red lost, green winning */
 html body .mgLn:not(#_):not(#_):not(#_) .mgOrd:not(.on):not(.ucErr){border-color:rgba(255,255,255,.32)!important;box-shadow:none!important;}
-html body .mgLn.v:is(.hit,.lvY):not(#_):not(#_):not(#_){outline:2px solid #FACC15!important;outline-offset:-2px!important;}
-html body .mgLn.v:is(.hit,.lvY):not(#_):not(#_):not(#_) *{color:#FACC15!important;-webkit-text-fill-color:#FACC15!important;}
-html body .mgLn.v:is(.hit,.lvY):not(#_):not(#_):not(#_) .mgOrd:not(.ucErr){border-color:#FACC15!important;}
-html body .mgLn:is(.l,.lvR):not(.v):not(#_):not(#_):not(#_){outline:2px solid #FF4D5E!important;outline-offset:-2px!important;}
-html body .mgLn:is(.w,.lvG):not(.v):not(#_):not(#_):not(#_){outline:2px solid #22E584!important;outline-offset:-2px!important;}
-html body .mgLn.lvY:not(.v):not(#_):not(#_):not(#_){outline:2px solid #FFFFFF!important;outline-offset:-2px!important;}
+html body .mgLn:is(.l,.lvR):not(.v):not(#_):not(#_):not(#_),html body .mgLn:is(.l,.lvR):not(.v):not(#_):not(#_):not(#_) *{color:#FF4D5E!important;-webkit-text-fill-color:#FF4D5E!important;}
+html body .mgLn:is(.w,.lvG):not(.v):not(#_):not(#_):not(#_),html body .mgLn:is(.w,.lvG):not(.v):not(#_):not(#_):not(#_) *{color:#22E584!important;-webkit-text-fill-color:#22E584!important;}
+html body .mgLn:is(.hit,.lvY):not(#_):not(#_):not(#_),html body .mgLn:is(.hit,.lvY):not(#_):not(#_):not(#_) *{color:#FACC15!important;-webkit-text-fill-color:#FACC15!important;}
 
 /* dots and former amber items */
 html body .atDot.g{background:#22E584;box-shadow:none;}
