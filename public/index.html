@@ -1370,6 +1370,31 @@ html body #atHist.dock{height:20vh;height:20dvh;}
 html body #atStrip .mgSheet:not(#_){max-height:28vh!important;max-height:28dvh!important;}
 html body #atStrip .mgLn:not(#_){min-height:20px;}
 }
+html body{--fx-rh:clamp(20px,2.8vh,26px);--fx-box:calc(var(--fx-rh) - 6px);--fx-fs:clamp(10px,2.4vw,11.5px);}
+html body:not(.trimUI) #peaksTableBodyRev tr.highlight-gem>td:not(#_):not(#_){height:var(--fx-rh)!important;line-height:var(--fx-rh)!important;font-size:var(--fx-fs)!important;}
+html body:not(.trimUI) #peaksTableBodyRev tr.highlight-gem>td:nth-child(1) *:not(#_):not(#_){line-height:var(--fx-rh)!important;font-size:var(--fx-fs)!important;}
+html body:not(.trimUI) #atStrip .mgSheet>.mgLn:not(#_):not(#_),html body:not(.trimUI) #atStrip .mgSheet>.mgHd:not(#_):not(#_){box-sizing:border-box;height:var(--fx-rh)!important;min-height:var(--fx-rh)!important;font-size:var(--fx-fs)!important;}
+html body:not(.trimUI) #atStrip .mgSheet span:not(#_):not(#_){min-height:0;font-size:var(--fx-fs)!important;}
+html body:not(.trimUI) #atStrip .mgSheet .mgOrd:not(#_):not(#_),html body:not(.trimUI) #atStrip .mgSheet .ucBtn:not(#_):not(#_),html body:not(.trimUI) #atStrip .mgSheet .ucIn:not(#_):not(#_),html body:not(.trimUI) #atStrip .mgSheet .ucSel:not(#_):not(#_){box-sizing:border-box;width:min(86px,100%)!important;min-width:0!important;height:var(--fx-box)!important;line-height:calc(var(--fx-box) - 2px)!important;padding:0!important;font-size:var(--fx-fs)!important;text-align:center!important;text-align-last:center!important;}
+html body:not(.trimUI) #atStrip .mgSheet .mgIco:not(#_):not(#_){width:14px;height:14px;margin:0 auto;}
+html body #atHist.dock:not(#_):not(#_),html body #atHist.dock:not(#_):not(#_) .ahCard{height:auto!important;}
+html body #atHist.dock:not(#_):not(#_) .ahBody{max-height:calc(var(--fx-rh) * 3);}
+html body #atHist.dock:not(#_):not(#_) .ahAgg{box-sizing:border-box;flex:0 0 auto;height:var(--fx-rh);}
+html body #atHist.dock:not(#_):not(#_) .ahAgg span{box-sizing:border-box;height:100%;padding:0 2px!important;font-size:var(--fx-fs)!important;}
+html body #atHist.dock:not(#_):not(#_) .ahAgg b{font-size:var(--fx-fs)!important;}
+html body #atHist.dock:not(#_):not(#_) .ahRow{box-sizing:border-box;grid-template-columns:clamp(88px,14vw,110px) minmax(0,1fr) clamp(88px,14vw,110px)!important;height:var(--fx-rh)!important;min-height:var(--fx-rh)!important;padding:0 8px!important;}
+html body #atHist.dock:not(#_):not(#_) .ahNow{box-sizing:border-box;flex:0 0 auto;height:var(--fx-rh);}
+html body #atHist.dock:not(#_):not(#_) .ahNow .ahRow{height:100%!important;min-height:0!important;border-bottom:0!important;}
+html body #atHist.dock:not(#_):not(#_) .ahNo,html body #atHist.dock:not(#_):not(#_) .ahRes{flex-direction:row;align-items:center;gap:6px;}
+html body #atHist.dock:not(#_):not(#_) .ahRes{justify-content:flex-end;font-size:var(--fx-fs)!important;}
+html body #atHist.dock:not(#_):not(#_) .ahNo b{font-size:var(--fx-fs)!important;}
+html body #atHist.dock:not(#_):not(#_) .ahNo small,html body #atHist.dock:not(#_):not(#_) .ahRes small{font-size:calc(var(--fx-fs) - 2px)!important;}
+html body #atHist.dock:not(#_):not(#_) .ahDot{width:calc(var(--fx-rh) - 8px);height:calc(var(--fx-rh) - 8px);line-height:calc(var(--fx-rh) - 8px);font-size:calc(var(--fx-fs) - 2px);}
+html body #atHist.dock:not(#_):not(#_) .ahEmpty{box-sizing:border-box;height:var(--fx-rh);line-height:var(--fx-rh);padding:0!important;font-size:var(--fx-fs);}
+html body #atHist.dock:not(#_):not(#_) .ahFoot{box-sizing:border-box;flex:0 0 auto;justify-content:space-between!important;height:var(--fx-rh)!important;padding:0 8px!important;font-size:var(--fx-fs)!important;}
+html body #atHist.dock:not(#_):not(#_) .ahFoot span:first-child{display:inline!important;}
+html body:not(.trimUI) #rangePill:not(#_):not(#_){box-sizing:border-box;height:var(--fx-rh)!important;min-height:var(--fx-rh)!important;font-size:var(--fx-fs)!important;}
+html body:not(.trimUI) #tradePill:not(#_):not(#_),html body:not(.trimUI) #tradePill>*:not(#_):not(#_),html body:not(.trimUI) #ctlBtn:not(#_):not(#_){box-sizing:border-box;height:calc(var(--fx-rh) - 2px)!important;min-height:0!important;font-size:var(--fx-fs)!important;}
 </style>
 </head>
 <body>
