@@ -1244,6 +1244,35 @@ html body #tcWrap::after{box-shadow:none!important;}
 /* wall tables */
 html body #wall-finder-pane table{border-spacing:0 2px;}
 html body #wall-finder-pane td{height:16px;line-height:16px;font-size:clamp(9px,2.4vw,10.5px);font-weight:700;}
+#atStrip .mgLn{--pc:#4DA3FF;}
+#atStrip .mgLn:is(.l,.lvR){--pc:#FF4D5E;}
+#atStrip .mgLn:is(.w,.lvG){--pc:#22E584;}
+#atStrip .mgLn:is(.hit,.lvY){--pc:#FACC15;}
+html body #atStrip:not(#_):not(#_):not(#_):not(#_) .mgSheet,html body #atStrip:not(#_):not(#_):not(#_):not(#_) .mgSheet *{border-color:#000432!important;outline:0!important;}
+html body #atStrip:not(#_):not(#_):not(#_):not(#_) .mgSheet :is(.pl,.mgOrd,.ucBtn,.ucIn){box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:min(86px,100%)!important;height:var(--fx-box)!important;padding:0!important;border:0!important;border-radius:999px!important;box-shadow:none!important;background:var(--pc,#4DA3FF)!important;color:#000432!important;-webkit-text-fill-color:#000432!important;font-size:var(--fx-fs)!important;font-style:normal!important;font-weight:800!important;}
+html body #atStrip:not(#_):not(#_):not(#_):not(#_) .mgSheet .mgLn:not(.l,.w,.lvR,.lvG,.lvY,.hit) .mgOrd.on{background:#A855F7!important;}
+html body #atStrip:not(#_):not(#_):not(#_):not(#_) .mgSheet .mgLn :is(.mgOrd,.ucBtn).ucErr{background:#FF4D5E!important;}
+html body #peaksTableBodyRev:not(#_):not(#_):not(#_):not(#_) tr.highlight-gem>td{border:2px solid #000432!important;border-radius:999px!important;background:var(--rc)!important;background-clip:padding-box!important;color:#000432!important;-webkit-text-fill-color:#000432!important;text-shadow:none!important;font-weight:800!important;}
+html body #peaksTableBodyRev:not(#_):not(#_):not(#_):not(#_) tr.highlight-gem>td *:not(.fbMrTag):not(.fbHBadge){background:transparent!important;color:#000432!important;-webkit-text-fill-color:#000432!important;}
+html body #peaksTableBodyRev:not(#_):not(#_):not(#_):not(#_) tr.highlight-gem[data-wpe][data-wph="1"]>td:nth-child(4){color:transparent!important;-webkit-text-fill-color:transparent!important;}
+html body #peaksTableBodyRev:not(#_):not(#_):not(#_):not(#_) tr.highlight-gem[data-wpe][data-wph="1"]>td:nth-child(4)::after{border-radius:999px!important;box-shadow:none!important;background:#4DA3FF!important;color:#000432!important;-webkit-text-fill-color:#000432!important;}
+html body #peaksTableBodyRev:not(#_):not(#_):not(#_):not(#_) tr.highlight-gem[data-wpe="HIT"][data-wph="1"]>td:nth-child(4)::after{background:#22E584!important;}
+html body #peaksTableBodyRev:not(#_):not(#_):not(#_):not(#_) tr.highlight-gem[data-wpe="WARN"][data-wph="1"]>td:nth-child(4)::after{background:#FACC15!important;}
+html body #peaksTableBodyRev:not(#_):not(#_):not(#_):not(#_) :is(.fbMrTag,.fbHBadge){border:2px solid #000432!important;border-radius:999px!important;background:#4DA3FF!important;color:#000432!important;-webkit-text-fill-color:#000432!important;}
+html body #peaksTableBodyRev:not(#_):not(#_):not(#_):not(#_) :is(.mr0,.mr1,.hHi){background:#22E584!important;}
+html body #peaksTableBodyRev:not(#_):not(#_):not(#_):not(#_) :is(.mr2,.hMid){background:#FACC15!important;}
+html body #peaksTableBodyRev:not(#_):not(#_):not(#_):not(#_) :is(.mr3,.hZero){background:#FF4D5E!important;}
+html body #atHist.dock:not(#_):not(#_):not(#_):not(#_),html body #atHist.dock:not(#_):not(#_):not(#_):not(#_) *{border-color:#000432!important;}
+html body #atHist.dock:not(#_):not(#_):not(#_):not(#_) :is(.ahNo b,.ahRes>span){display:inline-flex!important;justify-self:center!important;align-items:center!important;justify-content:center!important;height:calc(var(--fx-rh) - 6px)!important;padding:0 10px!important;border-radius:999px!important;white-space:nowrap!important;background:#4DA3FF!important;color:#000432!important;-webkit-text-fill-color:#000432!important;font-weight:800!important;}
+html body #atHist.dock:not(#_):not(#_):not(#_):not(#_) .ahRes>span[style*="sig-up"]{background:#22E584!important;}
+html body #atHist.dock:not(#_):not(#_):not(#_):not(#_) .ahRes>span[style*="sig-dn"]{background:#FF4D5E!important;}
+html body #atHist.dock:not(#_):not(#_):not(#_):not(#_) .ahRes>span[style*="FACC15"]{background:#FACC15!important;}
+html body #rangePill:not(#_):not(#_):not(#_):not(#_),html body #rangePill:not(#_):not(#_):not(#_):not(#_) *{border-color:#000432!important;}
+html body #rangePill:not(#_):not(#_):not(#_):not(#_) #tradePill>.ucBtn{border:2px solid #000432!important;border-radius:999px!important;box-shadow:none!important;background:#4DA3FF!important;background-clip:padding-box!important;color:#000432!important;-webkit-text-fill-color:#000432!important;font-weight:800!important;}
+html body #rangePill:not(#_):not(#_):not(#_):not(#_) #tradePill>.ucBtn:is(.on,.lgSyncOk){background:#22E584!important;}
+html body #rangePill:not(#_):not(#_):not(#_):not(#_) #tradePill>.ucBtn.lgSyncWarn{background:#FACC15!important;}
+html body #rangePill:not(#_):not(#_):not(#_):not(#_) #tradePill>.ucBtn:is(.ucErr,.lgSyncDown){background:#FF4D5E!important;}
+html body #rangePill:not(#_):not(#_):not(#_):not(#_) #tradePill>.ucBtn::after{display:none!important;}
 html body #peaksTableBodyRev .ageT:not(#_):not(#_){display:none!important;}
 html body #wall-finder-pane td:first-child,html body #wall-finder-pane td:first-child *{line-height:16px;font-size:clamp(9px,2.4vw,10.5px);}
 html body #wall-finder-pane{--tb-r:7px;}
@@ -4164,8 +4193,8 @@ state = i === liveRow ? ((virt ? " v " : " ") + liveCls) : (virt ? " v" + (i < l
 } else {
 state = virt ? " v" + (i < at || i <= effWin ? " hit" : "") : (i === effWin ? " w" : (i < at || i < effWin ? " l" : ""));
 }
-var bet = virt ? "" : (i === wait ? field("", "amt", "key", stake, z(stake)) : (x ? z(x.bet) : "-"));
-var cells = virt ? '<span></span><span></span><span></span><span></span>' : '<span>' + bet + '</span><span>' + (x ? z(x.ret) : "-") + '</span><span>' + (x ? z(x.need) : "-") + '</span><span style="color:' + pnlColor(x ? x.profit : 0) + '">' + (x ? (x.profit > 0 ? "+" : "") + z(x.profit) : "-") + '</span>';
+var bet = virt ? "" : (i === wait ? field("", "amt", "key", stake, z(stake)) : '<b class="pl">' + (x ? z(x.bet) : "-") + '</b>');
+var cells = virt ? '<span></span><span></span><span></span><span></span>' : '<span>' + bet + '</span><span><b class="pl">' + (x ? z(x.ret) : "-") + '</b></span><span><b class="pl">' + (x ? z(x.need) : "-") + '</b></span><span><b class="pl">' + (x ? (x.profit > 0 ? "+" : "") + z(x.profit) : "-") + '</b></span>';
 body += '<div class="mgLn' + state + (i === at ? " now" : "") + '"><span>' + skipBtn(i, ordTxt(i + 1)) + '</span>' + cells + '</div>';
 }
 var ico = function (t, d) { return '<svg class="mgIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><title>' + t + '</title>' + d + '</svg>'; };
