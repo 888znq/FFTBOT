@@ -2449,7 +2449,7 @@ if (PRO.ses !== sesKey) {
 if (PRO.ses) { window._tcFocusSig = null; proSet(focus ? "session" : "live"); }
 PRO.ses = sesKey;
 }
-var narrow = W < 520, x0 = 6, y0 = 48, y1 = H - 22;
+var narrow = W < 520, x0 = 6, y0 = 8, y1 = H - 22;
 var axW = focus ? (narrow ? 68 : 80) : (narrow ? 56 : 98), x1 = W - axW, plotW = Math.max(40, x1 - x0), fr = focus ? 0.16 : 0.09;
 var maxSpan = Math.max(180, (nowF - sLo) * 1.12);
 var fz = topSig, fzOn = !!(focus && fz && fz.pair === fcP && fz.pk === "FIRED" && fz.boxEnd !== null && fz.boxEnd !== undefined && +fz.c > 0 && fz.boxEnd - nowF > -4);
@@ -2715,29 +2715,6 @@ if (q >= x0 && q <= x1) {
 proLine(ctx, q, y0, q, y1, PC.line, [1, 5], 0.6);
 proChip(ctx, Math.max(34, q), y1 + 11, tcFmt(nowS, true), "#FFFFFF", "#000432");
 }
-ctx.save(); ctx.globalAlpha = 0.92; ctx.fillStyle = PC.bar; ctx.fillRect(0, 0, W, y0 - 4); ctx.restore();
-var title = focus ? getPairDisplayName(fcP) : (narrow ? "ALL" : "ALL MARKETS"), hx = 10;
-ctx.textAlign = "left"; ctx.font = "700 " + (narrow ? 12 : 15) + "px " + MONO; ctx.fillStyle = PC.text;
-ctx.fillText(title, hx, 15); hx += ctx.measureText(title).width + 8;
-if (focus) {
-title = ser[0].ap[ser[0].lr].toFixed(_pxDec(fcP));
-ctx.fillStyle = ser[0].dir >= 0 ? PC.up : PC.dn; ctx.fillText(title, hx, 15); hx += ctx.measureText(title).width + 8;
-bj = Math.min(sA, ser[0].lr);
-while (bj < ser[0].lr && ser[0].ap[bj] === -1) bj++;
-q = (ser[0].ap[ser[0].lr] - ser[0].ap[bj]) / ser[0].ap[bj] * 100;
-if (!narrow) proChip(ctx, hx, 15, (q >= 0 ? "▲ +" : "▼ ") + q.toFixed(2) + "% SESSION", PC.ink, q >= 0 ? PC.up : PC.dn, "left");
-} else proChip(ctx, hx, 15, ser.length + " LINES", "#FFFFFF", "#000432", "left");
-var cx2 = 8, chip2 = function (t, fg, bg, bd) {
-ctx.font = "700 10px " + MONO;
-if (cx2 + ctx.measureText(t).width + 12 > W - 4) return;
-cx2 += proChip(ctx, cx2, 34, t, fg, bg, "left", bd) + 5;
-};
-if (focus && stat) {
-chip2((stat.up ? "▲ BUY " : "▼ SELL ") + stat.sg.type + " C" + stat.sg.c + " R" + stat.sg.r + " X" + stat.sg.s1, PC.ink, stat.up ? PC.up : PC.dn);
-chip2("✓ " + stat.w + "  ✗ " + stat.l, PC.text, PC.panel, stat.w >= stat.l ? PC.up : PC.dn);
-}
-chip2(PRO.follow ? "● LIVE" : "◂ HISTORY " + tcFmt(Math.max(0, tL), true), PRO.follow ? PC.up : PC.gold, PC.panel, PRO.follow ? PC.up : PC.gold);
-chip2("S" + _ssSel + "  " + tcFmt(sA) + " - " + tcFmt(Math.min(86400, SB.b - 1)), PC.text, PC.panel, PC.axis);
 var bs = (PRO.follow ? "L" : "H") + (PRO.fit ? "F" : "");
 if (PRO.bs !== bs && PRO.bLive && PRO.bSes) {
 PRO.bs = bs;
@@ -2770,7 +2747,7 @@ ctx.restore();
 (function () {
 var host = TC.wrap, box = document.createElement("div");
 box.setAttribute("data-tcc", "1");
-box.style.cssText = "position:absolute;top:4px;right:5px;z-index:31;display:flex;gap:3px;";
+box.style.cssText = "display:none;";
 var mk = function (txt, fn) {
 var b = document.createElement("button");
 b.type = "button"; b.textContent = txt;
