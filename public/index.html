@@ -1356,13 +1356,6 @@ html body #atHist.dock .ahCard .ahNo small:not(#_){font-size:9px;}
 html body #atHist.dock .ahCard .ahRes:not(#_){font-size:11px;}
 html body #atHist.dock .ahCard .ahDot:not(#_){width:15px;height:15px;line-height:15px;font-size:9px;}
 html body #atHist.dock .ahCard .ahFoot:not(#_){padding:4px 8px;font-size:13px;}
-html body #atHist.dock:not(#_){height:auto!important;}
-html body #atHist.dock:not(#_) .ahCard{height:auto!important;}
-html body #atHist.dock .ahEmpty{padding:6px 8px;}
-html body #atHist.dock .ahStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid rgba(255,255,255,.24);color:#B4B6CC;font-size:clamp(8px,2.2vw,11px);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center;}
-html body #atHist.dock .ahStats span{padding:5px 2px;}
-html body #atHist.dock .ahStats span+span{border-left:1px solid rgba(255,255,255,.24);}
-html body #atHist.dock .ahStats b{margin-left:5px;}
 html body #atStrip .mgLn:not(#_){min-height:23px;}
 html body #peaksTableBodyRev tr.highlight-gem>td:not(#_){font-size:clamp(9px,1.2vw,11px)!important;padding:0 1px!important;}
 html body #peaksTableBodyRev tr.highlight-gem>td:nth-child(1):not(#_){width:46%!important;padding:0 3px 0 6px!important;}
@@ -3903,13 +3896,6 @@ return '<div class="ahRow"><span class="ahNo"><b>#' + (i + 1) + '</b><small>S' +
 });
 var lastRun = runs[runs.length - 1], nowRow = "";
 if (lastRun && lastRun.sk === sessKey(Math.floor(Date.now() / 1000))) nowRow = '<div class="ahNow">' + rows.pop() + '</div>';
-if (compact) {
-var cTot = getDaySessions().total;
-return '<div class="ahCard" style="cursor:pointer" title="Show all breakdowns"><div class="ahBody">' + (nowRow ? '' : '<div class="ahEmpty">NO ACTIVE RUN</div>') + '</div>' + nowRow +
-'<div class="ahStats"><span>MAX RED<b style="color:var(--sig-dn)">' + sk.maxR + '</b></span>' +
-'<span>MAX DD<b style="color:var(--sig-dn)">' + dd.toFixed(2) + ' $</b></span>' +
-'<span>DAILY TOTAL<b style="color:' + pnlColor(cTot) + '">' + money(cTot) + ' $</b></span></div></div>';
-}
 rows = rows.join("");
 var tot = getDaySessions();
 return '<div class="ahCard">' +
